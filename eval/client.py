@@ -50,8 +50,17 @@ def write_json(path: Path, data: Any) -> None:
     path.write_text(json.dumps(data, indent=1, ensure_ascii=False, default=_json_default) + "\n", encoding="utf-8")
 
 
+NAME_ABBREVIATIONS = {
+    "fd": "fund", "infra": "infrastructure", "corp": "corporation", "inc": "incorporated",
+    "ltd": "limited", "co": "company", "i": "1", "ii": "2", "iii": "3", "iv": "4",
+}
+
+
 def norm_name(s: str | None) -> str:
-    return re.sub(r"\s+", " ", re.sub(r"[^a-z0-9 ]+", " ", (s or "").lower())).strip()
+    """Case, punctuation, common abbreviations and roman numerals; "Apex Infra Fund II" ==
+    "Apex Infrastructure Fd. 2". Used only to decide whether two names denote one entity."""
+    cleaned = re.sub(r"[^a-z0-9 ]+", " ", (s or "").lower().replace(".", ""))
+    return " ".join(NAME_ABBREVIATIONS.get(t, t) for t in cleaned.split())
 
 
 def norm_ws(s: str) -> str:
@@ -240,10 +249,10 @@ def _currency(v: str | None) -> str:
 
 def _key_match(a: dict[str, Any], e: dict[str, Any], *, entity: bool = True, period: bool = True,
                currency: bool = True) -> bool:
+    """Fact key: document, entity, metric, period, currency. Counterparty is checked as an attribute."""
     return (
         a["doc"] == e["doc"]
         and a["metric_code"] in e["metric_aliases"]
-        and _counterparty_ok(a["counterparty"], e)
         and (not entity or _entity_ok(a["entity"], e["entity_aliases"]))
         and (not period or (a["period_start"] == e["period_start"] and a["period_end"] == e["period_end"]))
         and (not currency or _currency(a["currency"]) == _currency(e["currency"]))
@@ -260,7 +269,8 @@ def _power_of_ten_ratio(actual: Decimal, expected: Decimal) -> int | None:
     return None
 
 
-def score(expected: list[dict[str, Any]], observations: list[dict[str, Any]]) -> dict[str, Any]:
+def score(expected: list[dict[str, Any]], observations: list[dict[str, Any]],
+          match_currency: bool = True) -> dict[str, Any]:
     required = [e for e in expected if not e["optional"]]
     optional = [e for e in expected if e["optional"]]
     used: set[int] = set()
@@ -268,20 +278,33 @@ def score(expected: list[dict[str, Any]], observations: list[dict[str, Any]]) ->
     counts = defaultdict(int)
 
     def find(e: dict[str, Any], **kw: bool) -> list[int]:
+        kw.setdefault("currency", match_currency)
         return [i for i, a in enumerate(observations) if _key_match(a, e, **kw)]
 
     for e in required:
         hits = [i for i in find(e) if i not in used]
-        out: dict[str, Any] = {"expected": e, "status": None, "actual": None, "errors": []}
+        out: dict[str, Any] = {"expected": e, "status": None, "actual": None, "errors": [], "duplicates": []}
         if hits:
+            ev_exp = Decimal(e["value_normalized"])
+            # several ledger rows can carry one fact (different statement_section or counterparty);
+            # score the best one and report the rest as duplicates
+            hits.sort(key=lambda i: (not _counterparty_ok(observations[i]["counterparty"], e),
+                                     to_dec(observations[i]["value_normalized"]) != ev_exp))
             i = hits[0]
             used.add(i)
+            a = observations[i]
             for dup in hits[1:]:
                 used.add(dup)
+                d = observations[dup]
                 counts["duplicate_rows"] += 1
-            a = observations[i]
+                if to_dec(d["value_normalized"]) != to_dec(a["value_normalized"]) or d["counterparty"] != a["counterparty"]:
+                    counts["duplicate_rows_conflicting"] += 1
+                out["duplicates"].append({k: d[k] for k in ("counterparty", "value_normalized", "statement_section")})
             out["actual"] = a
             counts["tp"] += 1
+            if not _counterparty_ok(a["counterparty"], e):
+                out["errors"].append("counterparty")
+                counts["counterparty_errors"] += 1
             if a["metric_code"] == e["metric_code"]:
                 counts["metric_code_exact"] += 1
             if a["period_granularity"] != e["granularity"]:
@@ -318,10 +341,21 @@ def score(expected: list[dict[str, Any]], observations: list[dict[str, Any]]) ->
             near = None
             for kind, kw in (("entity_error", {"entity": False}), ("period_error", {"period": False}),
                              ("currency_error", {"currency": False})):
-                cand = find(e, **kw)
+                cand = sorted((i for i in find(e, **kw) if _counterparty_ok(observations[i]["counterparty"], e)),
+                              key=lambda i: i in used)
                 if cand:
                     near = (kind, observations[cand[0]])
                     break
+            if near is None:
+                # right number, entity and period under a metric code outside the accepted set
+                ev = Decimal(e["value_normalized"])
+                for a in observations:
+                    if (a["doc"] == e["doc"] and _entity_ok(a["entity"], e["entity_aliases"])
+                            and _counterparty_ok(a["counterparty"], e)
+                            and a["period_start"] == e["period_start"] and a["period_end"] == e["period_end"]
+                            and to_dec(a["value_normalized"]) == ev):
+                        near = ("metric_error", a)
+                        break
             if near:
                 out["status"] = near[0]
                 out["actual"] = near[1]
@@ -362,37 +396,45 @@ def score(expected: list[dict[str, Any]], observations: list[dict[str, Any]]) ->
         "period_errors": counts["period_errors"],
         "entity_errors": counts["entity_errors"],
         "currency_errors": counts["currency_errors"],
+        "metric_errors": counts["metric_errors"],
         "missing": counts["missing"],
         "granularity_errors": counts["granularity_errors"],
         "unit_scale_label_errors": counts["unit_scale_label_errors"],
         "metric_code_exact": counts["metric_code_exact"],
+        "counterparty_errors": counts["counterparty_errors"],
         "duplicate_rows": counts["duplicate_rows"],
+        "duplicate_rows_conflicting": counts["duplicate_rows_conflicting"],
         "optional_matched": counts["optional_matched"],
     }
     return {"summary": summary, "outcomes": outcomes, "unmatched": unmatched}
 
 
 def restatement_report(expected: list[dict[str, Any]], observations: list[dict[str, Any]]) -> dict[str, Any]:
-    groups: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    """For facts reported in more than one document: what the ledger holds for them afterwards."""
+    groups: dict[str, dict[tuple, dict[str, Any]]] = defaultdict(dict)
     for e in expected:
-        if e["restatement_group"]:
-            groups[e["restatement_group"]].append(e)
+        if not e["restatement_group"]:
+            continue
+        k = (e["metric_code"], e["period_start"], e["period_end"])
+        f = groups[e["restatement_group"]].setdefault(k, {
+            "metric": e["metric_code"], "period": f"{e['period_start']}..{e['period_end']}",
+            "expected_by_doc": {}, "ledger": [], "_e": e})
+        f["expected_by_doc"][e["doc"]] = e["value_normalized"]
     report: dict[str, Any] = {}
-    for g, rows in groups.items():
-        facts: dict[tuple, dict[str, Any]] = {}
-        for e in rows:
-            k = (e["metric_code"], e["period_start"], e["period_end"])
-            facts.setdefault(k, {"metric": e["metric_code"], "period": f"{e['period_start']}..{e['period_end']}",
-                                 "expected_by_doc": {}, "ledger": []})
-            facts[k]["expected_by_doc"][e["doc"]] = e["value_normalized"]
-        for k, f in facts.items():
+    for g, facts in groups.items():
+        out = []
+        for (metric, ps, pe), f in facts.items():
+            e = f.pop("_e")
             for a in observations:
-                if (a["metric_code"] in rows[0]["metric_aliases"] or any(a["metric_code"] in e["metric_aliases"] for e in rows if e["metric_code"] == k[0])) \
-                        and a["period_start"] == k[1] and a["period_end"] == k[2] \
-                        and _entity_ok(a["entity"], rows[0]["entity_aliases"]):
+                if (a["metric_code"] in e["metric_aliases"] and a["period_start"] == ps and a["period_end"] == pe
+                        and _entity_ok(a["entity"], e["entity_aliases"])):
                     f["ledger"].append({"value_normalized": a["value_normalized"], "source": a["doc"],
                                         "statement_section": a["statement_section"]})
-        report[g] = list(facts.values())
+            values = {to_dec(x["value_normalized"]) for x in f["ledger"]}
+            f["outcome"] = ("both values kept (conflicting rows)" if len(values) > 1
+                            else "one value kept" if values else "none kept")
+            out.append(f)
+        report[g] = out
     return report
 
 
@@ -700,28 +742,42 @@ async def run(args: argparse.Namespace) -> None:
     parity = await embedding_parity(pool, data["nodes"]) if args.mode == "mock" else None
     await pool.close()
 
-    cassettes = load_cassettes(Path(args.cassettes) if args.cassettes else None)
-    coverage = export_documents(data, out_dir, cassettes)
-    stats = doc_stats(data)
-
-    summary: dict[str, Any] = {
+    write_json(out_dir / "raw_dump.json", data)
+    header = {
         "suite": manifest["name"],
         "mode": args.mode,
         "llm_replay": args.replay_mode,
         "wall_s": round(wall, 1),
         "phases": phases,
+    }
+    if parity is not None:
+        header["embedding_parity"] = parity
+    write_json(out_dir / "run_header.json", header)
+    report(manifest, fixture_list, data, out_dir, header, args.cassettes)
+
+
+def report(manifest: dict[str, Any], fixture_list: list[Any], data: dict[str, Any], out_dir: Path,
+           header: dict[str, Any], cassettes_dir: str | None) -> None:
+    cassettes = load_cassettes(Path(cassettes_dir) if cassettes_dir else None)
+    coverage = export_documents(data, out_dir, cassettes)
+    stats = doc_stats(data)
+    summary: dict[str, Any] = {
+        **header,
         "totals": totals(stats, data),
         "documents": stats,
         "page_coverage": coverage,
     }
-    if parity is not None:
-        summary["embedding_parity"] = parity
 
     details: dict[str, Any] = {}
     if fixture_list:
         expected = [r for fx in fixture_list for r in expected_rows(fx)]
         scored = score(expected, data["observations"])
         summary["accuracy"] = scored["summary"]
+        # same scoring with currency left out of the fact key, to separate currency defaults from the rest
+        summary["accuracy_ignoring_currency"] = {
+            k: v for k, v in score(expected, data["observations"], match_currency=False)["summary"].items()
+            if k in ("tp", "fp", "fn", "precision", "recall", "f1", "exact", "exact_rate", "missing", "metric_errors")
+        }
         per_doc = {}
         for fx in fixture_list:
             exp_doc = [r for r in expected if r["doc"] == fx.filename]
@@ -747,6 +803,7 @@ async def run(args: argparse.Namespace) -> None:
                     "expected_normalized": o["expected"]["value_normalized"],
                     "status": o["status"],
                     "errors": o["errors"],
+                    "duplicates": o["duplicates"],
                     "actual": None if not o["actual"] else {
                         k: o["actual"][k] for k in ("entity", "metric_code", "value_raw", "unit_scale",
                                                     "value_normalized", "currency", "period_start",
@@ -766,12 +823,28 @@ async def run(args: argparse.Namespace) -> None:
 
     write_json(out_dir / "summary.json", summary)
     write_json(out_dir / "details.json", details)
-    write_json(out_dir / "raw_dump.json", data)
     acc = summary.get("accuracy")
     if acc:
         print(f"{manifest['name']}: P={acc['precision']} R={acc['recall']} F1={acc['f1']} exact={acc['exact']}/{acc['expected']} "
               f"scale={acc['scale_errors']} sign={acc['sign_errors']} period={acc['period_errors']} entity={acc['entity_errors']}")
     print(json.dumps(summary["totals"], default=str))
+
+
+def rescore(args: argparse.Namespace) -> None:
+    """Re-derive every report file from a finished run's raw_dump.json (no stack needed)."""
+    out_dir = Path(args.out)
+    manifest = json.loads(Path(args.manifest).read_text())
+    fixtures = all_fixtures()
+    fixture_list = [fixtures[d["fixture"]] for d in manifest["documents"] if "fixture" in d]
+    data = json.loads((out_dir / "raw_dump.json").read_text())
+    header_path = out_dir / "run_header.json"
+    if header_path.exists():
+        header = json.loads(header_path.read_text())
+    else:
+        old = json.loads((out_dir / "summary.json").read_text())
+        header = {k: old[k] for k in ("suite", "mode", "llm_replay", "wall_s", "phases", "embedding_parity") if k in old}
+        write_json(header_path, header)
+    report(manifest, fixture_list, data, out_dir, header, args.cassettes)
 
 
 def redact(paths: list[str]) -> None:
@@ -795,6 +868,10 @@ def redact(paths: list[str]) -> None:
 def main() -> None:
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
+    rs = sub.add_parser("rescore")
+    rs.add_argument("--manifest", required=True)
+    rs.add_argument("--out", required=True)
+    rs.add_argument("--cassettes", default=None)
     rd = sub.add_parser("redact")
     rd.add_argument("paths", nargs="+")
     r = sub.add_parser("run")
@@ -808,6 +885,8 @@ def main() -> None:
     args = ap.parse_args()
     if args.cmd == "redact":
         redact(args.paths)
+    elif args.cmd == "rescore":
+        rescore(args)
     else:
         asyncio.run(run(args))
 

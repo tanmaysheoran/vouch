@@ -1,0 +1,342 @@
+{
+ "key": "39e9ca7241b2609e7d3d0116b35312f3ec2a18626148a7d8124f3af49b254708",
+ "recorded_at": "2026-12-10T22:30:10.384488+00:00",
+ "kind": "extract",
+ "model": "openai/gpt-6-luna",
+ "tier": "primary",
+ "doc_id": "4a27dd9d-af2d-47cd-acfe-5d291a9412b4",
+ "filename": "apex_q3_2025.pdf",
+ "bundle_index": 1,
+ "pages": [
+  1,
+  2
+ ],
+ "node_ids": [
+  "3d400428-66b4-4bbf-b24c-8a247c714390",
+  "7bea504c-8ca4-4926-9eb2-1602ad0546a3",
+  "ce2614cf-b69b-4006-b32b-57d69333addb"
+ ],
+ "error_feedback": [],
+ "image_sha256": [
+  "9ddbe2fee337cad0a1b0e707d9a4b41ec8e6070b714f837e310ca8087f4b9bc2",
+  "cdde65da1d14d7daaeb0780c61eae843c39be45495d1ea3856612697473a45bc"
+ ],
+ "prompt": "Document: apex_q3_2025.pdf\n\n--- [Node ce2614cf-b69b-4006-b32b-57d69333addb | Page 1 | Type: section | Section: Consolidated Financial Summary (in $ millions)] ---\nConsolidated Financial Summary (in $ millions)\n\n--- [Node 3d400428-66b4-4bbf-b24c-8a247c714390 | Page 2 | Type: table | Section: Consolidated Financial Summary (in $ millions)] ---\n| Schedule | of Disbursements |\n|---|---|---|---|---|---|\n| \\| Recipient | \\| Tranche | \\| Period | \\| Amount | \\| Notes | \\ |\n|  | \\|:-------------------\\|:---------\\|:-------\\|:------\\|:-----\\ |\n| \\| SolarGrid | Holdings \\| Tranche | C \\| Q3 | 2025 \\| $11.0 | \\| - | \\ |\n| \\| Total | Disbursements \\| All | \\| Q3 | 2025 \\| $11.0 | \\| - | \\ |\n\n--- [Node 7bea504c-8ca4-4926-9eb2-1602ad0546a3 | Page 2 | Type: prose_snippet | Section: Consolidated Financial Summary (in $ millions)] ---\nSchedule of Disbursements | Recipient           | Tranche   | Period  | Amount | Notes | |:-------------------|:---------|:-------|:------|:-----| | SolarGrid Holdings  | Tranche C | Q3 2025 | $11.0  | -     | | Total Disbursements | All       | Q3 2025 | $11.0  | -     |",
+ "response": {
+  "entities": [
+   {
+    "name": "Apex Infrastructure Fund 2",
+    "entity_type": "fund",
+    "parent_entity_name": null
+   },
+   {
+    "name": "SolarGrid Holdings",
+    "entity_type": "recipient",
+    "parent_entity_name": "Apex Infrastructure Fund 2"
+   },
+   {
+    "name": "Tranche C",
+    "entity_type": "tranche",
+    "parent_entity_name": "Apex Infrastructure Fund 2"
+   }
+  ],
+  "observations": [
+   {
+    "entity_name": "Apex Infrastructure Fund 2",
+    "entity_type": "fund",
+    "counterparty_name": null,
+    "counterparty_type": null,
+    "metric_name": "Revenue",
+    "suggested_canonical_code": "revenue",
+    "category": "income_statement",
+    "value_type": "currency",
+    "value_raw": "140",
+    "raw_display": "140.0",
+    "is_negative_parenthetical": false,
+    "unit_scale": "millions",
+    "currency": "USD",
+    "period_label_raw": "Q3 2025",
+    "period_start": "2025-07-01",
+    "period_end": "2025-09-30",
+    "period_granularity": "quarter",
+    "statement_section": null,
+    "source_page": 1,
+    "footnote_refs": []
+   },
+   {
+    "entity_name": "Apex Infrastructure Fund 2",
+    "entity_type": "fund",
+    "counterparty_name": null,
+    "counterparty_type": null,
+    "metric_name": "Cost of Revenue",
+    "suggested_canonical_code": "cost_of_revenue",
+    "category": "income_statement",
+    "value_type": "currency",
+    "value_raw": "56",
+    "raw_display": "56.0",
+    "is_negative_parenthetical": false,
+    "unit_scale": "millions",
+    "currency": "USD",
+    "period_label_raw": "Q3 2025",
+    "period_start": "2025-07-01",
+    "period_end": "2025-09-30",
+    "period_granularity": "quarter",
+    "statement_section": null,
+    "source_page": 1,
+    "footnote_refs": []
+   },
+   {
+    "entity_name": "Apex Infrastructure Fund 2",
+    "entity_type": "fund",
+    "counterparty_name": null,
+    "counterparty_type": null,
+    "metric_name": "Gross Profit",
+    "suggested_canonical_code": "gross_profit",
+    "category": "income_statement",
+    "value_type": "currency",
+    "value_raw": "84",
+    "raw_display": "84.0",
+    "is_negative_parenthetical": false,
+    "unit_scale": "millions",
+    "currency": "USD",
+    "period_label_raw": "Q3 2025",
+    "period_start": "2025-07-01",
+    "period_end": "2025-09-30",
+    "period_granularity": "quarter",
+    "statement_section": null,
+    "source_page": 1,
+    "footnote_refs": []
+   },
+   {
+    "entity_name": "Apex Infrastructure Fund 2",
+    "entity_type": "fund",
+    "counterparty_name": null,
+    "counterparty_type": null,
+    "metric_name": "Operating Expenses",
+    "suggested_canonical_code": "operating_expenses",
+    "category": "income_statement",
+    "value_type": "currency",
+    "value_raw": "20",
+    "raw_display": "20.0",
+    "is_negative_parenthetical": false,
+    "unit_scale": "millions",
+    "currency": "USD",
+    "period_label_raw": "Q3 2025",
+    "period_start": "2025-07-01",
+    "period_end": "2025-09-30",
+    "period_granularity": "quarter",
+    "statement_section": null,
+    "source_page": 1,
+    "footnote_refs": []
+   },
+   {
+    "entity_name": "Apex Infrastructure Fund 2",
+    "entity_type": "fund",
+    "counterparty_name": null,
+    "counterparty_type": null,
+    "metric_name": "Operating Income",
+    "suggested_canonical_code": "operating_income",
+    "category": "income_statement",
+    "value_type": "currency",
+    "value_raw": "64",
+    "raw_display": "64.0",
+    "is_negative_parenthetical": false,
+    "unit_scale": "millions",
+    "currency": "USD",
+    "period_label_raw": "Q3 2025",
+    "period_start": "2025-07-01",
+    "period_end": "2025-09-30",
+    "period_granularity": "quarter",
+    "statement_section": null,
+    "source_page": 1,
+    "footnote_refs": []
+   },
+   {
+    "entity_name": "Apex Infrastructure Fund 2",
+    "entity_type": "fund",
+    "counterparty_name": null,
+    "counterparty_type": null,
+    "metric_name": "Net Income",
+    "suggested_canonical_code": "net_income",
+    "category": "income_statement",
+    "value_type": "currency",
+    "value_raw": "42",
+    "raw_display": "42.0",
+    "is_negative_parenthetical": false,
+    "unit_scale": "millions",
+    "currency": "USD",
+    "period_label_raw": "Q3 2025",
+    "period_start": "2025-07-01",
+    "period_end": "2025-09-30",
+    "period_granularity": "quarter",
+    "statement_section": null,
+    "source_page": 1,
+    "footnote_refs": []
+   },
+   {
+    "entity_name": "Apex Infrastructure Fund 2",
+    "entity_type": "fund",
+    "counterparty_name": "SolarGrid Holdings",
+    "counterparty_type": "recipient",
+    "metric_name": "Disbursement Amount",
+    "suggested_canonical_code": "disbursement_amount",
+    "category": "disbursement",
+    "value_type": "currency",
+    "value_raw": "11",
+    "raw_display": "$11.0",
+    "is_negative_parenthetical": false,
+    "unit_scale": "millions",
+    "currency": "USD",
+    "period_label_raw": "Q3 2025",
+    "period_start": "2025-07-01",
+    "period_end": "2025-09-30",
+    "period_granularity": "quarter",
+    "statement_section": null,
+    "source_page": 2,
+    "footnote_refs": []
+   }
+  ],
+  "tables": [
+   {
+    "entity_name": "Apex Infrastructure Fund 2",
+    "table_title": "Consolidated Financial Summary",
+    "statement_section": "income_statement",
+    "currency": "USD",
+    "unit_scale": "millions",
+    "period_label_raw": "Q3 2025",
+    "period_start": "2025-07-01",
+    "period_end": "2025-09-30",
+    "period_granularity": "quarter",
+    "column_headers": [
+     "Metric",
+     "Q3 2025"
+    ],
+    "rows": [
+     {
+      "line_label": "Revenue",
+      "metric_code": "revenue",
+      "counterparty_name": null,
+      "is_total_row": false,
+      "values": {
+       "Q3 2025": "140"
+      },
+      "row_total": null,
+      "footnote_refs": []
+     },
+     {
+      "line_label": "Cost of Revenue",
+      "metric_code": "cost_of_revenue",
+      "counterparty_name": null,
+      "is_total_row": false,
+      "values": {
+       "Q3 2025": "56"
+      },
+      "row_total": null,
+      "footnote_refs": []
+     },
+     {
+      "line_label": "Gross Profit",
+      "metric_code": "gross_profit",
+      "counterparty_name": null,
+      "is_total_row": true,
+      "values": {
+       "Q3 2025": "84"
+      },
+      "row_total": null,
+      "footnote_refs": []
+     },
+     {
+      "line_label": "Operating Expenses",
+      "metric_code": "operating_expenses",
+      "counterparty_name": null,
+      "is_total_row": false,
+      "values": {
+       "Q3 2025": "20"
+      },
+      "row_total": null,
+      "footnote_refs": []
+     },
+     {
+      "line_label": "Operating Income",
+      "metric_code": "operating_income",
+      "counterparty_name": null,
+      "is_total_row": true,
+      "values": {
+       "Q3 2025": "64"
+      },
+      "row_total": null,
+      "footnote_refs": []
+     },
+     {
+      "line_label": "Net Income",
+      "metric_code": "net_income",
+      "counterparty_name": null,
+      "is_total_row": true,
+      "values": {
+       "Q3 2025": "42"
+      },
+      "row_total": null,
+      "footnote_refs": []
+     }
+    ],
+    "reported_totals": {},
+    "source_page": 1,
+    "tolerance_rel": 0.005,
+    "tolerance_abs": 1.0
+   },
+   {
+    "entity_name": "Apex Infrastructure Fund 2",
+    "table_title": "Schedule of Disbursements",
+    "statement_section": "disbursements",
+    "currency": "USD",
+    "unit_scale": "millions",
+    "period_label_raw": "Q3 2025",
+    "period_start": "2025-07-01",
+    "period_end": "2025-09-30",
+    "period_granularity": "quarter",
+    "column_headers": [
+     "Recipient",
+     "Tranche",
+     "Period",
+     "Amount",
+     "Notes"
+    ],
+    "rows": [
+     {
+      "line_label": "SolarGrid Holdings",
+      "metric_code": "disbursement_amount",
+      "counterparty_name": "SolarGrid Holdings",
+      "is_total_row": false,
+      "values": {
+       "Amount": "11"
+      },
+      "row_total": null,
+      "footnote_refs": []
+     },
+     {
+      "line_label": "Total Disbursements",
+      "metric_code": "disbursement_amount",
+      "counterparty_name": null,
+      "is_total_row": true,
+      "values": {
+       "Amount": "11"
+      },
+      "row_total": null,
+      "footnote_refs": []
+     }
+    ],
+    "reported_totals": {},
+    "source_page": 2,
+    "tolerance_rel": 0.005,
+    "tolerance_abs": 1.0
+   }
+  ],
+  "notes": "Consolidated financial summary units shown as $ millions. Disbursement table amount is $11.0; total equals the single recipient disbursement."
+ },
+ "usage": {
+  "model_used": "openai/gpt-6-luna",
+  "prompt_tokens": 3688,
+  "completion_tokens": 1316,
+  "cost_usd": 0.0009641949999999999
+ }
+}

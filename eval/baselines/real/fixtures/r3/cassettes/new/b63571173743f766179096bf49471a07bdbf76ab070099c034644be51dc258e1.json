@@ -1,0 +1,110 @@
+{
+ "key": "b63571173743f766179096bf49471a07bdbf76ab070099c034644be51dc258e1",
+ "recorded_at": "2026-12-10T22:31:42.106951+00:00",
+ "kind": "extract",
+ "model": "openai/gpt-6-luna",
+ "tier": "primary",
+ "doc_id": "656154c0-2716-4727-abb1-35a5860bd639",
+ "filename": "meridian_fy2025_continued.pdf",
+ "bundle_index": 0,
+ "pages": [
+  1
+ ],
+ "node_ids": [
+  "9b5fed84-a4ba-40e3-ba90-95bb2d14eefe",
+  "3284113b-2773-4109-bb20-a33c5789bc41"
+ ],
+ "error_feedback": [],
+ "image_sha256": [
+  "d8102fe592ddffb3f3f59542a832577d965209aa98610216b5c430335db90abc"
+ ],
+ "prompt": "Document: meridian_fy2025_continued.pdf\n\n--- [Node 3284113b-2773-4109-bb20-a33c5789bc41 | Page 1 | Type: table | Section: Statement of Revenues and Expenses (in $ millions, fiscal years ended December 31)] ---\n| Line Item | FY2025 | FY2024 |\n|:--------------------------|:------|:------|\n| Water Sales Revenue | 210.4 | 198.6 |\n| Wastewater Fees | 95.3 | 90.1 |\n| Total Operating Revenues | 305.7 | 288.7 |\n| Operations and Maintenance | 142.8 | 135.2 |\n\n--- [Node 9b5fed84-a4ba-40e3-ba90-95bb2d14eefe | Page 1 | Type: section | Section: Statement of Revenues and Expenses (in $ millions, fiscal years ended December 31)] ---\nStatement of Revenues and Expenses (in $ millions, fiscal years ended December 31)",
+ "response": {
+  "entities": [
+   {
+    "name": "Meridian Water Utility",
+    "entity_type": "company",
+    "parent_entity_name": null
+   }
+  ],
+  "observations": [],
+  "tables": [
+   {
+    "entity_name": "Meridian Water Utility",
+    "table_title": "Statement of Revenues and Expenses",
+    "statement_section": "Statement of Revenues and Expenses",
+    "currency": "USD",
+    "unit_scale": "millions",
+    "period_label_raw": null,
+    "period_start": null,
+    "period_end": null,
+    "period_granularity": "year",
+    "column_headers": [
+     "FY2025",
+     "FY2024"
+    ],
+    "rows": [
+     {
+      "line_label": "Water Sales Revenue",
+      "metric_code": "revenue",
+      "counterparty_name": null,
+      "is_total_row": false,
+      "values": {
+       "FY2025": "210.4",
+       "FY2024": "198.6"
+      },
+      "row_total": null,
+      "footnote_refs": []
+     },
+     {
+      "line_label": "Wastewater Fees",
+      "metric_code": "revenue",
+      "counterparty_name": null,
+      "is_total_row": false,
+      "values": {
+       "FY2025": "95.3",
+       "FY2024": "90.1"
+      },
+      "row_total": null,
+      "footnote_refs": []
+     },
+     {
+      "line_label": "Total Operating Revenues",
+      "metric_code": "revenue",
+      "counterparty_name": null,
+      "is_total_row": true,
+      "values": {
+       "FY2025": "305.7",
+       "FY2024": "288.7"
+      },
+      "row_total": null,
+      "footnote_refs": []
+     },
+     {
+      "line_label": "Operations and Maintenance",
+      "metric_code": "operating_expenses",
+      "counterparty_name": null,
+      "is_total_row": false,
+      "values": {
+       "FY2025": "142.8",
+       "FY2024": "135.2"
+      },
+      "row_total": null,
+      "footnote_refs": []
+     }
+    ],
+    "reported_totals": {},
+    "source_page": 1,
+    "tolerance_rel": 0.005,
+    "tolerance_abs": 1.0
+   }
+  ],
+  "notes": "The utility reports on a calendar fiscal year. FY2025: 2025-01-01 to 2025-12-31; FY2024: 2024-01-01 to 2024-12-31."
+ },
+ "usage": {
+  "model_used": "openai/gpt-6-luna",
+  "prompt_tokens": 2602,
+  "completion_tokens": 290,
+  "cost_usd": 0.00031544499999999997
+ }
+}

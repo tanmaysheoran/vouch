@@ -159,6 +159,7 @@ class LLMReplayStore:
 
     def _write(self, path: Path, entry: dict[str, Any]) -> None:
         fd, tmp = tempfile.mkstemp(dir=self.directory, prefix=".tmp-", suffix=".json")
+        os.chmod(tmp, 0o644)  # mkstemp creates 0600; readers of the store run as another user
         with os.fdopen(fd, "w", encoding="utf-8") as fh:
             json.dump(entry, fh, ensure_ascii=False, indent=1, default=str)
         os.replace(tmp, path)

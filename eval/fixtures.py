@@ -474,8 +474,9 @@ def _new_fixtures() -> list[Fixture]:
             entity_aliases={"Northwind Logistics Inc.": ["Northwind Logistics Inc.", "Northwind Logistics"]},
             units_phrase="in thousands",
             units_lines=["(in thousands)"],
-            cases=["units as caption line (thousands)", "units line without digits"],
-            specs=[StatementTable(1, 0, "Northwind Logistics Inc.", usd, "thousands", two_years, {
+            cases=["units as caption line (thousands)", "units line without digits",
+                   "no currency stated: expected null, a USD answer is a default"],
+            specs=[StatementTable(1, 0, "Northwind Logistics Inc.", None, "thousands", two_years, {
                 "Revenue": RowSpec("revenue"),
                 "Cost of Revenue": RowSpec("cost_of_revenue"),
                 "Gross Profit": RowSpec("gross_profit"),
@@ -510,9 +511,10 @@ def _new_fixtures() -> list[Fixture]:
             entity_aliases={"Crestline Software Corp.": ["Crestline Software Corp.", "Crestline Software Corporation", "Crestline Software"]},
             units_phrase="in millions",
             units_lines=["(in millions, except per-share data and percentages)"],
-            cases=["parenthetical negatives", "unicode minus in prose", "percentages not scaled", "per-share not scaled"],
+            cases=["parenthetical negatives", "unicode minus in prose", "percentages not scaled", "per-share not scaled",
+                   "no currency stated: expected null, a USD answer is a default"],
             specs=[
-                StatementTable(1, 0, "Crestline Software Corp.", usd, "millions", {"Q2 2025": Q(2025, 2), "Q2 2024": Q(2024, 2)}, {
+                StatementTable(1, 0, "Crestline Software Corp.", None, "millions", {"Q2 2025": Q(2025, 2), "Q2 2024": Q(2024, 2)}, {
                     "Revenue": RowSpec("revenue"),
                     "Operating Income (Loss)": RowSpec("operating_income"),
                     "Net Income (Loss)": RowSpec("net_income"),
@@ -520,9 +522,9 @@ def _new_fixtures() -> list[Fixture]:
                     "Diluted EPS": RowSpec("diluted_eps", unit_scale="units"),
                 }),
                 ProseFact(1, "net was \u22126.1 million in Q2 2025", "Crestline Software Corp.", "other_income_expense_net",
-                          "-6.1", "millions", usd, Q(2025, 2), note="unicode minus sign", display="\u22126.1"),
+                          "-6.1", "millions", None, Q(2025, 2), note="unicode minus sign", display="\u22126.1"),
                 ProseFact(1, "compared with 2.4 million in Q2 2024", "Crestline Software Corp.", "other_income_expense_net",
-                          "2.4", "millions", usd, Q(2024, 2), display="2.4"),
+                          "2.4", "millions", None, Q(2024, 2), display="2.4"),
             ],
         ),
         Fixture(

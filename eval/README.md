@@ -39,6 +39,20 @@ whose bundles do not depend on embeddings (every node of a small document is inc
 For `samples`, retrieval ranks nodes by embedding similarity, so replay there needs
 `--mode real --replay ...` (real embeddings, which cost a little; no LLM calls).
 
+## Committed baselines
+
+- `baselines/mock/{original,new}/`: mock mode (identical across runs).
+- `baselines/real/fixtures/r{1,2,3}/{original,new}/`: three real runs on fresh databases,
+  with `spread_{original,new}.json` (min / mean / max per metric) and, under
+  `r*/cassettes/`, every recorded LLM response for those runs (synthetic text only, about
+  0.7 MB in total) so they can be replayed without spend.
+- `baselines/real/samples/`: one real run of `sample_pdfs/` (speed, coverage, tokens).
+  Its recordings (1.4 MB of text from the public reports) are not committed; they live in
+  `data/eval_runs/real-samples-r1/cassettes/samples/` on the machine that made them.
+
+`python3 eval/harness.py rescore data/eval_runs/<run-id>/<suite>` recomputes every report
+file of a finished run from its `raw_dump.json`, for example after a ground-truth fix.
+
 ## What a run produces
 
 `data/eval_runs/<run-id>/<suite>/` (git-ignored):

@@ -1,0 +1,225 @@
+{
+ "key": "75abada1aa6e7be3d8aa5e7eee9bbe5e0298feb25206fdaf8812d683145aee53",
+ "recorded_at": "2026-12-10T22:27:39.041644+00:00",
+ "kind": "formula",
+ "model": "openai/gpt-6-luna",
+ "tier": "formula",
+ "context": {
+  "metrics": [
+   {
+    "canonical_code": "cost_of_revenue",
+    "display_name": "Cost of Revenue",
+    "category": "income_statement",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "depreciation_and_amortization",
+    "display_name": "Depreciation & Amortization",
+    "category": "expense",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "financing_cash_flow",
+    "display_name": "Financing Cash Flow",
+    "category": "cash_flow",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "gross_profit",
+    "display_name": "Gross Profit",
+    "category": "income_statement",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "interest_expense",
+    "display_name": "Interest Expense",
+    "category": "expense",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "investing_cash_flow",
+    "display_name": "Investing Cash Flow",
+    "category": "cash_flow",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "net_income",
+    "display_name": "Net Income",
+    "category": "income_statement",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "operating_cash_flow",
+    "display_name": "Operating Cash Flow",
+    "category": "cash_flow",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "operating_expenses",
+    "display_name": "Operating Expenses",
+    "category": "income_statement",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "operating_income",
+    "display_name": "Operating Income",
+    "category": "income_statement",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "revenue",
+    "display_name": "Revenue",
+    "category": "income_statement",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "total_assets",
+    "display_name": "Total Assets",
+    "category": "balance_sheet",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "total_equity",
+    "display_name": "Total Equity",
+    "category": "balance_sheet",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "total_liabilities",
+    "display_name": "Total Liabilities",
+    "category": "balance_sheet",
+    "value_type": "currency"
+   }
+  ],
+  "existing_formulas": [
+   {
+    "formula_id": "9d9853f0-4900-473e-ada4-c366fd2b6cc0",
+    "name": "Operating Income Accounting Identity",
+    "target_metric_code": "operating_income",
+    "expression": "gross_profit - operating_expenses",
+    "status": "candidate",
+    "version": 1
+   },
+   {
+    "formula_id": "d6950021-dc40-4226-b7ce-ea452fa3653e",
+    "name": "Gross Profit Accounting Identity",
+    "target_metric_code": "gross_profit",
+    "expression": "revenue - cost_of_revenue",
+    "status": "candidate",
+    "version": 1
+   },
+   {
+    "formula_id": "e80e0705-4e34-4e0f-88ff-a6d5a233b9a4",
+    "name": "Balance Sheet Accounting Identity",
+    "target_metric_code": "total_assets",
+    "expression": "total_liabilities + total_equity",
+    "status": "candidate",
+    "version": 1
+   }
+  ],
+  "sample_observations": [
+   {
+    "entity": "Northwind Logistics Inc.",
+    "entity_type": "company",
+    "period_start": "2025-01-01",
+    "period_end": "2025-12-31",
+    "currency": "USD",
+    "metrics": {
+     "operating_income": 85330000.0,
+     "revenue": 482150000.0,
+     "cost_of_revenue": 301420000.0,
+     "gross_profit": 180730000.0,
+     "operating_expenses": 95400000.0,
+     "net_income": 61870000.0
+    }
+   },
+   {
+    "entity": "Northwind Logistics Inc.",
+    "entity_type": "company",
+    "period_start": "2024-01-01",
+    "period_end": "2024-12-31",
+    "currency": "USD",
+    "metrics": {
+     "revenue": 455300000.0,
+     "operating_expenses": 91250000.0,
+     "gross_profit": 165190000.0,
+     "cost_of_revenue": 290110000.0,
+     "operating_income": 73940000.0,
+     "net_income": 52410000.0
+    }
+   },
+   {
+    "entity": "Meridian Water Utility",
+    "entity_type": "company",
+    "period_start": "2025-01-01",
+    "period_end": "2025-12-31",
+    "currency": "USD",
+    "metrics": {
+     "interest_expense": 22100000.0,
+     "net_income": 92200000.0,
+     "depreciation_and_amortization": 48600000.0,
+     "operating_expenses": 142800000.0,
+     "revenue": 305700000.0
+    }
+   },
+   {
+    "entity": "Meridian Water Utility",
+    "entity_type": "company",
+    "period_start": "2024-01-01",
+    "period_end": "2024-12-31",
+    "currency": "USD",
+    "metrics": {
+     "operating_expenses": 135200000.0,
+     "depreciation_and_amortization": 45900000.0,
+     "interest_expense": 23400000.0,
+     "net_income": 84200000.0,
+     "revenue": 288700000.0
+    }
+   },
+   {
+    "entity": "Harbor Freight Partners LP",
+    "entity_type": "company",
+    "period_start": "2025-12-31",
+    "period_end": "2025-12-31",
+    "currency": "USD",
+    "metrics": {
+     "total_assets": 1284600000.0,
+     "total_liabilities": 702350000.0,
+     "total_equity": 582250000.0
+    }
+   },
+   {
+    "entity": "Harbor Freight Partners LP",
+    "entity_type": "company",
+    "period_start": "2025-01-01",
+    "period_end": "2025-12-31",
+    "currency": "USD",
+    "metrics": {
+     "operating_cash_flow": 143900000.0,
+     "investing_cash_flow": -88200000.0,
+     "financing_cash_flow": -31450000.0
+    }
+   },
+   {
+    "entity": "Summit Retail Group",
+    "entity_type": "company",
+    "period_start": "2024-01-01",
+    "period_end": "2024-12-31",
+    "currency": "USD",
+    "metrics": {
+     "revenue": 1250000000.0,
+     "net_income": 96500000.0
+    }
+   }
+  ]
+ },
+ "response": {
+  "formulas": []
+ },
+ "usage": {
+  "model_used": "openai/gpt-6-luna",
+  "prompt_tokens": 2026,
+  "completion_tokens": 304,
+  "cost_usd": 0.00040189999999999996
+ }
+}

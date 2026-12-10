@@ -1,0 +1,155 @@
+{
+ "key": "a6c61ddc74f9569b52a10945d55552a6971d2fd921673f9f82074527afdfe8e1",
+ "recorded_at": "2026-12-10T22:30:35.546320+00:00",
+ "kind": "formula",
+ "model": "openai/gpt-6-luna",
+ "tier": "formula",
+ "context": {
+  "metrics": [
+   {
+    "canonical_code": "advisory_fee_offset",
+    "display_name": "Advisory Fee Offset",
+    "category": "disbursement",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "cost_of_revenue",
+    "display_name": "Cost of Revenue",
+    "category": "income_statement",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "disbursement_amount",
+    "display_name": "Disbursement Amount",
+    "category": "disbursement",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "gross_profit",
+    "display_name": "Gross Profit",
+    "category": "income_statement",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "net_income",
+    "display_name": "Net Income",
+    "category": "income_statement",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "operating_expenses",
+    "display_name": "Operating Expenses",
+    "category": "income_statement",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "operating_income",
+    "display_name": "Operating Income",
+    "category": "income_statement",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "revenue",
+    "display_name": "Revenue",
+    "category": "income_statement",
+    "value_type": "currency"
+   }
+  ],
+  "existing_formulas": [
+   {
+    "formula_id": "ee3fb147-57b9-46d7-aeee-f4b818c1b594",
+    "name": "Operating Income Validation",
+    "target_metric_code": "operating_income",
+    "expression": "gross_profit - operating_expenses",
+    "status": "active",
+    "version": 1
+   },
+   {
+    "formula_id": "ae247d2c-3e89-4f9f-91c1-356d0ffd059c",
+    "name": "Gross Profit Validation",
+    "target_metric_code": "gross_profit",
+    "expression": "revenue - cost_of_revenue",
+    "status": "active",
+    "version": 1
+   }
+  ],
+  "sample_observations": [
+   {
+    "entity": "Apex Infrastructure Fund 2",
+    "entity_type": "fund",
+    "period_start": "2025-01-01",
+    "period_end": "2025-03-31",
+    "currency": "USD",
+    "metrics": {
+     "disbursement_amount": 14500000.0,
+     "revenue": 100000000.0,
+     "net_income": 30000000.0,
+     "cost_of_revenue": 40000000.0,
+     "gross_profit": 60000000.0,
+     "operating_income": 45000000.0,
+     "operating_expenses": 15000000.0
+    }
+   },
+   {
+    "entity": "Apex Infrastructure Fund 2",
+    "entity_type": "fund",
+    "period_start": "2025-07-01",
+    "period_end": "2025-09-30",
+    "currency": "USD",
+    "metrics": {
+     "revenue": 140000000.0,
+     "cost_of_revenue": 56000000.0,
+     "gross_profit": 84000000.0,
+     "operating_expenses": 20000000.0,
+     "operating_income": 64000000.0,
+     "net_income": 42000000.0
+    }
+   },
+   {
+    "entity": "Apex Infrastructure Fund 2",
+    "entity_type": "fund",
+    "period_start": "2025-04-01",
+    "period_end": "2025-06-30",
+    "currency": "USD",
+    "metrics": {
+     "net_income": 36000000.0,
+     "revenue": 120000000.0,
+     "cost_of_revenue": 48000000.0,
+     "gross_profit": 72000000.0,
+     "operating_expenses": 18000000.0,
+     "operating_income": 54000000.0
+    }
+   }
+  ]
+ },
+ "response": {
+  "formulas": [
+   {
+    "name": "Operating Income Validation",
+    "target_metric_code": "operating_income",
+    "expression": "gross_profit - operating_expenses",
+    "scope_type": "global",
+    "scope_value": null,
+    "period_alignment": "same_period",
+    "refines_formula_id": "<id1>",
+    "rationale": "Retains the active universal income-statement identity; sample observations agree."
+   },
+   {
+    "name": "Gross Profit Validation",
+    "target_metric_code": "gross_profit",
+    "expression": "revenue - cost_of_revenue",
+    "scope_type": "global",
+    "scope_value": null,
+    "period_alignment": "same_period",
+    "refines_formula_id": "<id0>",
+    "rationale": "Retains the active universal income-statement identity; sample observations agree."
+   }
+  ]
+ },
+ "usage": {
+  "model_used": "openai/gpt-6-luna",
+  "prompt_tokens": 1309,
+  "completion_tokens": 162,
+  "cost_usd": 0.000241275
+ }
+}

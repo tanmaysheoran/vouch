@@ -1,0 +1,287 @@
+{
+ "key": "b63571173743f766179096bf49471a07bdbf76ab070099c034644be51dc258e1",
+ "recorded_at": "2026-12-10T22:35:38.070908+00:00",
+ "kind": "extract",
+ "model": "openai/gpt-6-luna",
+ "tier": "primary",
+ "doc_id": "e4e7b07b-258e-4ef8-a938-70562723773f",
+ "filename": "meridian_fy2025_continued.pdf",
+ "bundle_index": 0,
+ "pages": [
+  1
+ ],
+ "node_ids": [
+  "7e46b5bb-0c5b-4e95-bc52-a0fb2c651b6c",
+  "53b7641c-3c05-4c6f-89a6-199279c21a04"
+ ],
+ "error_feedback": [],
+ "image_sha256": [
+  "d8102fe592ddffb3f3f59542a832577d965209aa98610216b5c430335db90abc"
+ ],
+ "prompt": "Document: meridian_fy2025_continued.pdf\n\n--- [Node 53b7641c-3c05-4c6f-89a6-199279c21a04 | Page 1 | Type: table | Section: Statement of Revenues and Expenses (in $ millions, fiscal years ended December 31)] ---\n| Line Item | FY2025 | FY2024 |\n|:--------------------------|:------|:------|\n| Water Sales Revenue | 210.4 | 198.6 |\n| Wastewater Fees | 95.3 | 90.1 |\n| Total Operating Revenues | 305.7 | 288.7 |\n| Operations and Maintenance | 142.8 | 135.2 |\n\n--- [Node 7e46b5bb-0c5b-4e95-bc52-a0fb2c651b6c | Page 1 | Type: section | Section: Statement of Revenues and Expenses (in $ millions, fiscal years ended December 31)] ---\nStatement of Revenues and Expenses (in $ millions, fiscal years ended December 31)",
+ "response": {
+  "entities": [
+   {
+    "name": "Meridian Water Utility",
+    "entity_type": "company",
+    "parent_entity_name": null
+   }
+  ],
+  "observations": [
+   {
+    "entity_name": "Meridian Water Utility",
+    "entity_type": "company",
+    "counterparty_name": null,
+    "counterparty_type": null,
+    "metric_name": "Water Sales Revenue",
+    "suggested_canonical_code": "revenue",
+    "category": "revenue",
+    "value_type": "currency",
+    "value_raw": "210.4",
+    "raw_display": null,
+    "is_negative_parenthetical": false,
+    "unit_scale": "millions",
+    "currency": "USD",
+    "period_label_raw": "FY2025",
+    "period_start": "2025-01-01",
+    "period_end": "2025-12-31",
+    "period_granularity": "year",
+    "statement_section": null,
+    "source_page": 1,
+    "footnote_refs": []
+   },
+   {
+    "entity_name": "Meridian Water Utility",
+    "entity_type": "company",
+    "counterparty_name": null,
+    "counterparty_type": null,
+    "metric_name": "Water Sales Revenue",
+    "suggested_canonical_code": "revenue",
+    "category": "revenue",
+    "value_type": "currency",
+    "value_raw": "198.6",
+    "raw_display": null,
+    "is_negative_parenthetical": false,
+    "unit_scale": "millions",
+    "currency": "USD",
+    "period_label_raw": "FY2024",
+    "period_start": "2024-01-01",
+    "period_end": "2024-12-31",
+    "period_granularity": "year",
+    "statement_section": null,
+    "source_page": 1,
+    "footnote_refs": []
+   },
+   {
+    "entity_name": "Meridian Water Utility",
+    "entity_type": "company",
+    "counterparty_name": null,
+    "counterparty_type": null,
+    "metric_name": "Wastewater Fees",
+    "suggested_canonical_code": "revenue",
+    "category": "revenue",
+    "value_type": "currency",
+    "value_raw": "95.3",
+    "raw_display": null,
+    "is_negative_parenthetical": false,
+    "unit_scale": "millions",
+    "currency": "USD",
+    "period_label_raw": "FY2025",
+    "period_start": "2025-01-01",
+    "period_end": "2025-12-31",
+    "period_granularity": "year",
+    "statement_section": null,
+    "source_page": 1,
+    "footnote_refs": []
+   },
+   {
+    "entity_name": "Meridian Water Utility",
+    "entity_type": "company",
+    "counterparty_name": null,
+    "counterparty_type": null,
+    "metric_name": "Wastewater Fees",
+    "suggested_canonical_code": "revenue",
+    "category": "revenue",
+    "value_type": "currency",
+    "value_raw": "90.1",
+    "raw_display": null,
+    "is_negative_parenthetical": false,
+    "unit_scale": "millions",
+    "currency": "USD",
+    "period_label_raw": "FY2024",
+    "period_start": "2024-01-01",
+    "period_end": "2024-12-31",
+    "period_granularity": "year",
+    "statement_section": null,
+    "source_page": 1,
+    "footnote_refs": []
+   },
+   {
+    "entity_name": "Meridian Water Utility",
+    "entity_type": "company",
+    "counterparty_name": null,
+    "counterparty_type": null,
+    "metric_name": "Total Operating Revenues",
+    "suggested_canonical_code": "revenue",
+    "category": "revenue",
+    "value_type": "currency",
+    "value_raw": "305.7",
+    "raw_display": null,
+    "is_negative_parenthetical": false,
+    "unit_scale": "millions",
+    "currency": "USD",
+    "period_label_raw": "FY2025",
+    "period_start": "2025-01-01",
+    "period_end": "2025-12-31",
+    "period_granularity": "year",
+    "statement_section": null,
+    "source_page": 1,
+    "footnote_refs": []
+   },
+   {
+    "entity_name": "Meridian Water Utility",
+    "entity_type": "company",
+    "counterparty_name": null,
+    "counterparty_type": null,
+    "metric_name": "Total Operating Revenues",
+    "suggested_canonical_code": "revenue",
+    "category": "revenue",
+    "value_type": "currency",
+    "value_raw": "288.7",
+    "raw_display": null,
+    "is_negative_parenthetical": false,
+    "unit_scale": "millions",
+    "currency": "USD",
+    "period_label_raw": "FY2024",
+    "period_start": "2024-01-01",
+    "period_end": "2024-12-31",
+    "period_granularity": "year",
+    "statement_section": null,
+    "source_page": 1,
+    "footnote_refs": []
+   },
+   {
+    "entity_name": "Meridian Water Utility",
+    "entity_type": "company",
+    "counterparty_name": null,
+    "counterparty_type": null,
+    "metric_name": "Operations and Maintenance",
+    "suggested_canonical_code": "operating_expenses",
+    "category": "expense",
+    "value_type": "currency",
+    "value_raw": "142.8",
+    "raw_display": null,
+    "is_negative_parenthetical": false,
+    "unit_scale": "millions",
+    "currency": "USD",
+    "period_label_raw": "FY2025",
+    "period_start": "2025-01-01",
+    "period_end": "2025-12-31",
+    "period_granularity": "year",
+    "statement_section": null,
+    "source_page": 1,
+    "footnote_refs": []
+   },
+   {
+    "entity_name": "Meridian Water Utility",
+    "entity_type": "company",
+    "counterparty_name": null,
+    "counterparty_type": null,
+    "metric_name": "Operations and Maintenance",
+    "suggested_canonical_code": "operating_expenses",
+    "category": "expense",
+    "value_type": "currency",
+    "value_raw": "135.2",
+    "raw_display": null,
+    "is_negative_parenthetical": false,
+    "unit_scale": "millions",
+    "currency": "USD",
+    "period_label_raw": "FY2024",
+    "period_start": "2024-01-01",
+    "period_end": "2024-12-31",
+    "period_granularity": "year",
+    "statement_section": null,
+    "source_page": 1,
+    "footnote_refs": []
+   }
+  ],
+  "tables": [
+   {
+    "entity_name": "Meridian Water Utility",
+    "table_title": "Statement of Revenues and Expenses",
+    "statement_section": "Statement of Revenues and Expenses",
+    "currency": "USD",
+    "unit_scale": "millions",
+    "period_label_raw": null,
+    "period_start": null,
+    "period_end": null,
+    "period_granularity": "year",
+    "column_headers": [
+     "FY2025",
+     "FY2024"
+    ],
+    "rows": [
+     {
+      "line_label": "Water Sales Revenue",
+      "metric_code": "revenue",
+      "counterparty_name": null,
+      "is_total_row": false,
+      "values": {
+       "FY2025": "210.4",
+       "FY2024": "198.6"
+      },
+      "row_total": null,
+      "footnote_refs": []
+     },
+     {
+      "line_label": "Wastewater Fees",
+      "metric_code": "revenue",
+      "counterparty_name": null,
+      "is_total_row": false,
+      "values": {
+       "FY2025": "95.3",
+       "FY2024": "90.1"
+      },
+      "row_total": null,
+      "footnote_refs": []
+     },
+     {
+      "line_label": "Total Operating Revenues",
+      "metric_code": "revenue",
+      "counterparty_name": null,
+      "is_total_row": true,
+      "values": {
+       "FY2025": "305.7",
+       "FY2024": "288.7"
+      },
+      "row_total": null,
+      "footnote_refs": []
+     },
+     {
+      "line_label": "Operations and Maintenance",
+      "metric_code": "operating_expenses",
+      "counterparty_name": null,
+      "is_total_row": false,
+      "values": {
+       "FY2025": "142.8",
+       "FY2024": "135.2"
+      },
+      "row_total": null,
+      "footnote_refs": []
+     }
+    ],
+    "reported_totals": {},
+    "source_page": 1,
+    "tolerance_rel": 0.005,
+    "tolerance_abs": 1.0
+   }
+  ],
+  "notes": ""
+ },
+ "usage": {
+  "model_used": "openai/gpt-6-luna",
+  "prompt_tokens": 6436,
+  "completion_tokens": 2050,
+  "cost_usd": 0.001386375
+ }
+}

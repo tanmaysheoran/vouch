@@ -1,0 +1,129 @@
+{
+ "key": "073c9e45dc58015989f99c3e5538cb8feb0e80fdd4833dd4bbf6d8a7365d2673",
+ "recorded_at": "2026-12-10T22:28:09.482849+00:00",
+ "kind": "extract",
+ "model": "openai/gpt-6-luna",
+ "tier": "primary",
+ "doc_id": "f81be712-a339-472f-a9af-5ad616dba505",
+ "filename": "summit_fy2024_restated.pdf",
+ "bundle_index": 0,
+ "pages": [
+  1
+ ],
+ "node_ids": [
+  "9869a2dd-2bcc-40f5-bd25-e3682dc137a6",
+  "fd738cb1-fce8-470f-aac5-cccb12747e03"
+ ],
+ "error_feedback": [],
+ "image_sha256": [
+  "913ed02c785bebb3eae776276e721e30e84a60bb2012380b1fd3b9c14def1fba"
+ ],
+ "prompt": "Document: summit_fy2024_restated.pdf\n\n--- [Node 9869a2dd-2bcc-40f5-bd25-e3682dc137a6 | Page 1 | Type: section | Section: Consolidated Income Statement - As Restated (in $ millions)] ---\nConsolidated Income Statement - As Restated (in $ millions)\n\n--- [Node fd738cb1-fce8-470f-aac5-cccb12747e03 | Page 1 | Type: table | Section: Consolidated Income Statement - As Restated (in $ millions)] ---\n| Metric | FY2024 |\n|:----------|:-------|\n| Revenue | 1,212.0 |\n| Net Income | 81.3 |",
+ "response": {
+  "entities": [
+   {
+    "name": "Summit Retail Group",
+    "entity_type": "company",
+    "parent_entity_name": null
+   }
+  ],
+  "observations": [
+   {
+    "entity_name": "Summit Retail Group",
+    "entity_type": "company",
+    "counterparty_name": null,
+    "counterparty_type": null,
+    "metric_name": "Revenue",
+    "suggested_canonical_code": "revenue",
+    "category": "income_statement",
+    "value_type": "currency",
+    "value_raw": "1212",
+    "raw_display": "1,212.0",
+    "is_negative_parenthetical": false,
+    "unit_scale": "millions",
+    "currency": "USD",
+    "period_label_raw": "FY2024",
+    "period_start": "2024-01-01",
+    "period_end": "2024-12-31",
+    "period_granularity": "year",
+    "statement_section": "Consolidated Income Statement - As Restated",
+    "source_page": 1,
+    "footnote_refs": []
+   },
+   {
+    "entity_name": "Summit Retail Group",
+    "entity_type": "company",
+    "counterparty_name": null,
+    "counterparty_type": null,
+    "metric_name": "Net Income",
+    "suggested_canonical_code": "net_income",
+    "category": "income_statement",
+    "value_type": "currency",
+    "value_raw": "81.3",
+    "raw_display": "81.3",
+    "is_negative_parenthetical": false,
+    "unit_scale": "millions",
+    "currency": "USD",
+    "period_label_raw": "FY2024",
+    "period_start": "2024-01-01",
+    "period_end": "2024-12-31",
+    "period_granularity": "year",
+    "statement_section": "Consolidated Income Statement - As Restated",
+    "source_page": 1,
+    "footnote_refs": []
+   }
+  ],
+  "tables": [
+   {
+    "entity_name": "Summit Retail Group",
+    "table_title": "Consolidated Income Statement - As Restated",
+    "statement_section": "Consolidated Income Statement - As Restated",
+    "currency": "USD",
+    "unit_scale": "millions",
+    "period_label_raw": "FY2024",
+    "period_start": "2024-01-01",
+    "period_end": "2024-12-31",
+    "period_granularity": "year",
+    "column_headers": [
+     "Metric",
+     "FY2024"
+    ],
+    "rows": [
+     {
+      "line_label": "Revenue",
+      "metric_code": "revenue",
+      "counterparty_name": null,
+      "is_total_row": false,
+      "values": {
+       "FY2024": "1212"
+      },
+      "row_total": null,
+      "footnote_refs": []
+     },
+     {
+      "line_label": "Net Income",
+      "metric_code": "net_income",
+      "counterparty_name": null,
+      "is_total_row": false,
+      "values": {
+       "FY2024": "81.3"
+      },
+      "row_total": null,
+      "footnote_refs": []
+     }
+    ],
+    "reported_totals": {},
+    "source_page": 1,
+    "tolerance_rel": 0.005,
+    "tolerance_abs": 1.0
+   }
+  ],
+  "notes": ""
+ },
+ "usage": {
+  "model_used": "openai/gpt-6-luna",
+  "prompt_tokens": 2534,
+  "completion_tokens": 428,
+  "cost_usd": 0.000375945
+ }
+}

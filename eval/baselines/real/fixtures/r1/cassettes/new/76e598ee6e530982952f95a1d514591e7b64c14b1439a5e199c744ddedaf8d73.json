@@ -1,0 +1,117 @@
+{
+ "key": "76e598ee6e530982952f95a1d514591e7b64c14b1439a5e199c744ddedaf8d73",
+ "recorded_at": "2026-12-10T22:27:26.732139+00:00",
+ "kind": "formula",
+ "model": "openai/gpt-6-luna",
+ "tier": "formula",
+ "context": {
+  "metrics": [
+   {
+    "canonical_code": "financing_cash_flow",
+    "display_name": "Financing Cash Flow",
+    "category": "cash_flow",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "investing_cash_flow",
+    "display_name": "Investing Cash Flow",
+    "category": "cash_flow",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "net_income",
+    "display_name": "Net Income",
+    "category": "income_statement",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "operating_cash_flow",
+    "display_name": "Operating Cash Flow",
+    "category": "cash_flow",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "revenue",
+    "display_name": "Revenue",
+    "category": "income_statement",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "total_assets",
+    "display_name": "Total Assets",
+    "category": "balance_sheet",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "total_equity",
+    "display_name": "Total Equity",
+    "category": "balance_sheet",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "total_liabilities",
+    "display_name": "Total Liabilities",
+    "category": "balance_sheet",
+    "value_type": "currency"
+   }
+  ],
+  "existing_formulas": [],
+  "sample_observations": [
+   {
+    "entity": "Harbor Freight Partners LP",
+    "entity_type": "company",
+    "period_start": "2025-01-01",
+    "period_end": "2025-12-31",
+    "currency": "USD",
+    "metrics": {
+     "financing_cash_flow": -31450000.0,
+     "operating_cash_flow": 143900000.0,
+     "investing_cash_flow": -88200000.0
+    }
+   },
+   {
+    "entity": "Harbor Freight Partners LP",
+    "entity_type": "company",
+    "period_start": "2025-12-31",
+    "period_end": "2025-12-31",
+    "currency": "USD",
+    "metrics": {
+     "total_assets": 1284600000.0,
+     "total_liabilities": 702350000.0,
+     "total_equity": 582250000.0
+    }
+   },
+   {
+    "entity": "Summit Retail Group",
+    "entity_type": "company",
+    "period_start": "2024-01-01",
+    "period_end": "2024-12-31",
+    "currency": "USD",
+    "metrics": {
+     "net_income": 96500000.0,
+     "revenue": 1250000000.0
+    }
+   }
+  ]
+ },
+ "response": {
+  "formulas": [
+   {
+    "name": "Balance Sheet Accounting Identity",
+    "target_metric_code": "total_assets",
+    "expression": "total_liabilities + total_equity",
+    "scope_type": "global",
+    "scope_value": null,
+    "period_alignment": "same_period",
+    "refines_formula_id": null,
+    "rationale": "On same-currency balance-sheet slices, total assets should equal total liabilities plus total equity; the available Harbor Freight Partners LP observation satisfies this identity."
+   }
+  ]
+ },
+ "usage": {
+  "model_used": "openai/gpt-6-luna",
+  "prompt_tokens": 999,
+  "completion_tokens": 225,
+  "cost_usd": 0.00021239999999999999
+ }
+}

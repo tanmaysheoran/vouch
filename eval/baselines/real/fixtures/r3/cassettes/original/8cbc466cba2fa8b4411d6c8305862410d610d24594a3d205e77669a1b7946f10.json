@@ -1,0 +1,557 @@
+{
+ "key": "8cbc466cba2fa8b4411d6c8305862410d610d24594a3d205e77669a1b7946f10",
+ "recorded_at": "2026-12-10T22:30:10.358629+00:00",
+ "kind": "extract",
+ "model": "openai/gpt-6-luna",
+ "tier": "primary",
+ "doc_id": "a4d348d7-59bf-45ca-833b-91452a315011",
+ "filename": "apex_q1_q2_2025.pdf",
+ "bundle_index": 1,
+ "pages": [
+  1,
+  2,
+  3
+ ],
+ "node_ids": [
+  "863e89bb-cee9-4b3b-b1b0-be4c1b8895c3",
+  "9900c496-e39b-4ff8-82e0-547f12997644",
+  "ead08075-3172-43c8-8b87-86d9e6f2ac94",
+  "b9327d38-49e7-4a04-9629-6d09bacfdd27",
+  "22406959-a0c3-4d5f-a83c-4d05c6f6e7da"
+ ],
+ "error_feedback": [],
+ "image_sha256": [
+  "e7fc5050b61a64af7b5db78ab22a0fc1be286ccc132746d0f7e86d67986ee257",
+  "2ff781b0e55a8772f5f9f1c5d371bda1e2fffc8b2e5f5f055769c6dfd4b6193f"
+ ],
+ "prompt": "Document: apex_q1_q2_2025.pdf\n\n--- [Node b9327d38-49e7-4a04-9629-6d09bacfdd27 | Page 1 | Type: table | Section: Schedule of Disbursements] ---\n| Recipient | Tranche | Period | Amount | Notes |\n|:------------------|:---------|:-------|:------|:-------|\n| SolarGrid Holdings | Tranche A | Q1 2025 | $14.5 | Note 14 |\n\n--- [Node ead08075-3172-43c8-8b87-86d9e6f2ac94 | Page 1 | Type: section | Section: Schedule of Disbursements] ---\nSchedule of Disbursements\n\n--- [Node 22406959-a0c3-4d5f-a83c-4d05c6f6e7da | Page 2 | Type: table | Section: Schedule of Disbursements] ---\n| Schedule | of Disbursements |\n| (Continued) |  |  |\n|---|---|---|---|---|---|\n| \\| Recipient | \\| Tranche | \\| Period | \\| Amount | \\| Notes | \\ |\n|  | \\|:-------------------\\|:---------\\|:-------\\|:------\\|:-----\\ |\n| \\| MetroRail | Partners \\| Tranche | B \\| Q2 | 2025 \\| $8.0 | \\| - | \\ |\n| \\| Total | Disbursements \\| All | \\| H1 | 2025 \\| $22.5 | \\| - | \\ |\n\n--- [Node 9900c496-e39b-4ff8-82e0-547f12997644 | Page 2 | Type: prose_snippet | Section: Schedule of Disbursements] ---\nSchedule of Disbursements (Continued) | Recipient           | Tranche   | Period  | Amount | Notes | |:-------------------|:---------|:-------|:------|:-----| | MetroRail Partners  | Tranche B | Q2 2025 | $8.0   | -     | | Total Disbursements | All       | H1 2025 | $22.5  | -     |\n\n--- [Node 863e89bb-cee9-4b3b-b1b0-be4c1b8895c3 | Page 3 | Type: footnote | Section: Explanatory Notes] ---\nNote 14: The $2.5 million advisory fee offset (2.5) applies to Tranche A disbursements in Q1 2025.",
+ "response": {
+  "entities": [
+   {
+    "name": "Apex Infra Fund II",
+    "entity_type": "fund",
+    "parent_entity_name": null
+   },
+   {
+    "name": "SolarGrid Holdings",
+    "entity_type": "recipient",
+    "parent_entity_name": null
+   },
+   {
+    "name": "Tranche A",
+    "entity_type": "tranche",
+    "parent_entity_name": "Apex Infra Fund II"
+   },
+   {
+    "name": "MetroRail Partners",
+    "entity_type": "recipient",
+    "parent_entity_name": null
+   },
+   {
+    "name": "Tranche B",
+    "entity_type": "tranche",
+    "parent_entity_name": "Apex Infra Fund II"
+   }
+  ],
+  "observations": [
+   {
+    "entity_name": "Apex Infra Fund II",
+    "entity_type": "fund",
+    "counterparty_name": null,
+    "counterparty_type": null,
+    "metric_name": "Revenue",
+    "suggested_canonical_code": "revenue",
+    "category": "income_statement",
+    "value_type": "currency",
+    "value_raw": "100",
+    "raw_display": "100.0",
+    "is_negative_parenthetical": false,
+    "unit_scale": "millions",
+    "currency": "USD",
+    "period_label_raw": "Q1 2025",
+    "period_start": "2025-01-01",
+    "period_end": "2025-03-31",
+    "period_granularity": "quarter",
+    "statement_section": null,
+    "source_page": 1,
+    "footnote_refs": []
+   },
+   {
+    "entity_name": "Apex Infra Fund II",
+    "entity_type": "fund",
+    "counterparty_name": null,
+    "counterparty_type": null,
+    "metric_name": "Revenue",
+    "suggested_canonical_code": "revenue",
+    "category": "income_statement",
+    "value_type": "currency",
+    "value_raw": "120",
+    "raw_display": "120.0",
+    "is_negative_parenthetical": false,
+    "unit_scale": "millions",
+    "currency": "USD",
+    "period_label_raw": "Q2 2025",
+    "period_start": "2025-04-01",
+    "period_end": "2025-06-30",
+    "period_granularity": "quarter",
+    "statement_section": null,
+    "source_page": 1,
+    "footnote_refs": []
+   },
+   {
+    "entity_name": "Apex Infra Fund II",
+    "entity_type": "fund",
+    "counterparty_name": null,
+    "counterparty_type": null,
+    "metric_name": "Cost of Revenue",
+    "suggested_canonical_code": "cost_of_revenue",
+    "category": "income_statement",
+    "value_type": "currency",
+    "value_raw": "40",
+    "raw_display": "40.0",
+    "is_negative_parenthetical": false,
+    "unit_scale": "millions",
+    "currency": "USD",
+    "period_label_raw": "Q1 2025",
+    "period_start": "2025-01-01",
+    "period_end": "2025-03-31",
+    "period_granularity": "quarter",
+    "statement_section": null,
+    "source_page": 1,
+    "footnote_refs": []
+   },
+   {
+    "entity_name": "Apex Infra Fund II",
+    "entity_type": "fund",
+    "counterparty_name": null,
+    "counterparty_type": null,
+    "metric_name": "Cost of Revenue",
+    "suggested_canonical_code": "cost_of_revenue",
+    "category": "income_statement",
+    "value_type": "currency",
+    "value_raw": "48",
+    "raw_display": "48.0",
+    "is_negative_parenthetical": false,
+    "unit_scale": "millions",
+    "currency": "USD",
+    "period_label_raw": "Q2 2025",
+    "period_start": "2025-04-01",
+    "period_end": "2025-06-30",
+    "period_granularity": "quarter",
+    "statement_section": null,
+    "source_page": 1,
+    "footnote_refs": []
+   },
+   {
+    "entity_name": "Apex Infra Fund II",
+    "entity_type": "fund",
+    "counterparty_name": null,
+    "counterparty_type": null,
+    "metric_name": "Gross Profit",
+    "suggested_canonical_code": "gross_profit",
+    "category": "income_statement",
+    "value_type": "currency",
+    "value_raw": "60",
+    "raw_display": "60.0",
+    "is_negative_parenthetical": false,
+    "unit_scale": "millions",
+    "currency": "USD",
+    "period_label_raw": "Q1 2025",
+    "period_start": "2025-01-01",
+    "period_end": "2025-03-31",
+    "period_granularity": "quarter",
+    "statement_section": null,
+    "source_page": 1,
+    "footnote_refs": []
+   },
+   {
+    "entity_name": "Apex Infra Fund II",
+    "entity_type": "fund",
+    "counterparty_name": null,
+    "counterparty_type": null,
+    "metric_name": "Gross Profit",
+    "suggested_canonical_code": "gross_profit",
+    "category": "income_statement",
+    "value_type": "currency",
+    "value_raw": "72",
+    "raw_display": "72.0",
+    "is_negative_parenthetical": false,
+    "unit_scale": "millions",
+    "currency": "USD",
+    "period_label_raw": "Q2 2025",
+    "period_start": "2025-04-01",
+    "period_end": "2025-06-30",
+    "period_granularity": "quarter",
+    "statement_section": null,
+    "source_page": 1,
+    "footnote_refs": []
+   },
+   {
+    "entity_name": "Apex Infra Fund II",
+    "entity_type": "fund",
+    "counterparty_name": null,
+    "counterparty_type": null,
+    "metric_name": "Operating Expenses",
+    "suggested_canonical_code": "operating_expenses",
+    "category": "income_statement",
+    "value_type": "currency",
+    "value_raw": "15",
+    "raw_display": "15.0",
+    "is_negative_parenthetical": false,
+    "unit_scale": "millions",
+    "currency": "USD",
+    "period_label_raw": "Q1 2025",
+    "period_start": "2025-01-01",
+    "period_end": "2025-03-31",
+    "period_granularity": "quarter",
+    "statement_section": null,
+    "source_page": 1,
+    "footnote_refs": []
+   },
+   {
+    "entity_name": "Apex Infra Fund II",
+    "entity_type": "fund",
+    "counterparty_name": null,
+    "counterparty_type": null,
+    "metric_name": "Operating Expenses",
+    "suggested_canonical_code": "operating_expenses",
+    "category": "income_statement",
+    "value_type": "currency",
+    "value_raw": "18",
+    "raw_display": "18.0",
+    "is_negative_parenthetical": false,
+    "unit_scale": "millions",
+    "currency": "USD",
+    "period_label_raw": "Q2 2025",
+    "period_start": "2025-04-01",
+    "period_end": "2025-06-30",
+    "period_granularity": "quarter",
+    "statement_section": null,
+    "source_page": 1,
+    "footnote_refs": []
+   },
+   {
+    "entity_name": "Apex Infra Fund II",
+    "entity_type": "fund",
+    "counterparty_name": null,
+    "counterparty_type": null,
+    "metric_name": "Operating Income",
+    "suggested_canonical_code": "operating_income",
+    "category": "income_statement",
+    "value_type": "currency",
+    "value_raw": "45",
+    "raw_display": "45.0",
+    "is_negative_parenthetical": false,
+    "unit_scale": "millions",
+    "currency": "USD",
+    "period_label_raw": "Q1 2025",
+    "period_start": "2025-01-01",
+    "period_end": "2025-03-31",
+    "period_granularity": "quarter",
+    "statement_section": null,
+    "source_page": 1,
+    "footnote_refs": []
+   },
+   {
+    "entity_name": "Apex Infra Fund II",
+    "entity_type": "fund",
+    "counterparty_name": null,
+    "counterparty_type": null,
+    "metric_name": "Operating Income",
+    "suggested_canonical_code": "operating_income",
+    "category": "income_statement",
+    "value_type": "currency",
+    "value_raw": "54",
+    "raw_display": "54.0",
+    "is_negative_parenthetical": false,
+    "unit_scale": "millions",
+    "currency": "USD",
+    "period_label_raw": "Q2 2025",
+    "period_start": "2025-04-01",
+    "period_end": "2025-06-30",
+    "period_granularity": "quarter",
+    "statement_section": null,
+    "source_page": 1,
+    "footnote_refs": []
+   },
+   {
+    "entity_name": "Apex Infra Fund II",
+    "entity_type": "fund",
+    "counterparty_name": null,
+    "counterparty_type": null,
+    "metric_name": "Net Income",
+    "suggested_canonical_code": "net_income",
+    "category": "income_statement",
+    "value_type": "currency",
+    "value_raw": "30",
+    "raw_display": "30.0",
+    "is_negative_parenthetical": false,
+    "unit_scale": "millions",
+    "currency": "USD",
+    "period_label_raw": "Q1 2025",
+    "period_start": "2025-01-01",
+    "period_end": "2025-03-31",
+    "period_granularity": "quarter",
+    "statement_section": null,
+    "source_page": 1,
+    "footnote_refs": []
+   },
+   {
+    "entity_name": "Apex Infra Fund II",
+    "entity_type": "fund",
+    "counterparty_name": null,
+    "counterparty_type": null,
+    "metric_name": "Net Income",
+    "suggested_canonical_code": "net_income",
+    "category": "income_statement",
+    "value_type": "currency",
+    "value_raw": "36",
+    "raw_display": "36.0",
+    "is_negative_parenthetical": false,
+    "unit_scale": "millions",
+    "currency": "USD",
+    "period_label_raw": "Q2 2025",
+    "period_start": "2025-04-01",
+    "period_end": "2025-06-30",
+    "period_granularity": "quarter",
+    "statement_section": null,
+    "source_page": 1,
+    "footnote_refs": []
+   },
+   {
+    "entity_name": "Apex Infra Fund II",
+    "entity_type": "fund",
+    "counterparty_name": "SolarGrid Holdings",
+    "counterparty_type": "recipient",
+    "metric_name": "Disbursement Amount",
+    "suggested_canonical_code": "disbursement_amount",
+    "category": "disbursement",
+    "value_type": "currency",
+    "value_raw": "14.5",
+    "raw_display": "$14.5",
+    "is_negative_parenthetical": false,
+    "unit_scale": "millions",
+    "currency": "USD",
+    "period_label_raw": "Q1 2025",
+    "period_start": "2025-01-01",
+    "period_end": "2025-03-31",
+    "period_granularity": "quarter",
+    "statement_section": "Schedule of Disbursements",
+    "source_page": 1,
+    "footnote_refs": [
+     "14"
+    ]
+   },
+   {
+    "entity_name": "Apex Infra Fund II",
+    "entity_type": "fund",
+    "counterparty_name": "MetroRail Partners",
+    "counterparty_type": "recipient",
+    "metric_name": "Disbursement Amount",
+    "suggested_canonical_code": "disbursement_amount",
+    "category": "disbursement",
+    "value_type": "currency",
+    "value_raw": "8",
+    "raw_display": "$8.0",
+    "is_negative_parenthetical": false,
+    "unit_scale": "millions",
+    "currency": "USD",
+    "period_label_raw": "Q2 2025",
+    "period_start": "2025-04-01",
+    "period_end": "2025-06-30",
+    "period_granularity": "quarter",
+    "statement_section": "Schedule of Disbursements",
+    "source_page": 2,
+    "footnote_refs": []
+   },
+   {
+    "entity_name": "Apex Infra Fund II",
+    "entity_type": "fund",
+    "counterparty_name": "SolarGrid Holdings",
+    "counterparty_type": "recipient",
+    "metric_name": "Advisory Fee Offset",
+    "suggested_canonical_code": "advisory_fee_offset",
+    "category": "disbursement",
+    "value_type": "currency",
+    "value_raw": "-2.5",
+    "raw_display": "(2.5)",
+    "is_negative_parenthetical": true,
+    "unit_scale": "millions",
+    "currency": "USD",
+    "period_label_raw": "Q1 2025",
+    "period_start": "2025-01-01",
+    "period_end": "2025-03-31",
+    "period_granularity": "quarter",
+    "statement_section": "Explanatory Notes",
+    "source_page": 3,
+    "footnote_refs": [
+     "14"
+    ]
+   }
+  ],
+  "tables": [
+   {
+    "entity_name": "Apex Infra Fund II",
+    "table_title": "Consolidated Financial Summary",
+    "statement_section": "Consolidated Financial Summary",
+    "currency": "USD",
+    "unit_scale": "millions",
+    "period_label_raw": "Q1 2025 and Q2 2025",
+    "period_start": null,
+    "period_end": null,
+    "period_granularity": "quarter",
+    "column_headers": [
+     "Metric",
+     "Q1 2025",
+     "Q2 2025"
+    ],
+    "rows": [
+     {
+      "line_label": "Revenue",
+      "metric_code": "revenue",
+      "counterparty_name": null,
+      "is_total_row": false,
+      "values": {
+       "Q1 2025": "100",
+       "Q2 2025": "120"
+      },
+      "row_total": null,
+      "footnote_refs": []
+     },
+     {
+      "line_label": "Cost of Revenue",
+      "metric_code": "cost_of_revenue",
+      "counterparty_name": null,
+      "is_total_row": false,
+      "values": {
+       "Q1 2025": "40",
+       "Q2 2025": "48"
+      },
+      "row_total": null,
+      "footnote_refs": []
+     },
+     {
+      "line_label": "Gross Profit",
+      "metric_code": "gross_profit",
+      "counterparty_name": null,
+      "is_total_row": true,
+      "values": {
+       "Q1 2025": "60",
+       "Q2 2025": "72"
+      },
+      "row_total": null,
+      "footnote_refs": []
+     },
+     {
+      "line_label": "Operating Expenses",
+      "metric_code": "operating_expenses",
+      "counterparty_name": null,
+      "is_total_row": false,
+      "values": {
+       "Q1 2025": "15",
+       "Q2 2025": "18"
+      },
+      "row_total": null,
+      "footnote_refs": []
+     },
+     {
+      "line_label": "Operating Income",
+      "metric_code": "operating_income",
+      "counterparty_name": null,
+      "is_total_row": true,
+      "values": {
+       "Q1 2025": "45",
+       "Q2 2025": "54"
+      },
+      "row_total": null,
+      "footnote_refs": []
+     },
+     {
+      "line_label": "Net Income",
+      "metric_code": "net_income",
+      "counterparty_name": null,
+      "is_total_row": false,
+      "values": {
+       "Q1 2025": "30",
+       "Q2 2025": "36"
+      },
+      "row_total": null,
+      "footnote_refs": []
+     }
+    ],
+    "reported_totals": {},
+    "source_page": 1,
+    "tolerance_rel": 0.005,
+    "tolerance_abs": 1.0
+   },
+   {
+    "entity_name": "Apex Infra Fund II",
+    "table_title": "Schedule of Disbursements",
+    "statement_section": "Schedule of Disbursements",
+    "currency": "USD",
+    "unit_scale": "millions",
+    "period_label_raw": "H1 2025",
+    "period_start": "2025-01-01",
+    "period_end": "2025-06-30",
+    "period_granularity": "half_year",
+    "column_headers": [
+     "Recipient",
+     "Tranche",
+     "Period",
+     "Amount",
+     "Notes"
+    ],
+    "rows": [
+     {
+      "line_label": "SolarGrid Holdings",
+      "metric_code": "disbursement_amount",
+      "counterparty_name": "SolarGrid Holdings",
+      "is_total_row": false,
+      "values": {
+       "Q1 2025": "14.5"
+      },
+      "row_total": null,
+      "footnote_refs": [
+       "14"
+      ]
+     },
+     {
+      "line_label": "MetroRail Partners",
+      "metric_code": "disbursement_amount",
+      "counterparty_name": "MetroRail Partners",
+      "is_total_row": false,
+      "values": {
+       "Q2 2025": "8"
+      },
+      "row_total": null,
+      "footnote_refs": []
+     },
+     {
+      "line_label": "Total Disbursements",
+      "metric_code": "disbursement_amount",
+      "counterparty_name": null,
+      "is_total_row": true,
+      "values": {
+       "H1 2025": "22.5"
+      },
+      "row_total": null,
+      "footnote_refs": []
+     }
+    ],
+    "reported_totals": {
+     "H1 2025": "22.5"
+    },
+    "source_page": 2,
+    "tolerance_rel": 0.005,
+    "tolerance_abs": 1.0
+   }
+  ],
+  "notes": "Document title identifies Apex Infra Fund II. Financial summary header states in $ millions. Page 2 H1 total disbursements reconciles to Q1 and Q2 disbursement amounts."
+ },
+ "usage": {
+  "model_used": "openai/gpt-6-luna",
+  "prompt_tokens": 3882,
+  "completion_tokens": 2332,
+  "cost_usd": 0.001496445
+ }
+}

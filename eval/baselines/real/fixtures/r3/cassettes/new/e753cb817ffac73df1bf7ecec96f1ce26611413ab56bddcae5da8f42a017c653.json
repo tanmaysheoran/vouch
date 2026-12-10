@@ -1,0 +1,135 @@
+{
+ "key": "e753cb817ffac73df1bf7ecec96f1ce26611413ab56bddcae5da8f42a017c653",
+ "recorded_at": "2026-12-10T22:31:42.008843+00:00",
+ "kind": "extract",
+ "model": "openai/gpt-6-luna",
+ "tier": "primary",
+ "doc_id": "18162728-32af-4cdd-9524-00468afc0ff3",
+ "filename": "northwind_fy2025_thousands.pdf",
+ "bundle_index": 0,
+ "pages": [
+  1
+ ],
+ "node_ids": [
+  "25390095-246b-4fba-80bf-ae45c0bd358b",
+  "8d0236eb-765a-459e-9189-4f096b275813"
+ ],
+ "error_feedback": [],
+ "image_sha256": [
+  "636c5a5fa0c2e3a76f633e0e28cfe3f6d7c7644253a53371563476df1b2fc711"
+ ],
+ "prompt": "Document: northwind_fy2025_thousands.pdf\n\n--- [Node 25390095-246b-4fba-80bf-ae45c0bd358b | Page 1 | Type: table] ---\n| Northwind |  | Logistics | Inc. - Annual Report 2025 |\n|---|---|---|---|\n| All figures are | for the fiscal years | ended | December 31, 2025 and 2024. |\n| **Consolidated** | **Statement** | **of** | **Operations** |\n| (in thousands) |  |  |  |\n| \\| Line Item | \\| FY2025 | \\| FY2024 | \\ |\n|  | \\|:------------------\\|:-------\\|:-------\\ |\n| \\| Revenue | \\| 482,150 | \\| 455,300 | \\ |\n| \\| Cost of | Revenue \\| 301,420 | \\| 290,110 | \\ |\n| \\| Gross | Profit \\| 180,730 | \\| 165,190 | \\ |\n| \\| Operating | Expenses \\| 95,400 | \\| 91,250 | \\ |\n| \\| Operating | Income \\| 85,330 | \\| 73,940 | \\ |\n| \\| Net Income | \\| 61,870 | \\| 52,410 | \\ |\n\n--- [Node 8d0236eb-765a-459e-9189-4f096b275813 | Page 1 | Type: prose_snippet] ---\nNorthwind Logistics Inc. - Annual Report 2025 All figures are for the fiscal years ended December 31, 2025 and 2024. Consolidated Statement of Operations | Line Item          | FY2025  | FY2024  | |:------------------|:-------|:-------| | Revenue            | 482,150 | 455,300 | | Cost of Revenue    | 301,420 | 290,110 | | Gross Profit       | 180,730 | 165,190 | | Operating Expenses | 95,400  | 91,250  | | Operating Income   | 85,330  | 73,940  | | Net Income         | 61,870  | 52,410  |",
+ "response": {
+  "entities": [
+   {
+    "name": "Northwind Logistics Inc.",
+    "entity_type": "company",
+    "parent_entity_name": null
+   }
+  ],
+  "observations": [],
+  "tables": [
+   {
+    "entity_name": "Northwind Logistics Inc.",
+    "table_title": "Consolidated Statement of Operations",
+    "statement_section": "operations",
+    "currency": null,
+    "unit_scale": "thousands",
+    "period_label_raw": null,
+    "period_start": null,
+    "period_end": null,
+    "period_granularity": "year",
+    "column_headers": [
+     "Line Item",
+     "FY2025",
+     "FY2024"
+    ],
+    "rows": [
+     {
+      "line_label": "Revenue",
+      "metric_code": "revenue",
+      "counterparty_name": null,
+      "is_total_row": false,
+      "values": {
+       "FY2025": "482150",
+       "FY2024": "455300"
+      },
+      "row_total": null,
+      "footnote_refs": []
+     },
+     {
+      "line_label": "Cost of Revenue",
+      "metric_code": "cost_of_revenue",
+      "counterparty_name": null,
+      "is_total_row": false,
+      "values": {
+       "FY2025": "301420",
+       "FY2024": "290110"
+      },
+      "row_total": null,
+      "footnote_refs": []
+     },
+     {
+      "line_label": "Gross Profit",
+      "metric_code": "gross_profit",
+      "counterparty_name": null,
+      "is_total_row": true,
+      "values": {
+       "FY2025": "180730",
+       "FY2024": "165190"
+      },
+      "row_total": null,
+      "footnote_refs": []
+     },
+     {
+      "line_label": "Operating Expenses",
+      "metric_code": "operating_expenses",
+      "counterparty_name": null,
+      "is_total_row": false,
+      "values": {
+       "FY2025": "95400",
+       "FY2024": "91250"
+      },
+      "row_total": null,
+      "footnote_refs": []
+     },
+     {
+      "line_label": "Operating Income",
+      "metric_code": "operating_income",
+      "counterparty_name": null,
+      "is_total_row": true,
+      "values": {
+       "FY2025": "85330",
+       "FY2024": "73940"
+      },
+      "row_total": null,
+      "footnote_refs": []
+     },
+     {
+      "line_label": "Net Income",
+      "metric_code": "net_income",
+      "counterparty_name": null,
+      "is_total_row": true,
+      "values": {
+       "FY2025": "61870",
+       "FY2024": "52410"
+      },
+      "row_total": null,
+      "footnote_refs": []
+     }
+    ],
+    "reported_totals": {},
+    "source_page": 1,
+    "tolerance_rel": 0.005,
+    "tolerance_abs": 1.0
+   }
+  ],
+  "notes": "Fiscal years ended December 31. Currency not stated in excerpt; left null. Periods FY2025 and FY2024 correspond to calendar years."
+ },
+ "usage": {
+  "model_used": "openai/gpt-6-luna",
+  "prompt_tokens": 2870,
+  "completion_tokens": 333,
+  "cost_usd": 0.00037044499999999995
+ }
+}

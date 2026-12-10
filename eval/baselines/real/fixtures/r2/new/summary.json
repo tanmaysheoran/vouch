@@ -1,0 +1,1072 @@
+{
+ "suite": "new",
+ "mode": "real",
+ "llm_replay": "record",
+ "wall_s": 105.8,
+ "phases": [
+  {
+   "phase": 1,
+   "files": [
+    "northwind_fy2025_thousands.pdf",
+    "bharat_steel_q3_fy26_crores.pdf",
+    "crestline_q2_2025_negatives.pdf",
+    "harbor_fy2025_two_tables.pdf",
+    "meridian_fy2025_continued.pdf",
+    "summit_fy2024_original.pdf"
+   ],
+   "batch_id": "19de443b-de1e-443b-a05d-2756f4458b2e",
+   "wall_s": 85.3
+  },
+  {
+   "phase": 2,
+   "files": [
+    "summit_fy2024_restated.pdf"
+   ],
+   "batch_id": "81b9e9b0-8203-4c9a-bac1-89704d90cc78",
+   "wall_s": 20.1
+  }
+ ],
+ "totals": {
+  "documents": 7,
+  "failed_documents": 0,
+  "bundles": 9,
+  "review": 0,
+  "review_rate": 0.0,
+  "fallback": 0,
+  "fallback_rate": 0.0,
+  "prompt_tokens": 33247,
+  "completion_tokens": 15179,
+  "replay_misses": 0,
+  "observations": 66,
+  "line_item_tables": 10,
+  "formulas_active": [
+   "net_income"
+  ],
+  "formulas_total": 6,
+  "discovery_runs": 7,
+  "discovery_failures": 0
+ },
+ "documents": {
+  "northwind_fy2025_thousands.pdf": {
+   "status": "mapped",
+   "error": null,
+   "pages": 1,
+   "bundles": 1,
+   "review": 0,
+   "fallback": 0,
+   "prompt_tokens": 2871,
+   "completion_tokens": 1690,
+   "replay_misses": 0,
+   "observations": 12,
+   "rust": {
+    "db_ms": 7,
+    "edges": 0,
+    "nodes": 2,
+    "pages": 1,
+    "embed_ms": 1075,
+    "embedded": 2,
+    "parse_ms": 16,
+    "total_ms": 1099,
+    "started_at": "2026-12-10T22:35:29.527949034+00:00",
+    "finished_at": "2026-12-10T22:35:30.627213633+00:00"
+   },
+   "python": {
+    "review": 0,
+    "status": "mapped",
+    "bundles": 1,
+    "total_ms": 37494.2,
+    "fallbacks": 0,
+    "llm_calls": 1,
+    "llm_ms_max": 20937.8,
+    "llm_ms_sum": 20937.8,
+    "retrieval_ms": 1594.3,
+    "to_mapped_ms": 27447.5,
+    "sem_wait_ms_max": 0.0,
+    "sem_wait_ms_sum": 0.0,
+    "validate_ms_sum": 5.8,
+    "discovery_llm_ms": 8613.5,
+    "discovery_backtest_ms": 16.3,
+    "discovery_lock_held_ms": 8652.8,
+    "discovery_lock_wait_ms": 1393.1,
+    "promote_lock_held_ms_sum": 2079.7,
+    "promote_lock_wait_ms_max": 2754.1,
+    "promote_lock_wait_ms_sum": 2754.1
+   },
+   "python_detail": {
+    "claimed_at": "2026-12-10T22:35:36.415106+00:00",
+    "mapped_at": "2026-12-10T22:36:03.862590+00:00",
+    "finished_at": "2026-12-10T22:36:13.909318+00:00",
+    "retrieval_pool_wait_ms": 65.8,
+    "bundles_ms": 25786.3,
+    "discovery": {
+     "llm_ms": 8613.5,
+     "total_ms": 10045.9,
+     "context_ms": 9.9,
+     "backtest_ms": 16.3,
+     "lock_held_ms": 8652.8,
+     "lock_wait_ms": 1393.1
+    }
+   },
+   "created_at": "2026-12-10 22:35:29.522725+00"
+  },
+  "bharat_steel_q3_fy26_crores.pdf": {
+   "status": "mapped",
+   "error": null,
+   "pages": 1,
+   "bundles": 1,
+   "review": 0,
+   "fallback": 0,
+   "prompt_tokens": 2672,
+   "completion_tokens": 2662,
+   "replay_misses": 0,
+   "observations": 18,
+   "rust": {
+    "db_ms": 11,
+    "edges": 1,
+    "nodes": 3,
+    "pages": 1,
+    "embed_ms": 912,
+    "embedded": 1,
+    "parse_ms": 16,
+    "total_ms": 940,
+    "started_at": "2026-12-10T22:35:29.527936109+00:00",
+    "finished_at": "2026-12-10T22:35:30.468190035+00:00"
+   },
+   "python": {
+    "review": 0,
+    "status": "mapped",
+    "bundles": 1,
+    "total_ms": 55708.1,
+    "fallbacks": 0,
+    "llm_calls": 1,
+    "llm_ms_max": 29822.9,
+    "llm_ms_sum": 29822.9,
+    "retrieval_ms": 1232.0,
+    "to_mapped_ms": 32293.1,
+    "sem_wait_ms_max": 0.0,
+    "sem_wait_ms_sum": 0.0,
+    "validate_ms_sum": 12.7,
+    "discovery_llm_ms": 9893.4,
+    "discovery_backtest_ms": 12.2,
+    "discovery_lock_held_ms": 9920.9,
+    "discovery_lock_wait_ms": 13493.2,
+    "promote_lock_held_ms_sum": 1147.8,
+    "promote_lock_wait_ms_max": 0.8,
+    "promote_lock_wait_ms_sum": 0.8
+   },
+   "python_detail": {
+    "claimed_at": "2026-12-10T22:35:36.414289+00:00",
+    "mapped_at": "2026-12-10T22:36:08.707408+00:00",
+    "finished_at": "2026-12-10T22:36:32.122417+00:00",
+    "retrieval_pool_wait_ms": 65.8,
+    "bundles_ms": 30993.3,
+    "discovery": {
+     "llm_ms": 9893.4,
+     "total_ms": 23414.2,
+     "context_ms": 2.9,
+     "backtest_ms": 12.2,
+     "lock_held_ms": 9920.9,
+     "lock_wait_ms": 13493.2
+    }
+   },
+   "created_at": "2026-12-10 22:35:29.524729+00"
+  },
+  "crestline_q2_2025_negatives.pdf": {
+   "status": "mapped",
+   "error": null,
+   "pages": 1,
+   "bundles": 1,
+   "review": 0,
+   "fallback": 0,
+   "prompt_tokens": 7437,
+   "completion_tokens": 3528,
+   "replay_misses": 0,
+   "observations": 12,
+   "rust": {
+    "db_ms": 11,
+    "edges": 2,
+    "nodes": 3,
+    "pages": 1,
+    "embed_ms": 1047,
+    "embedded": 2,
+    "parse_ms": 16,
+    "total_ms": 1075,
+    "started_at": "2026-12-10T22:35:29.527924676+00:00",
+    "finished_at": "2026-12-10T22:35:30.603808167+00:00"
+   },
+   "python": {
+    "review": 0,
+    "status": "mapped",
+    "bundles": 1,
+    "total_ms": 78353.3,
+    "fallbacks": 0,
+    "llm_calls": 1,
+    "llm_ms_max": 41713.9,
+    "llm_ms_sum": 41713.9,
+    "retrieval_ms": 1348.7,
+    "to_mapped_ms": 44765.3,
+    "sem_wait_ms_max": 0.0,
+    "sem_wait_ms_sum": 0.0,
+    "validate_ms_sum": 6.6,
+    "discovery_llm_ms": 22618.3,
+    "discovery_backtest_ms": 15.2,
+    "discovery_lock_held_ms": 22645.4,
+    "discovery_lock_wait_ms": 10942.2,
+    "promote_lock_held_ms_sum": 1683.9,
+    "promote_lock_wait_ms_max": 1.5,
+    "promote_lock_wait_ms_sum": 1.5
+   },
+   "python_detail": {
+    "claimed_at": "2026-12-10T22:35:36.414266+00:00",
+    "mapped_at": "2026-12-10T22:36:21.179631+00:00",
+    "finished_at": "2026-12-10T22:36:54.767582+00:00",
+    "retrieval_pool_wait_ms": 0.0,
+    "bundles_ms": 43414.5,
+    "discovery": {
+     "llm_ms": 22618.3,
+     "total_ms": 33587.5,
+     "context_ms": 2.5,
+     "backtest_ms": 15.2,
+     "lock_held_ms": 22645.4,
+     "lock_wait_ms": 10942.2
+    }
+   },
+   "created_at": "2026-12-10 22:35:29.52616+00"
+  },
+  "harbor_fy2025_two_tables.pdf": {
+   "status": "mapped",
+   "error": null,
+   "pages": 1,
+   "bundles": 2,
+   "review": 0,
+   "fallback": 0,
+   "prompt_tokens": 5101,
+   "completion_tokens": 2318,
+   "replay_misses": 0,
+   "observations": 6,
+   "rust": {
+    "db_ms": 10,
+    "edges": 2,
+    "nodes": 5,
+    "pages": 1,
+    "embed_ms": 374,
+    "embedded": 2,
+    "parse_ms": 8,
+    "total_ms": 393,
+    "started_at": "2026-12-10T22:35:30.470522152+00:00",
+    "finished_at": "2026-12-10T22:35:30.863901687+00:00"
+   },
+   "python": {
+    "review": 0,
+    "status": "mapped",
+    "bundles": 2,
+    "total_ms": 28842.6,
+    "fallbacks": 0,
+    "llm_calls": 2,
+    "llm_ms_max": 16107.2,
+    "llm_ms_sum": 31073.7,
+    "retrieval_ms": 1304.7,
+    "to_mapped_ms": 25369.1,
+    "sem_wait_ms_max": 0.0,
+    "sem_wait_ms_sum": 0.0,
+    "validate_ms_sum": 9.6,
+    "discovery_llm_ms": 3437.3,
+    "discovery_backtest_ms": 10.3,
+    "discovery_lock_held_ms": 3471.7,
+    "discovery_lock_wait_ms": 0.3,
+    "promote_lock_held_ms_sum": 9084.4,
+    "promote_lock_wait_ms_max": 7925.6,
+    "promote_lock_wait_ms_sum": 7926.3
+   },
+   "python_detail": {
+    "claimed_at": "2026-12-10T22:35:36.414142+00:00",
+    "mapped_at": "2026-12-10T22:36:01.783269+00:00",
+    "finished_at": "2026-12-10T22:36:05.256715+00:00",
+    "retrieval_pool_wait_ms": 0.0,
+    "bundles_ms": 24062.8,
+    "discovery": {
+     "llm_ms": 3437.3,
+     "total_ms": 3472.0,
+     "context_ms": 2.1,
+     "backtest_ms": 10.3,
+     "lock_held_ms": 3471.7,
+     "lock_wait_ms": 0.3
+    }
+   },
+   "created_at": "2026-12-10 22:35:29.527355+00"
+  },
+  "meridian_fy2025_continued.pdf": {
+   "status": "mapped",
+   "error": null,
+   "pages": 2,
+   "bundles": 2,
+   "review": 0,
+   "fallback": 0,
+   "prompt_tokens": 10111,
+   "completion_tokens": 4271,
+   "replay_misses": 0,
+   "observations": 14,
+   "rust": {
+    "db_ms": 10,
+    "edges": 3,
+    "nodes": 5,
+    "pages": 2,
+    "embed_ms": 587,
+    "embedded": 3,
+    "parse_ms": 9,
+    "total_ms": 607,
+    "started_at": "2026-12-10T22:35:30.470505961+00:00",
+    "finished_at": "2026-12-10T22:35:31.077923579+00:00"
+   },
+   "python": {
+    "review": 0,
+    "status": "mapped",
+    "bundles": 2,
+    "total_ms": 45787.0,
+    "fallbacks": 0,
+    "llm_calls": 2,
+    "llm_ms_max": 26513.0,
+    "llm_ms_sum": 52573.6,
+    "retrieval_ms": 1577.8,
+    "to_mapped_ms": 28668.0,
+    "sem_wait_ms_max": 0.0,
+    "sem_wait_ms_sum": 0.0,
+    "validate_ms_sum": 21.1,
+    "discovery_llm_ms": 8262.1,
+    "discovery_backtest_ms": 13.4,
+    "discovery_lock_held_ms": 8291.7,
+    "discovery_lock_wait_ms": 8826.4,
+    "promote_lock_held_ms_sum": 854.7,
+    "promote_lock_wait_ms_max": 1.4,
+    "promote_lock_wait_ms_sum": 2.3
+   },
+   "python_detail": {
+    "claimed_at": "2026-12-10T22:35:36.414242+00:00",
+    "mapped_at": "2026-12-10T22:36:05.082235+00:00",
+    "finished_at": "2026-12-10T22:36:22.201226+00:00",
+    "retrieval_pool_wait_ms": 0.0,
+    "bundles_ms": 27087.8,
+    "discovery": {
+     "llm_ms": 8262.1,
+     "total_ms": 17118.2,
+     "context_ms": 1.9,
+     "backtest_ms": 13.4,
+     "lock_held_ms": 8291.7,
+     "lock_wait_ms": 8826.4
+    }
+   },
+   "created_at": "2026-12-10 22:35:29.529177+00"
+  },
+  "summit_fy2024_original.pdf": {
+   "status": "mapped",
+   "error": null,
+   "pages": 1,
+   "bundles": 1,
+   "review": 0,
+   "fallback": 0,
+   "prompt_tokens": 2523,
+   "completion_tokens": 261,
+   "replay_misses": 0,
+   "observations": 2,
+   "rust": {
+    "db_ms": 7,
+    "edges": 1,
+    "nodes": 3,
+    "pages": 1,
+    "embed_ms": 296,
+    "embedded": 1,
+    "parse_ms": 8,
+    "total_ms": 312,
+    "started_at": "2026-12-10T22:35:30.470500949+00:00",
+    "finished_at": "2026-12-10T22:35:30.783389254+00:00"
+   },
+   "python": {
+    "review": 0,
+    "status": "mapped",
+    "bundles": 1,
+    "total_ms": 12020.7,
+    "fallbacks": 0,
+    "llm_calls": 1,
+    "llm_ms_max": 5395.5,
+    "llm_ms_sum": 5395.5,
+    "retrieval_ms": 1659.9,
+    "to_mapped_ms": 8596.9,
+    "sem_wait_ms_max": 0.0,
+    "sem_wait_ms_sum": 0.0,
+    "validate_ms_sum": 10.3,
+    "discovery_llm_ms": 3403.1,
+    "discovery_backtest_ms": 1.8,
+    "discovery_lock_held_ms": 3422.3,
+    "discovery_lock_wait_ms": 0.9,
+    "promote_lock_held_ms_sum": 1515.0,
+    "promote_lock_wait_ms_max": 0.5,
+    "promote_lock_wait_ms_sum": 0.5
+   },
+   "python_detail": {
+    "claimed_at": "2026-12-10T22:35:36.414210+00:00",
+    "mapped_at": "2026-12-10T22:35:45.011092+00:00",
+    "finished_at": "2026-12-10T22:35:48.434897+00:00",
+    "retrieval_pool_wait_ms": 0.0,
+    "bundles_ms": 6933.7,
+    "discovery": {
+     "llm_ms": 3403.1,
+     "total_ms": 3423.2,
+     "context_ms": 7.5,
+     "backtest_ms": 1.8,
+     "lock_held_ms": 3422.3,
+     "lock_wait_ms": 0.9
+    }
+   },
+   "created_at": "2026-12-10 22:35:29.533202+00"
+  },
+  "summit_fy2024_restated.pdf": {
+   "status": "mapped",
+   "error": null,
+   "pages": 1,
+   "bundles": 1,
+   "review": 0,
+   "fallback": 0,
+   "prompt_tokens": 2532,
+   "completion_tokens": 449,
+   "replay_misses": 0,
+   "observations": 2,
+   "rust": {
+    "db_ms": 17,
+    "edges": 1,
+    "nodes": 3,
+    "pages": 1,
+    "embed_ms": 266,
+    "embedded": 1,
+    "parse_ms": 9,
+    "total_ms": 293,
+    "started_at": "2026-12-10T22:36:55.322056997+00:00",
+    "finished_at": "2026-12-10T22:36:55.615171892+00:00"
+   },
+   "python": {
+    "review": 0,
+    "status": "mapped",
+    "bundles": 1,
+    "total_ms": 18473.9,
+    "fallbacks": 0,
+    "llm_calls": 1,
+    "llm_ms_max": 7375.9,
+    "llm_ms_sum": 7375.9,
+    "retrieval_ms": 1272.8,
+    "to_mapped_ms": 8666.2,
+    "sem_wait_ms_max": 0.0,
+    "sem_wait_ms_sum": 0.0,
+    "validate_ms_sum": 4.1,
+    "discovery_llm_ms": 9784.3,
+    "discovery_backtest_ms": 11.8,
+    "discovery_lock_held_ms": 9806.8,
+    "discovery_lock_wait_ms": 0.3,
+    "promote_lock_held_ms_sum": 4.8,
+    "promote_lock_wait_ms_max": 0.6,
+    "promote_lock_wait_ms_sum": 0.6
+   },
+   "python_detail": {
+    "claimed_at": "2026-12-10T22:36:55.780562+00:00",
+    "mapped_at": "2026-12-10T22:37:04.446772+00:00",
+    "finished_at": "2026-12-10T22:37:14.254474+00:00",
+    "retrieval_pool_wait_ms": 0.1,
+    "bundles_ms": 7392.3,
+    "discovery": {
+     "llm_ms": 9784.3,
+     "total_ms": 9807.1,
+     "context_ms": 1.9,
+     "backtest_ms": 11.8,
+     "lock_held_ms": 9806.8,
+     "lock_wait_ms": 0.3
+    }
+   },
+   "created_at": "2026-12-10 22:36:54.893063+00"
+  }
+ },
+ "page_coverage": {
+  "northwind_fy2025_thousands.pdf": {
+   "page_count": 1,
+   "pages_covered": 1,
+   "coverage": 1.0,
+   "numeric_table_pages": 1,
+   "numeric_table_pages_uncovered": 0
+  },
+  "bharat_steel_q3_fy26_crores.pdf": {
+   "page_count": 1,
+   "pages_covered": 1,
+   "coverage": 1.0,
+   "numeric_table_pages": 1,
+   "numeric_table_pages_uncovered": 0
+  },
+  "crestline_q2_2025_negatives.pdf": {
+   "page_count": 1,
+   "pages_covered": 1,
+   "coverage": 1.0,
+   "numeric_table_pages": 1,
+   "numeric_table_pages_uncovered": 0
+  },
+  "harbor_fy2025_two_tables.pdf": {
+   "page_count": 1,
+   "pages_covered": 1,
+   "coverage": 1.0,
+   "numeric_table_pages": 1,
+   "numeric_table_pages_uncovered": 0
+  },
+  "meridian_fy2025_continued.pdf": {
+   "page_count": 2,
+   "pages_covered": 2,
+   "coverage": 1.0,
+   "numeric_table_pages": 2,
+   "numeric_table_pages_uncovered": 0
+  },
+  "summit_fy2024_original.pdf": {
+   "page_count": 1,
+   "pages_covered": 1,
+   "coverage": 1.0,
+   "numeric_table_pages": 1,
+   "numeric_table_pages_uncovered": 0
+  },
+  "summit_fy2024_restated.pdf": {
+   "page_count": 1,
+   "pages_covered": 1,
+   "coverage": 1.0,
+   "numeric_table_pages": 1,
+   "numeric_table_pages_uncovered": 0
+  }
+ },
+ "accuracy": {
+  "expected": 68,
+  "optional_expected": 0,
+  "ledger_rows": 66,
+  "tp": 30,
+  "fp": 34,
+  "fn": 38,
+  "precision": 0.4688,
+  "recall": 0.4412,
+  "f1": 0.4545,
+  "exact": 30,
+  "exact_rate": 0.4412,
+  "exact_rate_of_matched": 1.0,
+  "within_0_5pct": 30,
+  "within_0_5pct_rate": 0.4412,
+  "scale_errors": 0,
+  "sign_errors": 0,
+  "other_value_errors": 0,
+  "period_errors": 2,
+  "entity_errors": 0,
+  "currency_errors": 25,
+  "metric_errors": 7,
+  "missing": 4,
+  "granularity_errors": 0,
+  "unit_scale_label_errors": 0,
+  "metric_code_exact": 23,
+  "counterparty_errors": 0,
+  "duplicate_rows": 2,
+  "duplicate_rows_conflicting": 0,
+  "optional_matched": 0
+ },
+ "accuracy_ignoring_currency": {
+  "tp": 55,
+  "fp": 9,
+  "fn": 13,
+  "precision": 0.8594,
+  "recall": 0.8088,
+  "f1": 0.8333,
+  "exact": 55,
+  "exact_rate": 0.8088,
+  "metric_errors": 7,
+  "missing": 4
+ },
+ "accuracy_by_doc": {
+  "northwind_fy2025_thousands.pdf": {
+   "expected": 12,
+   "optional_expected": 0,
+   "ledger_rows": 12,
+   "tp": 0,
+   "fp": 12,
+   "fn": 12,
+   "precision": 0.0,
+   "recall": 0.0,
+   "f1": 0.0,
+   "exact": 0,
+   "exact_rate": 0.0,
+   "exact_rate_of_matched": 0.0,
+   "within_0_5pct": 0,
+   "within_0_5pct_rate": 0.0,
+   "scale_errors": 0,
+   "sign_errors": 0,
+   "other_value_errors": 0,
+   "period_errors": 0,
+   "entity_errors": 0,
+   "currency_errors": 12,
+   "metric_errors": 0,
+   "missing": 0,
+   "granularity_errors": 0,
+   "unit_scale_label_errors": 0,
+   "metric_code_exact": 0,
+   "counterparty_errors": 0,
+   "duplicate_rows": 0,
+   "duplicate_rows_conflicting": 0,
+   "optional_matched": 0
+  },
+  "bharat_steel_q3_fy26_crores.pdf": {
+   "expected": 18,
+   "optional_expected": 0,
+   "ledger_rows": 18,
+   "tp": 12,
+   "fp": 6,
+   "fn": 6,
+   "precision": 0.6667,
+   "recall": 0.6667,
+   "f1": 0.6667,
+   "exact": 12,
+   "exact_rate": 0.6667,
+   "exact_rate_of_matched": 1.0,
+   "within_0_5pct": 12,
+   "within_0_5pct_rate": 0.6667,
+   "scale_errors": 0,
+   "sign_errors": 0,
+   "other_value_errors": 0,
+   "period_errors": 0,
+   "entity_errors": 0,
+   "currency_errors": 3,
+   "metric_errors": 3,
+   "missing": 0,
+   "granularity_errors": 0,
+   "unit_scale_label_errors": 0,
+   "metric_code_exact": 9,
+   "counterparty_errors": 0,
+   "duplicate_rows": 0,
+   "duplicate_rows_conflicting": 0,
+   "optional_matched": 0
+  },
+  "crestline_q2_2025_negatives.pdf": {
+   "expected": 12,
+   "optional_expected": 0,
+   "ledger_rows": 12,
+   "tp": 2,
+   "fp": 10,
+   "fn": 10,
+   "precision": 0.1667,
+   "recall": 0.1667,
+   "f1": 0.1667,
+   "exact": 2,
+   "exact_rate": 0.1667,
+   "exact_rate_of_matched": 1.0,
+   "within_0_5pct": 2,
+   "within_0_5pct_rate": 0.1667,
+   "scale_errors": 0,
+   "sign_errors": 0,
+   "other_value_errors": 0,
+   "period_errors": 0,
+   "entity_errors": 0,
+   "currency_errors": 10,
+   "metric_errors": 0,
+   "missing": 0,
+   "granularity_errors": 0,
+   "unit_scale_label_errors": 0,
+   "metric_code_exact": 2,
+   "counterparty_errors": 0,
+   "duplicate_rows": 0,
+   "duplicate_rows_conflicting": 0,
+   "optional_matched": 0
+  },
+  "harbor_fy2025_two_tables.pdf": {
+   "expected": 6,
+   "optional_expected": 0,
+   "ledger_rows": 6,
+   "tp": 6,
+   "fp": 0,
+   "fn": 0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "exact": 6,
+   "exact_rate": 1.0,
+   "exact_rate_of_matched": 1.0,
+   "within_0_5pct": 6,
+   "within_0_5pct_rate": 1.0,
+   "scale_errors": 0,
+   "sign_errors": 0,
+   "other_value_errors": 0,
+   "period_errors": 0,
+   "entity_errors": 0,
+   "currency_errors": 0,
+   "metric_errors": 0,
+   "missing": 0,
+   "granularity_errors": 0,
+   "unit_scale_label_errors": 0,
+   "metric_code_exact": 6,
+   "counterparty_errors": 0,
+   "duplicate_rows": 0,
+   "duplicate_rows_conflicting": 0,
+   "optional_matched": 0
+  },
+  "meridian_fy2025_continued.pdf": {
+   "expected": 16,
+   "optional_expected": 0,
+   "ledger_rows": 14,
+   "tp": 8,
+   "fp": 4,
+   "fn": 8,
+   "precision": 0.6667,
+   "recall": 0.5,
+   "f1": 0.5714,
+   "exact": 8,
+   "exact_rate": 0.5,
+   "exact_rate_of_matched": 1.0,
+   "within_0_5pct": 8,
+   "within_0_5pct_rate": 0.5,
+   "scale_errors": 0,
+   "sign_errors": 0,
+   "other_value_errors": 0,
+   "period_errors": 0,
+   "entity_errors": 0,
+   "currency_errors": 0,
+   "metric_errors": 4,
+   "missing": 4,
+   "granularity_errors": 0,
+   "unit_scale_label_errors": 0,
+   "metric_code_exact": 4,
+   "counterparty_errors": 0,
+   "duplicate_rows": 2,
+   "duplicate_rows_conflicting": 0,
+   "optional_matched": 0
+  },
+  "summit_fy2024_original.pdf": {
+   "expected": 2,
+   "optional_expected": 0,
+   "ledger_rows": 2,
+   "tp": 2,
+   "fp": 0,
+   "fn": 0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "exact": 2,
+   "exact_rate": 1.0,
+   "exact_rate_of_matched": 1.0,
+   "within_0_5pct": 2,
+   "within_0_5pct_rate": 1.0,
+   "scale_errors": 0,
+   "sign_errors": 0,
+   "other_value_errors": 0,
+   "period_errors": 0,
+   "entity_errors": 0,
+   "currency_errors": 0,
+   "metric_errors": 0,
+   "missing": 0,
+   "granularity_errors": 0,
+   "unit_scale_label_errors": 0,
+   "metric_code_exact": 2,
+   "counterparty_errors": 0,
+   "duplicate_rows": 0,
+   "duplicate_rows_conflicting": 0,
+   "optional_matched": 0
+  },
+  "summit_fy2024_restated.pdf": {
+   "expected": 2,
+   "optional_expected": 0,
+   "ledger_rows": 2,
+   "tp": 0,
+   "fp": 2,
+   "fn": 2,
+   "precision": 0.0,
+   "recall": 0.0,
+   "f1": 0.0,
+   "exact": 0,
+   "exact_rate": 0.0,
+   "exact_rate_of_matched": 0.0,
+   "within_0_5pct": 0,
+   "within_0_5pct_rate": 0.0,
+   "scale_errors": 0,
+   "sign_errors": 0,
+   "other_value_errors": 0,
+   "period_errors": 2,
+   "entity_errors": 0,
+   "currency_errors": 0,
+   "metric_errors": 0,
+   "missing": 0,
+   "granularity_errors": 0,
+   "unit_scale_label_errors": 0,
+   "metric_code_exact": 0,
+   "counterparty_errors": 0,
+   "duplicate_rows": 0,
+   "duplicate_rows_conflicting": 0,
+   "optional_matched": 0
+  }
+ },
+ "restatement": {
+  "summit_fy2024": [
+   {
+    "metric": "revenue",
+    "period": "2024-01-01..2024-12-31",
+    "expected_by_doc": {
+     "summit_fy2024_original.pdf": "1250000000.0",
+     "summit_fy2024_restated.pdf": "1212000000.0"
+    },
+    "ledger": [
+     {
+      "value_normalized": "1250000000",
+      "source": "summit_fy2024_original.pdf",
+      "statement_section": "Consolidated Income Statement"
+     }
+    ],
+    "outcome": "one value kept"
+   },
+   {
+    "metric": "net_income",
+    "period": "2024-01-01..2024-12-31",
+    "expected_by_doc": {
+     "summit_fy2024_original.pdf": "96500000.0",
+     "summit_fy2024_restated.pdf": "81300000.0"
+    },
+    "ledger": [
+     {
+      "value_normalized": "96500000.0",
+      "source": "summit_fy2024_original.pdf",
+      "statement_section": "Consolidated Income Statement"
+     }
+    ],
+    "outcome": "one value kept"
+   }
+  ]
+ },
+ "rust_checks": {
+  "northwind_fy2025_thousands.pdf": {
+   "units_lines": [
+    {
+     "units_line": "(in thousands)",
+     "in_any_node_field": true,
+     "in_node_text_or_section": true,
+     "only_in_table_proxy_text": false,
+     "phrase": "in thousands",
+     "phrase_in_bundles": 1,
+     "bundles": 1
+    }
+   ],
+   "facts": 12,
+   "numbers_missing_from_node_text": [],
+   "numbers_not_in_a_table_node": [],
+   "numbers_in_no_bundle_prompt": [],
+   "numbers_prompted_without_units_phrase": [],
+   "table_nodes": 1,
+   "continues_table_edges": 0,
+   "node_types_by_page": {
+    "1": [
+     "prose_snippet",
+     "table"
+    ]
+   },
+   "pages_without_nodes": []
+  },
+  "bharat_steel_q3_fy26_crores.pdf": {
+   "units_lines": [
+    {
+     "units_line": "(₹ in crores, except per share data)",
+     "in_any_node_field": true,
+     "in_node_text_or_section": false,
+     "only_in_table_proxy_text": true,
+     "phrase": "in crores",
+     "phrase_in_bundles": 0,
+     "bundles": 1
+    }
+   ],
+   "facts": 18,
+   "numbers_missing_from_node_text": [],
+   "numbers_not_in_a_table_node": [],
+   "numbers_in_no_bundle_prompt": [],
+   "numbers_prompted_without_units_phrase": [
+    "Revenue from Operations / Q3 FY26",
+    "Revenue from Operations / Q3 FY25",
+    "Revenue from Operations / FY 2024-25",
+    "Total Expenses / Q3 FY26",
+    "Total Expenses / Q3 FY25",
+    "Total Expenses / FY 2024-25",
+    "Profit Before Tax / Q3 FY26",
+    "Profit Before Tax / Q3 FY25",
+    "Profit Before Tax / FY 2024-25",
+    "Tax Expense / Q3 FY26",
+    "Tax Expense / Q3 FY25",
+    "Tax Expense / FY 2024-25",
+    "Net Profit / Q3 FY26",
+    "Net Profit / Q3 FY25",
+    "Net Profit / FY 2024-25",
+    "Basic EPS (Rs. per share) / Q3 FY26",
+    "Basic EPS (Rs. per share) / Q3 FY25",
+    "Basic EPS (Rs. per share) / FY 2024-25"
+   ],
+   "table_nodes": 1,
+   "continues_table_edges": 0,
+   "node_types_by_page": {
+    "1": [
+     "section",
+     "table"
+    ]
+   },
+   "pages_without_nodes": []
+  },
+  "crestline_q2_2025_negatives.pdf": {
+   "units_lines": [
+    {
+     "units_line": "(in millions, except per-share data and percentages)",
+     "in_any_node_field": true,
+     "in_node_text_or_section": false,
+     "only_in_table_proxy_text": true,
+     "phrase": "in millions",
+     "phrase_in_bundles": 0,
+     "bundles": 1
+    }
+   ],
+   "facts": 12,
+   "numbers_missing_from_node_text": [],
+   "numbers_not_in_a_table_node": [
+    "net was −6.1 million in Q2 2025",
+    "compared with 2.4 million in Q2 2024"
+   ],
+   "numbers_in_no_bundle_prompt": [],
+   "numbers_prompted_without_units_phrase": [
+    "Revenue / Q2 2025",
+    "Revenue / Q2 2024",
+    "Operating Income (Loss) / Q2 2025",
+    "Operating Income (Loss) / Q2 2024",
+    "Net Income (Loss) / Q2 2025",
+    "Net Income (Loss) / Q2 2024",
+    "Gross Margin / Q2 2025",
+    "Gross Margin / Q2 2024",
+    "Diluted EPS / Q2 2025",
+    "Diluted EPS / Q2 2024",
+    "net was −6.1 million in Q2 2025",
+    "compared with 2.4 million in Q2 2024"
+   ],
+   "table_nodes": 1,
+   "continues_table_edges": 0,
+   "node_types_by_page": {
+    "1": [
+     "prose_snippet",
+     "section",
+     "table"
+    ]
+   },
+   "pages_without_nodes": []
+  },
+  "harbor_fy2025_two_tables.pdf": {
+   "units_lines": [
+    {
+     "units_line": "(in USD thousands)",
+     "in_any_node_field": true,
+     "in_node_text_or_section": true,
+     "only_in_table_proxy_text": false,
+     "phrase": "in usd thousands",
+     "phrase_in_bundles": 0,
+     "bundles": 2
+    }
+   ],
+   "facts": 6,
+   "numbers_missing_from_node_text": [],
+   "numbers_not_in_a_table_node": [],
+   "numbers_in_no_bundle_prompt": [],
+   "numbers_prompted_without_units_phrase": [
+    "Total Assets / Dec 31, 2025",
+    "Total Liabilities / Dec 31, 2025",
+    "Total Equity / Dec 31, 2025",
+    "Operating Cash Flow / FY2025",
+    "Investing Cash Flow / FY2025",
+    "Financing Cash Flow / FY2025"
+   ],
+   "table_nodes": 2,
+   "continues_table_edges": 0,
+   "node_types_by_page": {
+    "1": [
+     "section",
+     "table"
+    ]
+   },
+   "pages_without_nodes": []
+  },
+  "meridian_fy2025_continued.pdf": {
+   "units_lines": [
+    {
+     "units_line": "(in $ millions, fiscal years ended December 31)",
+     "in_any_node_field": true,
+     "in_node_text_or_section": true,
+     "only_in_table_proxy_text": false,
+     "phrase": "in $ millions",
+     "phrase_in_bundles": 2,
+     "bundles": 2
+    }
+   ],
+   "facts": 16,
+   "numbers_missing_from_node_text": [],
+   "numbers_not_in_a_table_node": [],
+   "numbers_in_no_bundle_prompt": [],
+   "numbers_prompted_without_units_phrase": [],
+   "table_nodes": 2,
+   "continues_table_edges": 0,
+   "node_types_by_page": {
+    "1": [
+     "section",
+     "table"
+    ],
+    "2": [
+     "prose_snippet",
+     "table"
+    ]
+   },
+   "pages_without_nodes": []
+  },
+  "summit_fy2024_original.pdf": {
+   "units_lines": [
+    {
+     "units_line": "(in $ millions)",
+     "in_any_node_field": true,
+     "in_node_text_or_section": true,
+     "only_in_table_proxy_text": false,
+     "phrase": "in $ millions",
+     "phrase_in_bundles": 1,
+     "bundles": 1
+    }
+   ],
+   "facts": 2,
+   "numbers_missing_from_node_text": [],
+   "numbers_not_in_a_table_node": [],
+   "numbers_in_no_bundle_prompt": [],
+   "numbers_prompted_without_units_phrase": [],
+   "table_nodes": 1,
+   "continues_table_edges": 0,
+   "node_types_by_page": {
+    "1": [
+     "section",
+     "table"
+    ]
+   },
+   "pages_without_nodes": []
+  },
+  "summit_fy2024_restated.pdf": {
+   "units_lines": [
+    {
+     "units_line": "(in $ millions)",
+     "in_any_node_field": true,
+     "in_node_text_or_section": true,
+     "only_in_table_proxy_text": false,
+     "phrase": "in $ millions",
+     "phrase_in_bundles": 1,
+     "bundles": 1
+    }
+   ],
+   "facts": 2,
+   "numbers_missing_from_node_text": [],
+   "numbers_not_in_a_table_node": [],
+   "numbers_in_no_bundle_prompt": [],
+   "numbers_prompted_without_units_phrase": [],
+   "table_nodes": 1,
+   "continues_table_edges": 0,
+   "node_types_by_page": {
+    "1": [
+     "section",
+     "table"
+    ]
+   },
+   "pages_without_nodes": []
+  }
+ }
+}

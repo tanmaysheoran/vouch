@@ -1,0 +1,173 @@
+{
+ "key": "52f6bb1472900d16b2d677fece4c2b6a329db3e8c1c5d3a77b0d18aa0220c362",
+ "recorded_at": "2026-12-10T22:31:59.539662+00:00",
+ "kind": "formula",
+ "model": "openai/gpt-6-luna",
+ "tier": "formula",
+ "context": {
+  "metrics": [
+   {
+    "canonical_code": "cost_of_revenue",
+    "display_name": "Cost of Revenue",
+    "category": "custom",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "depreciation_and_amortization",
+    "display_name": "Depreciation & Amortization",
+    "category": "custom",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "financing_cash_flow",
+    "display_name": "Financing Cash Flow",
+    "category": "custom",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "gross_profit",
+    "display_name": "Gross Profit",
+    "category": "custom",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "interest_expense",
+    "display_name": "Interest Expense",
+    "category": "custom",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "investing_cash_flow",
+    "display_name": "Investing Cash Flow",
+    "category": "custom",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "net_income",
+    "display_name": "Net Income",
+    "category": "income_statement",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "operating_cash_flow",
+    "display_name": "Operating Cash Flow",
+    "category": "custom",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "operating_expenses",
+    "display_name": "Operations and Maintenance",
+    "category": "custom",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "operating_income",
+    "display_name": "Operating Income",
+    "category": "custom",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "revenue",
+    "display_name": "Water Sales Revenue",
+    "category": "custom",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "total_assets",
+    "display_name": "Total Assets",
+    "category": "custom",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "total_equity",
+    "display_name": "Total Equity",
+    "category": "custom",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "total_liabilities",
+    "display_name": "Total Liabilities",
+    "category": "custom",
+    "value_type": "currency"
+   }
+  ],
+  "existing_formulas": [],
+  "sample_observations": [
+   {
+    "entity": "Harbor Freight Partners LP",
+    "entity_type": "fund",
+    "period_start": "2025-01-01",
+    "period_end": "2025-12-31",
+    "currency": "USD",
+    "metrics": {
+     "financing_cash_flow": -31450000.0,
+     "operating_cash_flow": 143900000.0,
+     "investing_cash_flow": -88200000.0
+    }
+   },
+   {
+    "entity": "Harbor Freight Partners LP",
+    "entity_type": "fund",
+    "period_start": "2025-12-31",
+    "period_end": "2025-12-31",
+    "currency": "USD",
+    "metrics": {
+     "total_assets": 1284600000.0,
+     "total_liabilities": 702350000.0,
+     "total_equity": 582250000.0
+    }
+   },
+   {
+    "entity": "Summit Retail Group",
+    "entity_type": "company",
+    "period_start": "2024-01-01",
+    "period_end": "2024-12-31",
+    "currency": "USD",
+    "metrics": {
+     "net_income": 96500000.0,
+     "revenue": 1250000000.0
+    }
+   }
+  ]
+ },
+ "response": {
+  "formulas": [
+   {
+    "name": "Gross Profit from Revenue and Cost of Revenue",
+    "target_metric_code": "gross_profit",
+    "expression": "revenue - cost_of_revenue",
+    "scope_type": "global",
+    "scope_value": null,
+    "period_alignment": "same_period",
+    "refines_formula_id": null,
+    "rationale": "Universal income-statement identity on same-currency slices: gross profit equals revenue less cost of revenue."
+   },
+   {
+    "name": "Operating Income from Gross Profit and Operating Expenses",
+    "target_metric_code": "operating_income",
+    "expression": "gross_profit - operating_expenses",
+    "scope_type": "global",
+    "scope_value": null,
+    "period_alignment": "same_period",
+    "refines_formula_id": null,
+    "rationale": "Operating income equals gross profit less operating expenses on a consistent same-period, same-currency basis."
+   },
+   {
+    "name": "Total Assets from Liabilities and Equity",
+    "target_metric_code": "total_assets",
+    "expression": "total_liabilities + total_equity",
+    "scope_type": "global",
+    "scope_value": null,
+    "period_alignment": "same_period",
+    "refines_formula_id": null,
+    "rationale": "Balance-sheet identity: total assets equal total liabilities plus total equity."
+   }
+  ]
+ },
+ "usage": {
+  "model_used": "openai/gpt-6-luna",
+  "prompt_tokens": 1234,
+  "completion_tokens": 373,
+  "cost_usd": 0.00033739999999999996
+ }
+}

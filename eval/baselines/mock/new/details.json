@@ -9,6 +9,7 @@
    "expected_normalized": "482150000",
    "status": "missing",
    "errors": [],
+   "duplicates": [],
    "actual": null
   },
   {
@@ -20,6 +21,7 @@
    "expected_normalized": "455300000",
    "status": "missing",
    "errors": [],
+   "duplicates": [],
    "actual": null
   },
   {
@@ -31,6 +33,7 @@
    "expected_normalized": "301420000",
    "status": "missing",
    "errors": [],
+   "duplicates": [],
    "actual": null
   },
   {
@@ -42,6 +45,7 @@
    "expected_normalized": "290110000",
    "status": "missing",
    "errors": [],
+   "duplicates": [],
    "actual": null
   },
   {
@@ -53,6 +57,7 @@
    "expected_normalized": "180730000",
    "status": "missing",
    "errors": [],
+   "duplicates": [],
    "actual": null
   },
   {
@@ -64,6 +69,7 @@
    "expected_normalized": "165190000",
    "status": "missing",
    "errors": [],
+   "duplicates": [],
    "actual": null
   },
   {
@@ -75,6 +81,7 @@
    "expected_normalized": "95400000",
    "status": "missing",
    "errors": [],
+   "duplicates": [],
    "actual": null
   },
   {
@@ -86,6 +93,7 @@
    "expected_normalized": "91250000",
    "status": "missing",
    "errors": [],
+   "duplicates": [],
    "actual": null
   },
   {
@@ -97,6 +105,7 @@
    "expected_normalized": "85330000",
    "status": "missing",
    "errors": [],
+   "duplicates": [],
    "actual": null
   },
   {
@@ -108,6 +117,7 @@
    "expected_normalized": "73940000",
    "status": "missing",
    "errors": [],
+   "duplicates": [],
    "actual": null
   },
   {
@@ -119,6 +129,7 @@
    "expected_normalized": "61870000",
    "status": "missing",
    "errors": [],
+   "duplicates": [],
    "actual": null
   },
   {
@@ -130,6 +141,7 @@
    "expected_normalized": "52410000",
    "status": "missing",
    "errors": [],
+   "duplicates": [],
    "actual": null
   },
   {
@@ -141,6 +153,7 @@
    "expected_normalized": "124805500000.00",
    "status": "missing",
    "errors": [],
+   "duplicates": [],
    "actual": null
   },
   {
@@ -152,6 +165,7 @@
    "expected_normalized": "119021000000.00",
    "status": "missing",
    "errors": [],
+   "duplicates": [],
    "actual": null
   },
   {
@@ -163,6 +177,7 @@
    "expected_normalized": "462158000000.00",
    "status": "missing",
    "errors": [],
+   "duplicates": [],
    "actual": null
   },
   {
@@ -174,6 +189,7 @@
    "expected_normalized": "109152000000.00",
    "status": "missing",
    "errors": [],
+   "duplicates": [],
    "actual": null
   },
   {
@@ -185,6 +201,7 @@
    "expected_normalized": "106407500000.00",
    "status": "missing",
    "errors": [],
+   "duplicates": [],
    "actual": null
   },
   {
@@ -196,6 +213,7 @@
    "expected_normalized": "413804500000.00",
    "status": "missing",
    "errors": [],
+   "duplicates": [],
    "actual": null
   },
   {
@@ -207,6 +225,7 @@
    "expected_normalized": "15653500000.00",
    "status": "missing",
    "errors": [],
+   "duplicates": [],
    "actual": null
   },
   {
@@ -218,6 +237,7 @@
    "expected_normalized": "12613500000.00",
    "status": "missing",
    "errors": [],
+   "duplicates": [],
    "actual": null
   },
   {
@@ -229,6 +249,7 @@
    "expected_normalized": "48353500000.00",
    "status": "missing",
    "errors": [],
+   "duplicates": [],
    "actual": null
   },
   {
@@ -240,6 +261,7 @@
    "expected_normalized": "3981000000.00",
    "status": "missing",
    "errors": [],
+   "duplicates": [],
    "actual": null
   },
   {
@@ -251,6 +273,7 @@
    "expected_normalized": "3216000000.00",
    "status": "missing",
    "errors": [],
+   "duplicates": [],
    "actual": null
   },
   {
@@ -262,6 +285,7 @@
    "expected_normalized": "12309000000.00",
    "status": "missing",
    "errors": [],
+   "duplicates": [],
    "actual": null
   },
   {
@@ -273,6 +297,7 @@
    "expected_normalized": "11672500000.00",
    "status": "missing",
    "errors": [],
+   "duplicates": [],
    "actual": null
   },
   {
@@ -284,6 +309,7 @@
    "expected_normalized": "9397500000.00",
    "status": "missing",
    "errors": [],
+   "duplicates": [],
    "actual": null
   },
   {
@@ -295,6 +321,7 @@
    "expected_normalized": "36044500000.00",
    "status": "missing",
    "errors": [],
+   "duplicates": [],
    "actual": null
   },
   {
@@ -306,6 +333,7 @@
    "expected_normalized": "23.45",
    "status": "missing",
    "errors": [],
+   "duplicates": [],
    "actual": null
   },
   {
@@ -317,6 +345,7 @@
    "expected_normalized": "18.90",
    "status": "missing",
    "errors": [],
+   "duplicates": [],
    "actual": null
   },
   {
@@ -328,6 +357,7 @@
    "expected_normalized": "72.10",
    "status": "missing",
    "errors": [],
+   "duplicates": [],
    "actual": null
   },
   {
@@ -339,6 +369,7 @@
    "expected_normalized": "812400000.0",
    "status": "missing",
    "errors": [],
+   "duplicates": [],
    "actual": null
   },
   {
@@ -350,6 +381,7 @@
    "expected_normalized": "745900000.0",
    "status": "missing",
    "errors": [],
+   "duplicates": [],
    "actual": null
   },
   {
@@ -361,6 +393,7 @@
    "expected_normalized": "-42700000.0",
    "status": "missing",
    "errors": [],
+   "duplicates": [],
    "actual": null
   },
   {
@@ -372,6 +405,7 @@
    "expected_normalized": "18300000.0",
    "status": "missing",
    "errors": [],
+   "duplicates": [],
    "actual": null
   },
   {
@@ -383,6 +417,7 @@
    "expected_normalized": "-51200000.0",
    "status": "missing",
    "errors": [],
+   "duplicates": [],
    "actual": null
   },
   {
@@ -394,6 +429,7 @@
    "expected_normalized": "15000000.0",
    "status": "missing",
    "errors": [],
+   "duplicates": [],
    "actual": null
   },
   {
@@ -405,6 +441,7 @@
    "expected_normalized": "68.4",
    "status": "missing",
    "errors": [],
+   "duplicates": [],
    "actual": null
   },
   {
@@ -416,6 +453,7 @@
    "expected_normalized": "66.1",
    "status": "missing",
    "errors": [],
+   "duplicates": [],
    "actual": null
   },
   {
@@ -427,6 +465,7 @@
    "expected_normalized": "-0.38",
    "status": "missing",
    "errors": [],
+   "duplicates": [],
    "actual": null
   },
   {
@@ -438,6 +477,7 @@
    "expected_normalized": "0.11",
    "status": "missing",
    "errors": [],
+   "duplicates": [],
    "actual": null
   },
   {
@@ -449,6 +489,7 @@
    "expected_normalized": "-6100000.0",
    "status": "missing",
    "errors": [],
+   "duplicates": [],
    "actual": null
   },
   {
@@ -460,6 +501,7 @@
    "expected_normalized": "2400000.0",
    "status": "missing",
    "errors": [],
+   "duplicates": [],
    "actual": null
   },
   {
@@ -471,6 +513,7 @@
    "expected_normalized": "1284600000",
    "status": "missing",
    "errors": [],
+   "duplicates": [],
    "actual": null
   },
   {
@@ -482,6 +525,7 @@
    "expected_normalized": "702350000",
    "status": "missing",
    "errors": [],
+   "duplicates": [],
    "actual": null
   },
   {
@@ -493,6 +537,7 @@
    "expected_normalized": "582250000",
    "status": "missing",
    "errors": [],
+   "duplicates": [],
    "actual": null
   },
   {
@@ -504,6 +549,7 @@
    "expected_normalized": "143900000",
    "status": "entity_error",
    "errors": [],
+   "duplicates": [],
    "actual": {
     "entity": "Apex Infra Fund II",
     "metric_code": "operating_cash_flow",
@@ -526,6 +572,7 @@
    "expected_normalized": "-88200000",
    "status": "entity_error",
    "errors": [],
+   "duplicates": [],
    "actual": {
     "entity": "Apex Infra Fund II",
     "metric_code": "investing_cash_flow",
@@ -548,6 +595,7 @@
    "expected_normalized": "-31450000",
    "status": "entity_error",
    "errors": [],
+   "duplicates": [],
    "actual": {
     "entity": "Apex Infra Fund II",
     "metric_code": "financing_cash_flow",
@@ -570,6 +618,7 @@
    "expected_normalized": "210400000.0",
    "status": "entity_error",
    "errors": [],
+   "duplicates": [],
    "actual": {
     "entity": "Apex Infra Fund II",
     "metric_code": "water_sales_revenue",
@@ -592,6 +641,7 @@
    "expected_normalized": "198600000.0",
    "status": "entity_error",
    "errors": [],
+   "duplicates": [],
    "actual": {
     "entity": "Apex Infra Fund II",
     "metric_code": "water_sales_revenue",
@@ -614,6 +664,7 @@
    "expected_normalized": "95300000.0",
    "status": "entity_error",
    "errors": [],
+   "duplicates": [],
    "actual": {
     "entity": "Apex Infra Fund II",
     "metric_code": "wastewater_fees",
@@ -636,6 +687,7 @@
    "expected_normalized": "90100000.0",
    "status": "entity_error",
    "errors": [],
+   "duplicates": [],
    "actual": {
     "entity": "Apex Infra Fund II",
     "metric_code": "wastewater_fees",
@@ -658,6 +710,7 @@
    "expected_normalized": "305700000.0",
    "status": "entity_error",
    "errors": [],
+   "duplicates": [],
    "actual": {
     "entity": "Apex Infra Fund II",
     "metric_code": "total_operating_revenues",
@@ -680,6 +733,7 @@
    "expected_normalized": "288700000.0",
    "status": "entity_error",
    "errors": [],
+   "duplicates": [],
    "actual": {
     "entity": "Apex Infra Fund II",
     "metric_code": "total_operating_revenues",
@@ -702,6 +756,7 @@
    "expected_normalized": "142800000.0",
    "status": "entity_error",
    "errors": [],
+   "duplicates": [],
    "actual": {
     "entity": "Apex Infra Fund II",
     "metric_code": "operations_and_maintenance",
@@ -724,6 +779,7 @@
    "expected_normalized": "135200000.0",
    "status": "entity_error",
    "errors": [],
+   "duplicates": [],
    "actual": {
     "entity": "Apex Infra Fund II",
     "metric_code": "operations_and_maintenance",
@@ -746,6 +802,7 @@
    "expected_normalized": "48600000.0",
    "status": "missing",
    "errors": [],
+   "duplicates": [],
    "actual": null
   },
   {
@@ -757,6 +814,7 @@
    "expected_normalized": "45900000.0",
    "status": "missing",
    "errors": [],
+   "duplicates": [],
    "actual": null
   },
   {
@@ -768,6 +826,7 @@
    "expected_normalized": "22100000.0",
    "status": "missing",
    "errors": [],
+   "duplicates": [],
    "actual": null
   },
   {
@@ -779,6 +838,7 @@
    "expected_normalized": "23400000.0",
    "status": "missing",
    "errors": [],
+   "duplicates": [],
    "actual": null
   },
   {
@@ -790,6 +850,7 @@
    "expected_normalized": "213500000.0",
    "status": "missing",
    "errors": [],
+   "duplicates": [],
    "actual": null
   },
   {
@@ -801,6 +862,7 @@
    "expected_normalized": "204500000.0",
    "status": "missing",
    "errors": [],
+   "duplicates": [],
    "actual": null
   },
   {
@@ -812,6 +874,7 @@
    "expected_normalized": "92200000.0",
    "status": "missing",
    "errors": [],
+   "duplicates": [],
    "actual": null
   },
   {
@@ -823,6 +886,7 @@
    "expected_normalized": "84200000.0",
    "status": "missing",
    "errors": [],
+   "duplicates": [],
    "actual": null
   },
   {
@@ -834,6 +898,7 @@
    "expected_normalized": "1250000000.0",
    "status": "entity_error",
    "errors": [],
+   "duplicates": [],
    "actual": {
     "entity": "Apex Infra Fund II",
     "metric_code": "revenue",
@@ -856,6 +921,7 @@
    "expected_normalized": "96500000.0",
    "status": "entity_error",
    "errors": [],
+   "duplicates": [],
    "actual": {
     "entity": "Apex Infra Fund II",
     "metric_code": "net_income",
@@ -878,6 +944,7 @@
    "expected_normalized": "1212000000.0",
    "status": "entity_error",
    "errors": [],
+   "duplicates": [],
    "actual": {
     "entity": "Apex Infra Fund II",
     "metric_code": "revenue",
@@ -900,6 +967,7 @@
    "expected_normalized": "81300000.0",
    "status": "entity_error",
    "errors": [],
+   "duplicates": [],
    "actual": {
     "entity": "Apex Infra Fund II",
     "metric_code": "net_income",

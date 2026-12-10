@@ -1,0 +1,392 @@
+{
+ "key": "7913a0f38bde909bd8539150fb94c991b18e6f50aa828fd7f304aaa844242c8a",
+ "recorded_at": "2026-12-10T22:33:57.485074+00:00",
+ "kind": "extract",
+ "model": "openai/gpt-6-luna",
+ "tier": "primary",
+ "doc_id": "a1479354-2d39-41a3-baf8-efad3b4b8a87",
+ "filename": "apex_q4_2025_expanded.pdf",
+ "bundle_index": 0,
+ "pages": [
+  1
+ ],
+ "node_ids": [
+  "37a7c54a-cc27-454e-a5c2-1cfdfc5ba087",
+  "51d12758-88b6-4ab4-8d5b-81ee59ea1f6d"
+ ],
+ "error_feedback": [],
+ "image_sha256": [
+  "ad591e85399e7beb2b6ad519433aea62287de6ef3d388ad100af3af0ae257ed8"
+ ],
+ "prompt": "Document: apex_q4_2025_expanded.pdf\n\n--- [Node 37a7c54a-cc27-454e-a5c2-1cfdfc5ba087 | Page 1 | Type: table] ---\n| Apex Infra | Fund II - | Q4 2025 Expanded Financial Statements |\n|---|---|---|\n| **Consolidated** | **Financial** | **Summary (in $ millions)** |\n| \\| Metric | \\| Q4 | 2025 \\ |\n|  | \\|:---------------------------\\|:-------\\ |\n| \\| Revenue | \\| 160.0 | \\ |\n| \\| Cost of Revenue | \\| 64.0 | \\ |\n| \\| Gross Profit | \\| 96.0 | \\ |\n| \\| Operating Expenses | \\| 22.0 | \\ |\n| \\| Operating Income | \\| 74.0 | \\ |\n| \\| Depreciation & | Amortization \\| 10.0 | \\ |\n| \\| EBITDA | \\| 84.0 | \\ |\n| \\| Interest Expense | \\| 6.0 | \\ |\n| \\| Tax Expense | \\| 14.0 | \\ |\n| \\| Net Income | \\| 54.0 | \\ |\n| Metric | Q4 2025 |\n| Revenue | 160.0 |\n| Cost of Revenue | 64.0 |\n| Gross Profit | 96.0 |\n| EBITDA | 84.0 |\n| Tax Expense | 14.0 |\n\n--- [Node 51d12758-88b6-4ab4-8d5b-81ee59ea1f6d | Page 1 | Type: prose_snippet] ---\nApex Infra Fund II - Q4 2025 Expanded Financial Statements Consolidated Financial Summary (in $ millions) |:---------------------------|:-------| | Operating Expenses          | 22.0    | | Operating Income            | 74.0    | | Depreciation & Amortization | 10.0    | | Interest Expense            | 6.0     || Net Income | 54.0 |",
+ "response": {
+  "entities": [
+   {
+    "name": "Apex Infra Fund II",
+    "entity_type": "fund",
+    "parent_entity_name": null
+   }
+  ],
+  "observations": [
+   {
+    "entity_name": "Apex Infra Fund II",
+    "entity_type": "fund",
+    "counterparty_name": null,
+    "counterparty_type": null,
+    "metric_name": "Revenue",
+    "suggested_canonical_code": "revenue",
+    "category": "income_statement",
+    "value_type": "currency",
+    "value_raw": "160",
+    "raw_display": "160.0",
+    "is_negative_parenthetical": false,
+    "unit_scale": "millions",
+    "currency": "USD",
+    "period_label_raw": "Q4 2025",
+    "period_start": "2025-10-01",
+    "period_end": "2025-12-31",
+    "period_granularity": "quarter",
+    "statement_section": "Consolidated Financial Summary",
+    "source_page": 1,
+    "footnote_refs": []
+   },
+   {
+    "entity_name": "Apex Infra Fund II",
+    "entity_type": "fund",
+    "counterparty_name": null,
+    "counterparty_type": null,
+    "metric_name": "Cost of Revenue",
+    "suggested_canonical_code": "cost_of_revenue",
+    "category": "income_statement",
+    "value_type": "currency",
+    "value_raw": "64",
+    "raw_display": "64.0",
+    "is_negative_parenthetical": false,
+    "unit_scale": "millions",
+    "currency": "USD",
+    "period_label_raw": "Q4 2025",
+    "period_start": "2025-10-01",
+    "period_end": "2025-12-31",
+    "period_granularity": "quarter",
+    "statement_section": "Consolidated Financial Summary",
+    "source_page": 1,
+    "footnote_refs": []
+   },
+   {
+    "entity_name": "Apex Infra Fund II",
+    "entity_type": "fund",
+    "counterparty_name": null,
+    "counterparty_type": null,
+    "metric_name": "Gross Profit",
+    "suggested_canonical_code": "gross_profit",
+    "category": "income_statement",
+    "value_type": "currency",
+    "value_raw": "96",
+    "raw_display": "96.0",
+    "is_negative_parenthetical": false,
+    "unit_scale": "millions",
+    "currency": "USD",
+    "period_label_raw": "Q4 2025",
+    "period_start": "2025-10-01",
+    "period_end": "2025-12-31",
+    "period_granularity": "quarter",
+    "statement_section": "Consolidated Financial Summary",
+    "source_page": 1,
+    "footnote_refs": []
+   },
+   {
+    "entity_name": "Apex Infra Fund II",
+    "entity_type": "fund",
+    "counterparty_name": null,
+    "counterparty_type": null,
+    "metric_name": "Operating Expenses",
+    "suggested_canonical_code": "operating_expenses",
+    "category": "income_statement",
+    "value_type": "currency",
+    "value_raw": "22",
+    "raw_display": "22.0",
+    "is_negative_parenthetical": false,
+    "unit_scale": "millions",
+    "currency": "USD",
+    "period_label_raw": "Q4 2025",
+    "period_start": "2025-10-01",
+    "period_end": "2025-12-31",
+    "period_granularity": "quarter",
+    "statement_section": "Consolidated Financial Summary",
+    "source_page": 1,
+    "footnote_refs": []
+   },
+   {
+    "entity_name": "Apex Infra Fund II",
+    "entity_type": "fund",
+    "counterparty_name": null,
+    "counterparty_type": null,
+    "metric_name": "Operating Income",
+    "suggested_canonical_code": "operating_income",
+    "category": "income_statement",
+    "value_type": "currency",
+    "value_raw": "74",
+    "raw_display": "74.0",
+    "is_negative_parenthetical": false,
+    "unit_scale": "millions",
+    "currency": "USD",
+    "period_label_raw": "Q4 2025",
+    "period_start": "2025-10-01",
+    "period_end": "2025-12-31",
+    "period_granularity": "quarter",
+    "statement_section": "Consolidated Financial Summary",
+    "source_page": 1,
+    "footnote_refs": []
+   },
+   {
+    "entity_name": "Apex Infra Fund II",
+    "entity_type": "fund",
+    "counterparty_name": null,
+    "counterparty_type": null,
+    "metric_name": "Depreciation & Amortization",
+    "suggested_canonical_code": "depreciation_and_amortization",
+    "category": "income_statement",
+    "value_type": "currency",
+    "value_raw": "10",
+    "raw_display": "10.0",
+    "is_negative_parenthetical": false,
+    "unit_scale": "millions",
+    "currency": "USD",
+    "period_label_raw": "Q4 2025",
+    "period_start": "2025-10-01",
+    "period_end": "2025-12-31",
+    "period_granularity": "quarter",
+    "statement_section": "Consolidated Financial Summary",
+    "source_page": 1,
+    "footnote_refs": []
+   },
+   {
+    "entity_name": "Apex Infra Fund II",
+    "entity_type": "fund",
+    "counterparty_name": null,
+    "counterparty_type": null,
+    "metric_name": "EBITDA",
+    "suggested_canonical_code": "ebitda",
+    "category": "income_statement",
+    "value_type": "currency",
+    "value_raw": "84",
+    "raw_display": "84.0",
+    "is_negative_parenthetical": false,
+    "unit_scale": "millions",
+    "currency": "USD",
+    "period_label_raw": "Q4 2025",
+    "period_start": "2025-10-01",
+    "period_end": "2025-12-31",
+    "period_granularity": "quarter",
+    "statement_section": "Consolidated Financial Summary",
+    "source_page": 1,
+    "footnote_refs": []
+   },
+   {
+    "entity_name": "Apex Infra Fund II",
+    "entity_type": "fund",
+    "counterparty_name": null,
+    "counterparty_type": null,
+    "metric_name": "Interest Expense",
+    "suggested_canonical_code": "interest_expense",
+    "category": "income_statement",
+    "value_type": "currency",
+    "value_raw": "6",
+    "raw_display": "6.0",
+    "is_negative_parenthetical": false,
+    "unit_scale": "millions",
+    "currency": "USD",
+    "period_label_raw": "Q4 2025",
+    "period_start": "2025-10-01",
+    "period_end": "2025-12-31",
+    "period_granularity": "quarter",
+    "statement_section": "Consolidated Financial Summary",
+    "source_page": 1,
+    "footnote_refs": []
+   },
+   {
+    "entity_name": "Apex Infra Fund II",
+    "entity_type": "fund",
+    "counterparty_name": null,
+    "counterparty_type": null,
+    "metric_name": "Tax Expense",
+    "suggested_canonical_code": "tax_expense",
+    "category": "income_statement",
+    "value_type": "currency",
+    "value_raw": "14",
+    "raw_display": "14.0",
+    "is_negative_parenthetical": false,
+    "unit_scale": "millions",
+    "currency": "USD",
+    "period_label_raw": "Q4 2025",
+    "period_start": "2025-10-01",
+    "period_end": "2025-12-31",
+    "period_granularity": "quarter",
+    "statement_section": "Consolidated Financial Summary",
+    "source_page": 1,
+    "footnote_refs": []
+   },
+   {
+    "entity_name": "Apex Infra Fund II",
+    "entity_type": "fund",
+    "counterparty_name": null,
+    "counterparty_type": null,
+    "metric_name": "Net Income",
+    "suggested_canonical_code": "net_income",
+    "category": "income_statement",
+    "value_type": "currency",
+    "value_raw": "54",
+    "raw_display": "54.0",
+    "is_negative_parenthetical": false,
+    "unit_scale": "millions",
+    "currency": "USD",
+    "period_label_raw": "Q4 2025",
+    "period_start": "2025-10-01",
+    "period_end": "2025-12-31",
+    "period_granularity": "quarter",
+    "statement_section": "Consolidated Financial Summary",
+    "source_page": 1,
+    "footnote_refs": []
+   }
+  ],
+  "tables": [
+   {
+    "entity_name": "Apex Infra Fund II",
+    "table_title": "Consolidated Financial Summary",
+    "statement_section": "Consolidated Financial Summary",
+    "currency": "USD",
+    "unit_scale": "millions",
+    "period_label_raw": "Q4 2025",
+    "period_start": "2025-10-01",
+    "period_end": "2025-12-31",
+    "period_granularity": "quarter",
+    "column_headers": [
+     "Q4 2025"
+    ],
+    "rows": [
+     {
+      "line_label": "Revenue",
+      "metric_code": "revenue",
+      "counterparty_name": null,
+      "is_total_row": false,
+      "values": {
+       "Q4 2025": "160"
+      },
+      "row_total": null,
+      "footnote_refs": []
+     },
+     {
+      "line_label": "Cost of Revenue",
+      "metric_code": "cost_of_revenue",
+      "counterparty_name": null,
+      "is_total_row": false,
+      "values": {
+       "Q4 2025": "64"
+      },
+      "row_total": null,
+      "footnote_refs": []
+     },
+     {
+      "line_label": "Gross Profit",
+      "metric_code": "gross_profit",
+      "counterparty_name": null,
+      "is_total_row": true,
+      "values": {
+       "Q4 2025": "96"
+      },
+      "row_total": null,
+      "footnote_refs": []
+     },
+     {
+      "line_label": "Operating Expenses",
+      "metric_code": "operating_expenses",
+      "counterparty_name": null,
+      "is_total_row": false,
+      "values": {
+       "Q4 2025": "22"
+      },
+      "row_total": null,
+      "footnote_refs": []
+     },
+     {
+      "line_label": "Operating Income",
+      "metric_code": "operating_income",
+      "counterparty_name": null,
+      "is_total_row": true,
+      "values": {
+       "Q4 2025": "74"
+      },
+      "row_total": null,
+      "footnote_refs": []
+     },
+     {
+      "line_label": "Depreciation & Amortization",
+      "metric_code": "depreciation_and_amortization",
+      "counterparty_name": null,
+      "is_total_row": false,
+      "values": {
+       "Q4 2025": "10"
+      },
+      "row_total": null,
+      "footnote_refs": []
+     },
+     {
+      "line_label": "EBITDA",
+      "metric_code": "ebitda",
+      "counterparty_name": null,
+      "is_total_row": true,
+      "values": {
+       "Q4 2025": "84"
+      },
+      "row_total": null,
+      "footnote_refs": []
+     },
+     {
+      "line_label": "Interest Expense",
+      "metric_code": "interest_expense",
+      "counterparty_name": null,
+      "is_total_row": false,
+      "values": {
+       "Q4 2025": "6"
+      },
+      "row_total": null,
+      "footnote_refs": []
+     },
+     {
+      "line_label": "Tax Expense",
+      "metric_code": "tax_expense",
+      "counterparty_name": null,
+      "is_total_row": false,
+      "values": {
+       "Q4 2025": "14"
+      },
+      "row_total": null,
+      "footnote_refs": []
+     },
+     {
+      "line_label": "Net Income",
+      "metric_code": "net_income",
+      "counterparty_name": null,
+      "is_total_row": true,
+      "values": {
+       "Q4 2025": "54"
+      },
+      "row_total": null,
+      "footnote_refs": []
+     }
+    ],
+    "reported_totals": {},
+    "source_page": 1,
+    "tolerance_rel": 0.005,
+    "tolerance_abs": 1.0
+   }
+  ],
+  "notes": ""
+ },
+ "usage": {
+  "model_used": "openai/gpt-6-luna",
+  "prompt_tokens": 2835,
+  "completion_tokens": 1586,
+  "cost_usd": 0.00099257
+ }
+}

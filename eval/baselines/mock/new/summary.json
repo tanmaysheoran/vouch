@@ -26,6 +26,11 @@
    "wall_s": 1.0
   }
  ],
+ "embedding_parity": {
+  "checked": 12,
+  "min_cosine": 1.0,
+  "dims": 1536
+ },
  "totals": {
   "documents": 7,
   "failed_documents": 0,
@@ -510,11 +515,6 @@
    "numeric_table_pages_uncovered": 0
   }
  },
- "embedding_parity": {
-  "checked": 12,
-  "min_cosine": 1.0,
-  "dims": 1536
- },
  "accuracy": {
   "expected": 68,
   "optional_expected": 0,
@@ -536,12 +536,27 @@
   "period_errors": 0,
   "entity_errors": 15,
   "currency_errors": 0,
+  "metric_errors": 0,
   "missing": 53,
   "granularity_errors": 0,
   "unit_scale_label_errors": 0,
   "metric_code_exact": 0,
+  "counterparty_errors": 0,
   "duplicate_rows": 0,
+  "duplicate_rows_conflicting": 0,
   "optional_matched": 0
+ },
+ "accuracy_ignoring_currency": {
+  "tp": 0,
+  "fp": 15,
+  "fn": 68,
+  "precision": 0.0,
+  "recall": 0.0,
+  "f1": 0.0,
+  "exact": 0,
+  "exact_rate": 0.0,
+  "metric_errors": 0,
+  "missing": 53
  },
  "accuracy_by_doc": {
   "northwind_fy2025_thousands.pdf": {
@@ -565,11 +580,14 @@
    "period_errors": 0,
    "entity_errors": 0,
    "currency_errors": 0,
+   "metric_errors": 0,
    "missing": 12,
    "granularity_errors": 0,
    "unit_scale_label_errors": 0,
    "metric_code_exact": 0,
+   "counterparty_errors": 0,
    "duplicate_rows": 0,
+   "duplicate_rows_conflicting": 0,
    "optional_matched": 0
   },
   "bharat_steel_q3_fy26_crores.pdf": {
@@ -593,11 +611,14 @@
    "period_errors": 0,
    "entity_errors": 0,
    "currency_errors": 0,
+   "metric_errors": 0,
    "missing": 18,
    "granularity_errors": 0,
    "unit_scale_label_errors": 0,
    "metric_code_exact": 0,
+   "counterparty_errors": 0,
    "duplicate_rows": 0,
+   "duplicate_rows_conflicting": 0,
    "optional_matched": 0
   },
   "crestline_q2_2025_negatives.pdf": {
@@ -621,11 +642,14 @@
    "period_errors": 0,
    "entity_errors": 0,
    "currency_errors": 0,
+   "metric_errors": 0,
    "missing": 12,
    "granularity_errors": 0,
    "unit_scale_label_errors": 0,
    "metric_code_exact": 0,
+   "counterparty_errors": 0,
    "duplicate_rows": 0,
+   "duplicate_rows_conflicting": 0,
    "optional_matched": 0
   },
   "harbor_fy2025_two_tables.pdf": {
@@ -649,11 +673,14 @@
    "period_errors": 0,
    "entity_errors": 3,
    "currency_errors": 0,
+   "metric_errors": 0,
    "missing": 3,
    "granularity_errors": 0,
    "unit_scale_label_errors": 0,
    "metric_code_exact": 0,
+   "counterparty_errors": 0,
    "duplicate_rows": 0,
+   "duplicate_rows_conflicting": 0,
    "optional_matched": 0
   },
   "meridian_fy2025_continued.pdf": {
@@ -677,11 +704,14 @@
    "period_errors": 0,
    "entity_errors": 8,
    "currency_errors": 0,
+   "metric_errors": 0,
    "missing": 8,
    "granularity_errors": 0,
    "unit_scale_label_errors": 0,
    "metric_code_exact": 0,
+   "counterparty_errors": 0,
    "duplicate_rows": 0,
+   "duplicate_rows_conflicting": 0,
    "optional_matched": 0
   },
   "summit_fy2024_original.pdf": {
@@ -705,11 +735,14 @@
    "period_errors": 0,
    "entity_errors": 2,
    "currency_errors": 0,
+   "metric_errors": 0,
    "missing": 0,
    "granularity_errors": 0,
    "unit_scale_label_errors": 0,
    "metric_code_exact": 0,
+   "counterparty_errors": 0,
    "duplicate_rows": 0,
+   "duplicate_rows_conflicting": 0,
    "optional_matched": 0
   },
   "summit_fy2024_restated.pdf": {
@@ -733,11 +766,14 @@
    "period_errors": 0,
    "entity_errors": 2,
    "currency_errors": 0,
+   "metric_errors": 0,
    "missing": 0,
    "granularity_errors": 0,
    "unit_scale_label_errors": 0,
    "metric_code_exact": 0,
+   "counterparty_errors": 0,
    "duplicate_rows": 0,
+   "duplicate_rows_conflicting": 0,
    "optional_matched": 0
   }
  },
@@ -750,7 +786,8 @@
      "summit_fy2024_original.pdf": "1250000000.0",
      "summit_fy2024_restated.pdf": "1212000000.0"
     },
-    "ledger": []
+    "ledger": [],
+    "outcome": "none kept"
    },
    {
     "metric": "net_income",
@@ -759,7 +796,8 @@
      "summit_fy2024_original.pdf": "96500000.0",
      "summit_fy2024_restated.pdf": "81300000.0"
     },
-    "ledger": []
+    "ledger": [],
+    "outcome": "none kept"
    }
   ]
  },

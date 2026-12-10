@@ -1,0 +1,101 @@
+{
+ "key": "ca883ac8113f9968972d65dd7cf203ee4f5331e533fc7968b83338451549416c",
+ "recorded_at": "2026-12-10T22:30:32.964611+00:00",
+ "kind": "formula",
+ "model": "openai/gpt-6-luna",
+ "tier": "formula",
+ "context": {
+  "metrics": [
+   {
+    "canonical_code": "cost_of_revenue",
+    "display_name": "Cost of Revenue",
+    "category": "income_statement",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "disbursement_amount",
+    "display_name": "Disbursement Amount",
+    "category": "disbursement",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "gross_profit",
+    "display_name": "Gross Profit",
+    "category": "income_statement",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "net_income",
+    "display_name": "Net Income",
+    "category": "income_statement",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "operating_expenses",
+    "display_name": "Operating Expenses",
+    "category": "income_statement",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "operating_income",
+    "display_name": "Operating Income",
+    "category": "income_statement",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "revenue",
+    "display_name": "Revenue",
+    "category": "income_statement",
+    "value_type": "currency"
+   }
+  ],
+  "existing_formulas": [],
+  "sample_observations": [
+   {
+    "entity": "Apex Infrastructure Fund 2",
+    "entity_type": "fund",
+    "period_start": "2025-07-01",
+    "period_end": "2025-09-30",
+    "currency": "USD",
+    "metrics": {
+     "revenue": 140000000.0,
+     "cost_of_revenue": 56000000.0,
+     "gross_profit": 84000000.0,
+     "operating_expenses": 20000000.0,
+     "operating_income": 64000000.0,
+     "net_income": 42000000.0
+    }
+   }
+  ]
+ },
+ "response": {
+  "formulas": [
+   {
+    "name": "Gross Profit Validation",
+    "target_metric_code": "gross_profit",
+    "expression": "revenue - cost_of_revenue",
+    "scope_type": "global",
+    "scope_value": null,
+    "period_alignment": "same_period",
+    "refines_formula_id": null,
+    "rationale": "Validates the standard income-statement identity that gross profit equals revenue less cost of revenue."
+   },
+   {
+    "name": "Operating Income Validation",
+    "target_metric_code": "operating_income",
+    "expression": "gross_profit - operating_expenses",
+    "scope_type": "global",
+    "scope_value": null,
+    "period_alignment": "same_period",
+    "refines_formula_id": null,
+    "rationale": "Validates operating income as gross profit less operating expenses."
+   }
+  ]
+ },
+ "usage": {
+  "model_used": "openai/gpt-6-luna",
+  "prompt_tokens": 805,
+  "completion_tokens": 126,
+  "cost_usd": 0.0001435
+ }
+}

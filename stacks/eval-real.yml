@@ -70,7 +70,11 @@ services:
         target: /data
         volume:
           nocopy: true
-      - model_cache:/models
+      - type: volume
+        source: model_cache
+        target: /models
+        volume:
+          nocopy: true
     command:
       - vouch-ingestor
       - daemon
@@ -97,7 +101,11 @@ services:
         target: /data
         volume:
           nocopy: true
-      - model_cache:/models
+      - type: volume
+        source: model_cache
+        target: /models
+        volume:
+          nocopy: true
     command: ["uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8000"]
     healthcheck:
       test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)\""]
@@ -123,7 +131,11 @@ services:
         target: /data
         volume:
           nocopy: true
-      - model_cache:/models
+      - type: volume
+        source: model_cache
+        target: /models
+        volume:
+          nocopy: true
     command: ["python", "-m", "extractor.worker"]
 
   eval:

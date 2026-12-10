@@ -3,6 +3,7 @@
 
   run       bring up an isolated stack on a fresh database, ingest a manifest, score, export,
             tear down. Mock mode by default; --mode real needs an explicit flag (paid APIs).
+  rescore   recompute reports of a finished run from its raw_dump.json (no stack, no calls).
   compare   diff a result against a committed baseline; exit 1 on an F1 or exact-match drop.
   spread    aggregate several runs of the same suite (min / mean / max per metric).
   sample    draw a reproducible audit worksheet from a run's per-document export.
@@ -208,13 +209,31 @@ def cmd_run(args: argparse.Namespace) -> None:
         raise SystemExit(1)
 
 
+def cmd_rescore(args: argparse.Namespace) -> None:
+    for target in args.results:
+        out_dir = Path(target).resolve()
+        suite = out_dir.name
+        run_id = out_dir.parent.name
+        cassettes = out_dir.parent / "cassettes" / suite
+        cmd = ["docker", "run", "--rm", "--network", "none", "--user", f"{os.getuid()}:{os.getgid()}",
+               "-v", f"{REPO / 'eval'}:/eval:ro", "-v", f"{out_dir.parent.parent}:/results"]
+        extra = []
+        if cassettes.is_dir():
+            cmd += ["-v", f"{cassettes}:/cassettes:ro"]
+            extra = ["--cassettes", "/cassettes"]
+        cmd += ["vouch-test/python-test:latest", "python", "/eval/client.py", "rescore",
+                "--manifest", f"/eval/manifests/{suite}.json", "--out", f"/results/{run_id}/{suite}", *extra]
+        sh(cmd)
+
+
 # -----------------------------------------------------------------------------
 # compare / spread
 # -----------------------------------------------------------------------------
 
 ACC_KEYS = ["expected", "tp", "fp", "fn", "precision", "recall", "f1", "exact", "exact_rate",
             "within_0_5pct_rate", "scale_errors", "sign_errors", "period_errors", "entity_errors",
-            "currency_errors", "missing", "granularity_errors", "duplicate_rows"]
+            "currency_errors", "metric_errors", "counterparty_errors", "missing", "granularity_errors", "duplicate_rows",
+            "duplicate_rows_conflicting"]
 TOTAL_KEYS = ["documents", "failed_documents", "bundles", "review", "review_rate", "fallback", "fallback_rate",
               "observations", "prompt_tokens", "completion_tokens", "replay_misses", "formulas_active"]
 
@@ -411,6 +430,10 @@ def main() -> None:
     r.add_argument("--no-build", action="store_true")
     r.add_argument(REAL_FLAG, action="store_true", dest="i_understand_this_calls_paid_apis")
     r.set_defaults(func=cmd_run)
+
+    rs = sub.add_parser("rescore")
+    rs.add_argument("results", nargs="+", help="data/eval_runs/<run-id>/<suite>")
+    rs.set_defaults(func=cmd_rescore)
 
     c = sub.add_parser("compare")
     c.add_argument("result")

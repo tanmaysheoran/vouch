@@ -1,0 +1,238 @@
+{
+ "key": "85a802803dd279e4edcb0e041c1e176ec7af7c3abccf39f4a0ab81c344afdf9d",
+ "recorded_at": "2026-12-10T22:32:12.133843+00:00",
+ "kind": "formula",
+ "model": "openai/gpt-6-luna",
+ "tier": "formula",
+ "context": {
+  "metrics": [
+   {
+    "canonical_code": "basic_eps",
+    "display_name": "Basic EPS (Rs. per share)",
+    "category": "income_statement",
+    "value_type": "ratio"
+   },
+   {
+    "canonical_code": "cost_of_revenue",
+    "display_name": "Cost of Revenue",
+    "category": "custom",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "depreciation_and_amortization",
+    "display_name": "Depreciation & Amortization",
+    "category": "custom",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "financing_cash_flow",
+    "display_name": "Financing Cash Flow",
+    "category": "custom",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "gross_profit",
+    "display_name": "Gross Profit",
+    "category": "custom",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "interest_expense",
+    "display_name": "Interest Expense",
+    "category": "custom",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "investing_cash_flow",
+    "display_name": "Investing Cash Flow",
+    "category": "custom",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "net_income",
+    "display_name": "Net Income",
+    "category": "income_statement",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "operating_cash_flow",
+    "display_name": "Operating Cash Flow",
+    "category": "custom",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "operating_expenses",
+    "display_name": "Operations and Maintenance",
+    "category": "custom",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "operating_income",
+    "display_name": "Operating Income",
+    "category": "custom",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "profit_before_tax",
+    "display_name": "Profit Before Tax",
+    "category": "income_statement",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "revenue",
+    "display_name": "Water Sales Revenue",
+    "category": "custom",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "tax_expense",
+    "display_name": "Tax Expense",
+    "category": "income_statement",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "total_assets",
+    "display_name": "Total Assets",
+    "category": "custom",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "total_equity",
+    "display_name": "Total Equity",
+    "category": "custom",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "total_liabilities",
+    "display_name": "Total Liabilities",
+    "category": "custom",
+    "value_type": "currency"
+   }
+  ],
+  "existing_formulas": [
+   {
+    "formula_id": "4381942f-73ed-4c48-963f-410b30968eb7",
+    "name": "Total Assets from Liabilities and Equity",
+    "target_metric_code": "total_assets",
+    "expression": "total_liabilities + total_equity",
+    "status": "candidate",
+    "version": 1
+   },
+   {
+    "formula_id": "c65b129d-bd08-41e5-8883-e2948c1c30e6",
+    "name": "Operating Income from Gross Profit and Operating Expenses",
+    "target_metric_code": "operating_income",
+    "expression": "gross_profit - operating_expenses",
+    "status": "candidate",
+    "version": 1
+   },
+   {
+    "formula_id": "a97c940e-e4dc-4942-bb66-830323387179",
+    "name": "Gross Profit from Revenue and Cost of Revenue",
+    "target_metric_code": "gross_profit",
+    "expression": "revenue - cost_of_revenue",
+    "status": "candidate",
+    "version": 1
+   }
+  ],
+  "sample_observations": [
+   {
+    "entity": "Bharat Steel Limited",
+    "entity_type": "company",
+    "period_start": "2025-10-01",
+    "period_end": "2025-12-31",
+    "currency": "INR",
+    "metrics": {
+     "tax_expense": 3981000000.0,
+     "profit_before_tax": 15653500000.0,
+     "revenue": 124805500000.0,
+     "net_income": 11672500000.0,
+     "operating_expenses": 109152000000.0
+    }
+   },
+   {
+    "entity": "Bharat Steel Limited",
+    "entity_type": "company",
+    "period_start": "2024-04-01",
+    "period_end": "2025-03-31",
+    "currency": "INR",
+    "metrics": {
+     "revenue": 462158000000.0,
+     "operating_expenses": 413804500000.0,
+     "profit_before_tax": 48353500000.0,
+     "tax_expense": 12309000000.0,
+     "net_income": 36044500000.0
+    }
+   },
+   {
+    "entity": "Bharat Steel Limited",
+    "entity_type": "company",
+    "period_start": "2024-10-01",
+    "period_end": "2024-12-31",
+    "currency": "INR",
+    "metrics": {
+     "tax_expense": 3216000000.0,
+     "revenue": 119021000000.0,
+     "net_income": 9397500000.0,
+     "profit_before_tax": 12613500000.0,
+     "operating_expenses": 106407500000.0
+    }
+   },
+   {
+    "entity": "Harbor Freight Partners LP",
+    "entity_type": "fund",
+    "period_start": "2025-01-01",
+    "period_end": "2025-12-31",
+    "currency": "USD",
+    "metrics": {
+     "investing_cash_flow": -88200000.0,
+     "financing_cash_flow": -31450000.0,
+     "operating_cash_flow": 143900000.0
+    }
+   },
+   {
+    "entity": "Harbor Freight Partners LP",
+    "entity_type": "fund",
+    "period_start": "2025-12-31",
+    "period_end": "2025-12-31",
+    "currency": "USD",
+    "metrics": {
+     "total_assets": 1284600000.0,
+     "total_liabilities": 702350000.0,
+     "total_equity": 582250000.0
+    }
+   },
+   {
+    "entity": "Summit Retail Group",
+    "entity_type": "company",
+    "period_start": "2024-01-01",
+    "period_end": "2024-12-31",
+    "currency": "USD",
+    "metrics": {
+     "revenue": 1250000000.0,
+     "net_income": 96500000.0
+    }
+   }
+  ]
+ },
+ "response": {
+  "formulas": [
+   {
+    "name": "Net Income from Profit Before Tax and Tax Expense",
+    "target_metric_code": "net_income",
+    "expression": "profit_before_tax - tax_expense",
+    "scope_type": "global",
+    "scope_value": null,
+    "period_alignment": "same_period",
+    "refines_formula_id": null,
+    "rationale": "Validates net income as profit before tax less tax expense on same-currency, same-period income statements; both provided Bharat Steel observations reconcile exactly."
+   }
+  ]
+ },
+ "usage": {
+  "model_used": "openai/gpt-6-luna",
+  "prompt_tokens": 2006,
+  "completion_tokens": 501,
+  "cost_usd": 0.0004978999999999999
+ }
+}

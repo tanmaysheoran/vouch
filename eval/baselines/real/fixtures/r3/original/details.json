@@ -1,0 +1,857 @@
+{
+ "outcomes": [
+  {
+   "doc": "apex_q1_q2_2025.pdf",
+   "label": "Revenue / Q1 2025",
+   "page": 1,
+   "metric": "revenue",
+   "period": "2025-01-01..2025-03-31",
+   "expected_normalized": "100000000.0",
+   "status": "exact",
+   "errors": [],
+   "duplicates": [
+    {
+     "counterparty": null,
+     "value_normalized": "100000000",
+     "statement_section": "Consolidated Financial Summary"
+    }
+   ],
+   "actual": {
+    "entity": "Apex Infrastructure Fund 2",
+    "metric_code": "revenue",
+    "value_raw": "100",
+    "unit_scale": "millions",
+    "value_normalized": "100000000",
+    "currency": "USD",
+    "period_start": "2025-01-01",
+    "period_end": "2025-03-31",
+    "period_granularity": "quarter",
+    "statement_section": null
+   }
+  },
+  {
+   "doc": "apex_q1_q2_2025.pdf",
+   "label": "Revenue / Q2 2025",
+   "page": 1,
+   "metric": "revenue",
+   "period": "2025-04-01..2025-06-30",
+   "expected_normalized": "120000000.0",
+   "status": "exact",
+   "errors": [],
+   "duplicates": [
+    {
+     "counterparty": null,
+     "value_normalized": "120000000",
+     "statement_section": "Consolidated Financial Summary"
+    }
+   ],
+   "actual": {
+    "entity": "Apex Infrastructure Fund 2",
+    "metric_code": "revenue",
+    "value_raw": "120",
+    "unit_scale": "millions",
+    "value_normalized": "120000000",
+    "currency": "USD",
+    "period_start": "2025-04-01",
+    "period_end": "2025-06-30",
+    "period_granularity": "quarter",
+    "statement_section": null
+   }
+  },
+  {
+   "doc": "apex_q1_q2_2025.pdf",
+   "label": "Cost of Revenue / Q1 2025",
+   "page": 1,
+   "metric": "cost_of_revenue",
+   "period": "2025-01-01..2025-03-31",
+   "expected_normalized": "40000000.0",
+   "status": "exact",
+   "errors": [],
+   "duplicates": [
+    {
+     "counterparty": null,
+     "value_normalized": "40000000",
+     "statement_section": null
+    }
+   ],
+   "actual": {
+    "entity": "Apex Infrastructure Fund 2",
+    "metric_code": "cost_of_revenue",
+    "value_raw": "40",
+    "unit_scale": "millions",
+    "value_normalized": "40000000",
+    "currency": "USD",
+    "period_start": "2025-01-01",
+    "period_end": "2025-03-31",
+    "period_granularity": "quarter",
+    "statement_section": "Consolidated Financial Summary"
+   }
+  },
+  {
+   "doc": "apex_q1_q2_2025.pdf",
+   "label": "Cost of Revenue / Q2 2025",
+   "page": 1,
+   "metric": "cost_of_revenue",
+   "period": "2025-04-01..2025-06-30",
+   "expected_normalized": "48000000.0",
+   "status": "exact",
+   "errors": [],
+   "duplicates": [
+    {
+     "counterparty": null,
+     "value_normalized": "48000000",
+     "statement_section": "Consolidated Financial Summary"
+    }
+   ],
+   "actual": {
+    "entity": "Apex Infrastructure Fund 2",
+    "metric_code": "cost_of_revenue",
+    "value_raw": "48",
+    "unit_scale": "millions",
+    "value_normalized": "48000000",
+    "currency": "USD",
+    "period_start": "2025-04-01",
+    "period_end": "2025-06-30",
+    "period_granularity": "quarter",
+    "statement_section": null
+   }
+  },
+  {
+   "doc": "apex_q1_q2_2025.pdf",
+   "label": "Gross Profit / Q1 2025",
+   "page": 1,
+   "metric": "gross_profit",
+   "period": "2025-01-01..2025-03-31",
+   "expected_normalized": "60000000.0",
+   "status": "exact",
+   "errors": [],
+   "duplicates": [
+    {
+     "counterparty": null,
+     "value_normalized": "60000000",
+     "statement_section": null
+    }
+   ],
+   "actual": {
+    "entity": "Apex Infrastructure Fund 2",
+    "metric_code": "gross_profit",
+    "value_raw": "60",
+    "unit_scale": "millions",
+    "value_normalized": "60000000",
+    "currency": "USD",
+    "period_start": "2025-01-01",
+    "period_end": "2025-03-31",
+    "period_granularity": "quarter",
+    "statement_section": "Consolidated Financial Summary"
+   }
+  },
+  {
+   "doc": "apex_q1_q2_2025.pdf",
+   "label": "Gross Profit / Q2 2025",
+   "page": 1,
+   "metric": "gross_profit",
+   "period": "2025-04-01..2025-06-30",
+   "expected_normalized": "72000000.0",
+   "status": "exact",
+   "errors": [],
+   "duplicates": [
+    {
+     "counterparty": null,
+     "value_normalized": "72000000",
+     "statement_section": "Consolidated Financial Summary"
+    }
+   ],
+   "actual": {
+    "entity": "Apex Infrastructure Fund 2",
+    "metric_code": "gross_profit",
+    "value_raw": "72",
+    "unit_scale": "millions",
+    "value_normalized": "72000000",
+    "currency": "USD",
+    "period_start": "2025-04-01",
+    "period_end": "2025-06-30",
+    "period_granularity": "quarter",
+    "statement_section": null
+   }
+  },
+  {
+   "doc": "apex_q1_q2_2025.pdf",
+   "label": "Operating Expenses / Q1 2025",
+   "page": 1,
+   "metric": "operating_expenses",
+   "period": "2025-01-01..2025-03-31",
+   "expected_normalized": "15000000.0",
+   "status": "exact",
+   "errors": [],
+   "duplicates": [
+    {
+     "counterparty": null,
+     "value_normalized": "15000000",
+     "statement_section": null
+    }
+   ],
+   "actual": {
+    "entity": "Apex Infrastructure Fund 2",
+    "metric_code": "operating_expenses",
+    "value_raw": "15",
+    "unit_scale": "millions",
+    "value_normalized": "15000000",
+    "currency": "USD",
+    "period_start": "2025-01-01",
+    "period_end": "2025-03-31",
+    "period_granularity": "quarter",
+    "statement_section": "Consolidated Financial Summary"
+   }
+  },
+  {
+   "doc": "apex_q1_q2_2025.pdf",
+   "label": "Operating Expenses / Q2 2025",
+   "page": 1,
+   "metric": "operating_expenses",
+   "period": "2025-04-01..2025-06-30",
+   "expected_normalized": "18000000.0",
+   "status": "exact",
+   "errors": [],
+   "duplicates": [
+    {
+     "counterparty": null,
+     "value_normalized": "18000000",
+     "statement_section": null
+    }
+   ],
+   "actual": {
+    "entity": "Apex Infrastructure Fund 2",
+    "metric_code": "operating_expenses",
+    "value_raw": "18",
+    "unit_scale": "millions",
+    "value_normalized": "18000000",
+    "currency": "USD",
+    "period_start": "2025-04-01",
+    "period_end": "2025-06-30",
+    "period_granularity": "quarter",
+    "statement_section": "Consolidated Financial Summary"
+   }
+  },
+  {
+   "doc": "apex_q1_q2_2025.pdf",
+   "label": "Operating Income / Q1 2025",
+   "page": 1,
+   "metric": "operating_income",
+   "period": "2025-01-01..2025-03-31",
+   "expected_normalized": "45000000.0",
+   "status": "exact",
+   "errors": [],
+   "duplicates": [
+    {
+     "counterparty": null,
+     "value_normalized": "45000000",
+     "statement_section": null
+    }
+   ],
+   "actual": {
+    "entity": "Apex Infrastructure Fund 2",
+    "metric_code": "operating_income",
+    "value_raw": "45",
+    "unit_scale": "millions",
+    "value_normalized": "45000000",
+    "currency": "USD",
+    "period_start": "2025-01-01",
+    "period_end": "2025-03-31",
+    "period_granularity": "quarter",
+    "statement_section": "Consolidated Financial Summary"
+   }
+  },
+  {
+   "doc": "apex_q1_q2_2025.pdf",
+   "label": "Operating Income / Q2 2025",
+   "page": 1,
+   "metric": "operating_income",
+   "period": "2025-04-01..2025-06-30",
+   "expected_normalized": "54000000.0",
+   "status": "exact",
+   "errors": [],
+   "duplicates": [
+    {
+     "counterparty": null,
+     "value_normalized": "54000000",
+     "statement_section": null
+    }
+   ],
+   "actual": {
+    "entity": "Apex Infrastructure Fund 2",
+    "metric_code": "operating_income",
+    "value_raw": "54",
+    "unit_scale": "millions",
+    "value_normalized": "54000000",
+    "currency": "USD",
+    "period_start": "2025-04-01",
+    "period_end": "2025-06-30",
+    "period_granularity": "quarter",
+    "statement_section": "Consolidated Financial Summary"
+   }
+  },
+  {
+   "doc": "apex_q1_q2_2025.pdf",
+   "label": "Net Income / Q1 2025",
+   "page": 1,
+   "metric": "net_income",
+   "period": "2025-01-01..2025-03-31",
+   "expected_normalized": "30000000.0",
+   "status": "exact",
+   "errors": [],
+   "duplicates": [
+    {
+     "counterparty": null,
+     "value_normalized": "30000000",
+     "statement_section": null
+    }
+   ],
+   "actual": {
+    "entity": "Apex Infrastructure Fund 2",
+    "metric_code": "net_income",
+    "value_raw": "30",
+    "unit_scale": "millions",
+    "value_normalized": "30000000",
+    "currency": "USD",
+    "period_start": "2025-01-01",
+    "period_end": "2025-03-31",
+    "period_granularity": "quarter",
+    "statement_section": "Consolidated Financial Summary"
+   }
+  },
+  {
+   "doc": "apex_q1_q2_2025.pdf",
+   "label": "Net Income / Q2 2025",
+   "page": 1,
+   "metric": "net_income",
+   "period": "2025-04-01..2025-06-30",
+   "expected_normalized": "36000000.0",
+   "status": "exact",
+   "errors": [],
+   "duplicates": [
+    {
+     "counterparty": null,
+     "value_normalized": "36000000",
+     "statement_section": null
+    }
+   ],
+   "actual": {
+    "entity": "Apex Infrastructure Fund 2",
+    "metric_code": "net_income",
+    "value_raw": "36",
+    "unit_scale": "millions",
+    "value_normalized": "36000000",
+    "currency": "USD",
+    "period_start": "2025-04-01",
+    "period_end": "2025-06-30",
+    "period_granularity": "quarter",
+    "statement_section": "Consolidated Financial Summary"
+   }
+  },
+  {
+   "doc": "apex_q1_q2_2025.pdf",
+   "label": "SolarGrid Holdings / Tranche A / Q1 2025",
+   "page": 1,
+   "metric": "disbursement_amount",
+   "period": "2025-01-01..2025-03-31",
+   "expected_normalized": "14500000.0",
+   "status": "exact",
+   "errors": [],
+   "duplicates": [
+    {
+     "counterparty": null,
+     "value_normalized": "14500000.0",
+     "statement_section": "Schedule of Disbursements"
+    }
+   ],
+   "actual": {
+    "entity": "Apex Infrastructure Fund 2",
+    "metric_code": "disbursement_amount",
+    "value_raw": "14.5",
+    "unit_scale": "millions",
+    "value_normalized": "14500000.0",
+    "currency": "USD",
+    "period_start": "2025-01-01",
+    "period_end": "2025-03-31",
+    "period_granularity": "quarter",
+    "statement_section": "Schedule of Disbursements"
+   }
+  },
+  {
+   "doc": "apex_q1_q2_2025.pdf",
+   "label": "MetroRail Partners / Tranche B / Q2 2025",
+   "page": 2,
+   "metric": "disbursement_amount",
+   "period": "2025-04-01..2025-06-30",
+   "expected_normalized": "8000000.0",
+   "status": "exact",
+   "errors": [],
+   "duplicates": [],
+   "actual": {
+    "entity": "Apex Infrastructure Fund 2",
+    "metric_code": "disbursement_amount",
+    "value_raw": "8",
+    "unit_scale": "millions",
+    "value_normalized": "8000000",
+    "currency": "USD",
+    "period_start": "2025-04-01",
+    "period_end": "2025-06-30",
+    "period_granularity": "quarter",
+    "statement_section": "Schedule of Disbursements"
+   }
+  },
+  {
+   "doc": "apex_q1_q2_2025.pdf",
+   "label": "advisory fee offset (2.5)",
+   "page": 3,
+   "metric": "advisory_fee_offset",
+   "period": "2025-01-01..2025-03-31",
+   "expected_normalized": "-2500000.0",
+   "status": "exact",
+   "errors": [
+    "counterparty"
+   ],
+   "duplicates": [],
+   "actual": {
+    "entity": "Apex Infrastructure Fund 2",
+    "metric_code": "advisory_fee_offset",
+    "value_raw": "-2.5",
+    "unit_scale": "millions",
+    "value_normalized": "-2500000.0",
+    "currency": "USD",
+    "period_start": "2025-01-01",
+    "period_end": "2025-03-31",
+    "period_granularity": "quarter",
+    "statement_section": "Explanatory Notes"
+   }
+  },
+  {
+   "doc": "apex_q3_2025.pdf",
+   "label": "Revenue / Q3 2025",
+   "page": 1,
+   "metric": "revenue",
+   "period": "2025-07-01..2025-09-30",
+   "expected_normalized": "140000000.0",
+   "status": "exact",
+   "errors": [],
+   "duplicates": [
+    {
+     "counterparty": null,
+     "value_normalized": "140000000",
+     "statement_section": null
+    }
+   ],
+   "actual": {
+    "entity": "Apex Infrastructure Fund 2",
+    "metric_code": "revenue",
+    "value_raw": "140",
+    "unit_scale": "millions",
+    "value_normalized": "140000000",
+    "currency": "USD",
+    "period_start": "2025-07-01",
+    "period_end": "2025-09-30",
+    "period_granularity": "quarter",
+    "statement_section": "Consolidated Financial Summary"
+   }
+  },
+  {
+   "doc": "apex_q3_2025.pdf",
+   "label": "Cost of Revenue / Q3 2025",
+   "page": 1,
+   "metric": "cost_of_revenue",
+   "period": "2025-07-01..2025-09-30",
+   "expected_normalized": "56000000.0",
+   "status": "exact",
+   "errors": [],
+   "duplicates": [
+    {
+     "counterparty": null,
+     "value_normalized": "56000000",
+     "statement_section": null
+    }
+   ],
+   "actual": {
+    "entity": "Apex Infrastructure Fund 2",
+    "metric_code": "cost_of_revenue",
+    "value_raw": "56",
+    "unit_scale": "millions",
+    "value_normalized": "56000000",
+    "currency": "USD",
+    "period_start": "2025-07-01",
+    "period_end": "2025-09-30",
+    "period_granularity": "quarter",
+    "statement_section": "Consolidated Financial Summary"
+   }
+  },
+  {
+   "doc": "apex_q3_2025.pdf",
+   "label": "Gross Profit / Q3 2025",
+   "page": 1,
+   "metric": "gross_profit",
+   "period": "2025-07-01..2025-09-30",
+   "expected_normalized": "84000000.0",
+   "status": "exact",
+   "errors": [],
+   "duplicates": [
+    {
+     "counterparty": null,
+     "value_normalized": "84000000",
+     "statement_section": "Consolidated Financial Summary"
+    }
+   ],
+   "actual": {
+    "entity": "Apex Infrastructure Fund 2",
+    "metric_code": "gross_profit",
+    "value_raw": "84",
+    "unit_scale": "millions",
+    "value_normalized": "84000000",
+    "currency": "USD",
+    "period_start": "2025-07-01",
+    "period_end": "2025-09-30",
+    "period_granularity": "quarter",
+    "statement_section": null
+   }
+  },
+  {
+   "doc": "apex_q3_2025.pdf",
+   "label": "Operating Expenses / Q3 2025",
+   "page": 1,
+   "metric": "operating_expenses",
+   "period": "2025-07-01..2025-09-30",
+   "expected_normalized": "20000000.0",
+   "status": "exact",
+   "errors": [],
+   "duplicates": [
+    {
+     "counterparty": null,
+     "value_normalized": "20000000",
+     "statement_section": null
+    }
+   ],
+   "actual": {
+    "entity": "Apex Infrastructure Fund 2",
+    "metric_code": "operating_expenses",
+    "value_raw": "20",
+    "unit_scale": "millions",
+    "value_normalized": "20000000",
+    "currency": "USD",
+    "period_start": "2025-07-01",
+    "period_end": "2025-09-30",
+    "period_granularity": "quarter",
+    "statement_section": "Consolidated Financial Summary"
+   }
+  },
+  {
+   "doc": "apex_q3_2025.pdf",
+   "label": "Operating Income / Q3 2025",
+   "page": 1,
+   "metric": "operating_income",
+   "period": "2025-07-01..2025-09-30",
+   "expected_normalized": "64000000.0",
+   "status": "exact",
+   "errors": [],
+   "duplicates": [
+    {
+     "counterparty": null,
+     "value_normalized": "64000000",
+     "statement_section": null
+    }
+   ],
+   "actual": {
+    "entity": "Apex Infrastructure Fund 2",
+    "metric_code": "operating_income",
+    "value_raw": "64",
+    "unit_scale": "millions",
+    "value_normalized": "64000000",
+    "currency": "USD",
+    "period_start": "2025-07-01",
+    "period_end": "2025-09-30",
+    "period_granularity": "quarter",
+    "statement_section": "Consolidated Financial Summary"
+   }
+  },
+  {
+   "doc": "apex_q3_2025.pdf",
+   "label": "Net Income / Q3 2025",
+   "page": 1,
+   "metric": "net_income",
+   "period": "2025-07-01..2025-09-30",
+   "expected_normalized": "42000000.0",
+   "status": "exact",
+   "errors": [],
+   "duplicates": [
+    {
+     "counterparty": null,
+     "value_normalized": "42000000",
+     "statement_section": "Consolidated Financial Summary"
+    }
+   ],
+   "actual": {
+    "entity": "Apex Infrastructure Fund 2",
+    "metric_code": "net_income",
+    "value_raw": "42",
+    "unit_scale": "millions",
+    "value_normalized": "42000000",
+    "currency": "USD",
+    "period_start": "2025-07-01",
+    "period_end": "2025-09-30",
+    "period_granularity": "quarter",
+    "statement_section": null
+   }
+  },
+  {
+   "doc": "apex_q3_2025.pdf",
+   "label": "SolarGrid Holdings / Tranche C / Q3 2025",
+   "page": 2,
+   "metric": "disbursement_amount",
+   "period": "2025-07-01..2025-09-30",
+   "expected_normalized": "11000000.0",
+   "status": "exact",
+   "errors": [],
+   "duplicates": [],
+   "actual": {
+    "entity": "Apex Infrastructure Fund 2",
+    "metric_code": "disbursement_amount",
+    "value_raw": "11",
+    "unit_scale": "millions",
+    "value_normalized": "11000000",
+    "currency": "USD",
+    "period_start": "2025-07-01",
+    "period_end": "2025-09-30",
+    "period_granularity": "quarter",
+    "statement_section": null
+   }
+  },
+  {
+   "doc": "apex_q4_2025_expanded.pdf",
+   "label": "Revenue / Q4 2025",
+   "page": 1,
+   "metric": "revenue",
+   "period": "2025-10-01..2025-12-31",
+   "expected_normalized": "160000000.0",
+   "status": "exact",
+   "errors": [],
+   "duplicates": [],
+   "actual": {
+    "entity": "Apex Infrastructure Fund 2",
+    "metric_code": "revenue",
+    "value_raw": "160",
+    "unit_scale": "millions",
+    "value_normalized": "160000000",
+    "currency": "USD",
+    "period_start": "2025-10-01",
+    "period_end": "2025-12-31",
+    "period_granularity": "quarter",
+    "statement_section": "Consolidated Financial Summary"
+   }
+  },
+  {
+   "doc": "apex_q4_2025_expanded.pdf",
+   "label": "Cost of Revenue / Q4 2025",
+   "page": 1,
+   "metric": "cost_of_revenue",
+   "period": "2025-10-01..2025-12-31",
+   "expected_normalized": "64000000.0",
+   "status": "exact",
+   "errors": [],
+   "duplicates": [],
+   "actual": {
+    "entity": "Apex Infrastructure Fund 2",
+    "metric_code": "cost_of_revenue",
+    "value_raw": "64",
+    "unit_scale": "millions",
+    "value_normalized": "64000000",
+    "currency": "USD",
+    "period_start": "2025-10-01",
+    "period_end": "2025-12-31",
+    "period_granularity": "quarter",
+    "statement_section": "Consolidated Financial Summary"
+   }
+  },
+  {
+   "doc": "apex_q4_2025_expanded.pdf",
+   "label": "Gross Profit / Q4 2025",
+   "page": 1,
+   "metric": "gross_profit",
+   "period": "2025-10-01..2025-12-31",
+   "expected_normalized": "96000000.0",
+   "status": "exact",
+   "errors": [],
+   "duplicates": [],
+   "actual": {
+    "entity": "Apex Infrastructure Fund 2",
+    "metric_code": "gross_profit",
+    "value_raw": "96",
+    "unit_scale": "millions",
+    "value_normalized": "96000000",
+    "currency": "USD",
+    "period_start": "2025-10-01",
+    "period_end": "2025-12-31",
+    "period_granularity": "quarter",
+    "statement_section": "Consolidated Financial Summary"
+   }
+  },
+  {
+   "doc": "apex_q4_2025_expanded.pdf",
+   "label": "Operating Expenses / Q4 2025",
+   "page": 1,
+   "metric": "operating_expenses",
+   "period": "2025-10-01..2025-12-31",
+   "expected_normalized": "22000000.0",
+   "status": "exact",
+   "errors": [],
+   "duplicates": [],
+   "actual": {
+    "entity": "Apex Infrastructure Fund 2",
+    "metric_code": "operating_expenses",
+    "value_raw": "22",
+    "unit_scale": "millions",
+    "value_normalized": "22000000",
+    "currency": "USD",
+    "period_start": "2025-10-01",
+    "period_end": "2025-12-31",
+    "period_granularity": "quarter",
+    "statement_section": "Consolidated Financial Summary"
+   }
+  },
+  {
+   "doc": "apex_q4_2025_expanded.pdf",
+   "label": "Operating Income / Q4 2025",
+   "page": 1,
+   "metric": "operating_income",
+   "period": "2025-10-01..2025-12-31",
+   "expected_normalized": "74000000.0",
+   "status": "exact",
+   "errors": [],
+   "duplicates": [],
+   "actual": {
+    "entity": "Apex Infrastructure Fund 2",
+    "metric_code": "operating_income",
+    "value_raw": "74",
+    "unit_scale": "millions",
+    "value_normalized": "74000000",
+    "currency": "USD",
+    "period_start": "2025-10-01",
+    "period_end": "2025-12-31",
+    "period_granularity": "quarter",
+    "statement_section": "Consolidated Financial Summary"
+   }
+  },
+  {
+   "doc": "apex_q4_2025_expanded.pdf",
+   "label": "Depreciation & Amortization / Q4 2025",
+   "page": 1,
+   "metric": "depreciation_amortization",
+   "period": "2025-10-01..2025-12-31",
+   "expected_normalized": "10000000.0",
+   "status": "exact",
+   "errors": [],
+   "duplicates": [],
+   "actual": {
+    "entity": "Apex Infrastructure Fund 2",
+    "metric_code": "depreciation_and_amortization",
+    "value_raw": "10",
+    "unit_scale": "millions",
+    "value_normalized": "10000000",
+    "currency": "USD",
+    "period_start": "2025-10-01",
+    "period_end": "2025-12-31",
+    "period_granularity": "quarter",
+    "statement_section": "Consolidated Financial Summary"
+   }
+  },
+  {
+   "doc": "apex_q4_2025_expanded.pdf",
+   "label": "EBITDA / Q4 2025",
+   "page": 1,
+   "metric": "ebitda",
+   "period": "2025-10-01..2025-12-31",
+   "expected_normalized": "84000000.0",
+   "status": "exact",
+   "errors": [],
+   "duplicates": [],
+   "actual": {
+    "entity": "Apex Infrastructure Fund 2",
+    "metric_code": "ebitda",
+    "value_raw": "84",
+    "unit_scale": "millions",
+    "value_normalized": "84000000",
+    "currency": "USD",
+    "period_start": "2025-10-01",
+    "period_end": "2025-12-31",
+    "period_granularity": "quarter",
+    "statement_section": "Consolidated Financial Summary"
+   }
+  },
+  {
+   "doc": "apex_q4_2025_expanded.pdf",
+   "label": "Interest Expense / Q4 2025",
+   "page": 1,
+   "metric": "interest_expense",
+   "period": "2025-10-01..2025-12-31",
+   "expected_normalized": "6000000.0",
+   "status": "exact",
+   "errors": [],
+   "duplicates": [],
+   "actual": {
+    "entity": "Apex Infrastructure Fund 2",
+    "metric_code": "interest_expense",
+    "value_raw": "6",
+    "unit_scale": "millions",
+    "value_normalized": "6000000",
+    "currency": "USD",
+    "period_start": "2025-10-01",
+    "period_end": "2025-12-31",
+    "period_granularity": "quarter",
+    "statement_section": "Consolidated Financial Summary"
+   }
+  },
+  {
+   "doc": "apex_q4_2025_expanded.pdf",
+   "label": "Tax Expense / Q4 2025",
+   "page": 1,
+   "metric": "tax_expense",
+   "period": "2025-10-01..2025-12-31",
+   "expected_normalized": "14000000.0",
+   "status": "exact",
+   "errors": [],
+   "duplicates": [],
+   "actual": {
+    "entity": "Apex Infrastructure Fund 2",
+    "metric_code": "tax_expense",
+    "value_raw": "14",
+    "unit_scale": "millions",
+    "value_normalized": "14000000",
+    "currency": "USD",
+    "period_start": "2025-10-01",
+    "period_end": "2025-12-31",
+    "period_granularity": "quarter",
+    "statement_section": "Consolidated Financial Summary"
+   }
+  },
+  {
+   "doc": "apex_q4_2025_expanded.pdf",
+   "label": "Net Income / Q4 2025",
+   "page": 1,
+   "metric": "net_income",
+   "period": "2025-10-01..2025-12-31",
+   "expected_normalized": "54000000.0",
+   "status": "exact",
+   "errors": [],
+   "duplicates": [],
+   "actual": {
+    "entity": "Apex Infrastructure Fund 2",
+    "metric_code": "net_income",
+    "value_raw": "54",
+    "unit_scale": "millions",
+    "value_normalized": "54000000",
+    "currency": "USD",
+    "period_start": "2025-10-01",
+    "period_end": "2025-12-31",
+    "period_granularity": "quarter",
+    "statement_section": "Consolidated Financial Summary"
+   }
+  }
+ ],
+ "unmatched_ledger_rows": []
+}

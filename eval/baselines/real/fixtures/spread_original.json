@@ -1,0 +1,328 @@
+{
+ "runs": 3,
+ "suite": "original",
+ "per_run": [
+  {
+   "accuracy": {
+    "expected": 32,
+    "tp": 32,
+    "fp": 0,
+    "fn": 0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "exact": 32,
+    "exact_rate": 1.0,
+    "within_0_5pct_rate": 1.0,
+    "scale_errors": 0,
+    "sign_errors": 0,
+    "period_errors": 0,
+    "entity_errors": 0,
+    "currency_errors": 0,
+    "metric_errors": 0,
+    "counterparty_errors": 1,
+    "missing": 0,
+    "granularity_errors": 0,
+    "duplicate_rows": 9,
+    "duplicate_rows_conflicting": 3
+   },
+   "totals": {
+    "documents": 3,
+    "failed_documents": 0,
+    "bundles": 5,
+    "review": 0,
+    "review_rate": 0.0,
+    "fallback": 0,
+    "fallback_rate": 0.0,
+    "observations": 42,
+    "prompt_tokens": 41155,
+    "completion_tokens": 15681,
+    "replay_misses": 0,
+    "formulas_active": [
+     "gross_profit",
+     "operating_income"
+    ]
+   }
+  },
+  {
+   "accuracy": {
+    "expected": 32,
+    "tp": 32,
+    "fp": 0,
+    "fn": 0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "exact": 32,
+    "exact_rate": 1.0,
+    "within_0_5pct_rate": 1.0,
+    "scale_errors": 0,
+    "sign_errors": 0,
+    "period_errors": 0,
+    "entity_errors": 0,
+    "currency_errors": 0,
+    "metric_errors": 0,
+    "counterparty_errors": 1,
+    "missing": 0,
+    "granularity_errors": 0,
+    "duplicate_rows": 18,
+    "duplicate_rows_conflicting": 0
+   },
+   "totals": {
+    "documents": 3,
+    "failed_documents": 0,
+    "bundles": 5,
+    "review": 0,
+    "review_rate": 0.0,
+    "fallback": 0,
+    "fallback_rate": 0.0,
+    "observations": 51,
+    "prompt_tokens": 25954,
+    "completion_tokens": 11082,
+    "replay_misses": 0,
+    "formulas_active": [
+     "gross_profit",
+     "operating_income"
+    ]
+   }
+  },
+  {
+   "accuracy": {
+    "expected": 32,
+    "tp": 32,
+    "fp": 0,
+    "fn": 0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "exact": 32,
+    "exact_rate": 1.0,
+    "within_0_5pct_rate": 1.0,
+    "scale_errors": 0,
+    "sign_errors": 0,
+    "period_errors": 0,
+    "entity_errors": 0,
+    "currency_errors": 0,
+    "metric_errors": 0,
+    "counterparty_errors": 1,
+    "missing": 0,
+    "granularity_errors": 0,
+    "duplicate_rows": 19,
+    "duplicate_rows_conflicting": 1
+   },
+   "totals": {
+    "documents": 3,
+    "failed_documents": 0,
+    "bundles": 5,
+    "review": 0,
+    "review_rate": 0.0,
+    "fallback": 0,
+    "fallback_rate": 0.0,
+    "observations": 51,
+    "prompt_tokens": 20276,
+    "completion_tokens": 9799,
+    "replay_misses": 0,
+    "formulas_active": [
+     "gross_profit",
+     "operating_income"
+    ]
+   }
+  }
+ ],
+ "accuracy": {
+  "expected": {
+   "min": 32,
+   "mean": 32.0,
+   "max": 32,
+   "spread": 0
+  },
+  "tp": {
+   "min": 32,
+   "mean": 32.0,
+   "max": 32,
+   "spread": 0
+  },
+  "fp": {
+   "min": 0,
+   "mean": 0.0,
+   "max": 0,
+   "spread": 0
+  },
+  "fn": {
+   "min": 0,
+   "mean": 0.0,
+   "max": 0,
+   "spread": 0
+  },
+  "precision": {
+   "min": 1.0,
+   "mean": 1.0,
+   "max": 1.0,
+   "spread": 0.0
+  },
+  "recall": {
+   "min": 1.0,
+   "mean": 1.0,
+   "max": 1.0,
+   "spread": 0.0
+  },
+  "f1": {
+   "min": 1.0,
+   "mean": 1.0,
+   "max": 1.0,
+   "spread": 0.0
+  },
+  "exact": {
+   "min": 32,
+   "mean": 32.0,
+   "max": 32,
+   "spread": 0
+  },
+  "exact_rate": {
+   "min": 1.0,
+   "mean": 1.0,
+   "max": 1.0,
+   "spread": 0.0
+  },
+  "within_0_5pct_rate": {
+   "min": 1.0,
+   "mean": 1.0,
+   "max": 1.0,
+   "spread": 0.0
+  },
+  "scale_errors": {
+   "min": 0,
+   "mean": 0.0,
+   "max": 0,
+   "spread": 0
+  },
+  "sign_errors": {
+   "min": 0,
+   "mean": 0.0,
+   "max": 0,
+   "spread": 0
+  },
+  "period_errors": {
+   "min": 0,
+   "mean": 0.0,
+   "max": 0,
+   "spread": 0
+  },
+  "entity_errors": {
+   "min": 0,
+   "mean": 0.0,
+   "max": 0,
+   "spread": 0
+  },
+  "currency_errors": {
+   "min": 0,
+   "mean": 0.0,
+   "max": 0,
+   "spread": 0
+  },
+  "metric_errors": {
+   "min": 0,
+   "mean": 0.0,
+   "max": 0,
+   "spread": 0
+  },
+  "counterparty_errors": {
+   "min": 1,
+   "mean": 1.0,
+   "max": 1,
+   "spread": 0
+  },
+  "missing": {
+   "min": 0,
+   "mean": 0.0,
+   "max": 0,
+   "spread": 0
+  },
+  "granularity_errors": {
+   "min": 0,
+   "mean": 0.0,
+   "max": 0,
+   "spread": 0
+  },
+  "duplicate_rows": {
+   "min": 9,
+   "mean": 15.3333,
+   "max": 19,
+   "spread": 10
+  },
+  "duplicate_rows_conflicting": {
+   "min": 0,
+   "mean": 1.3333,
+   "max": 3,
+   "spread": 3
+  }
+ },
+ "totals": {
+  "documents": {
+   "min": 3,
+   "mean": 3.0,
+   "max": 3,
+   "spread": 0
+  },
+  "failed_documents": {
+   "min": 0,
+   "mean": 0.0,
+   "max": 0,
+   "spread": 0
+  },
+  "bundles": {
+   "min": 5,
+   "mean": 5.0,
+   "max": 5,
+   "spread": 0
+  },
+  "review": {
+   "min": 0,
+   "mean": 0.0,
+   "max": 0,
+   "spread": 0
+  },
+  "review_rate": {
+   "min": 0.0,
+   "mean": 0.0,
+   "max": 0.0,
+   "spread": 0.0
+  },
+  "fallback": {
+   "min": 0,
+   "mean": 0.0,
+   "max": 0,
+   "spread": 0
+  },
+  "fallback_rate": {
+   "min": 0.0,
+   "mean": 0.0,
+   "max": 0.0,
+   "spread": 0.0
+  },
+  "observations": {
+   "min": 42,
+   "mean": 48.0,
+   "max": 51,
+   "spread": 9
+  },
+  "prompt_tokens": {
+   "min": 20276,
+   "mean": 29128.3333,
+   "max": 41155,
+   "spread": 20879
+  },
+  "completion_tokens": {
+   "min": 9799,
+   "mean": 12187.3333,
+   "max": 15681,
+   "spread": 5882
+  },
+  "replay_misses": {
+   "min": 0,
+   "mean": 0.0,
+   "max": 0,
+   "spread": 0
+  }
+ }
+}

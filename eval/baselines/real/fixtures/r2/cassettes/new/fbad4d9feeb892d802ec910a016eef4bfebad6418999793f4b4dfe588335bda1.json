@@ -1,0 +1,85 @@
+{
+ "key": "fbad4d9feeb892d802ec910a016eef4bfebad6418999793f4b4dfe588335bda1",
+ "recorded_at": "2026-12-10T22:35:38.132800+00:00",
+ "kind": "extract",
+ "model": "openai/gpt-6-luna",
+ "tier": "primary",
+ "doc_id": "4a27203b-7d40-416c-985e-64f40922bf2c",
+ "filename": "summit_fy2024_original.pdf",
+ "bundle_index": 0,
+ "pages": [
+  1
+ ],
+ "node_ids": [
+  "8fcd3e82-028e-4ee8-ab68-034465767991",
+  "e34f7c9a-4e20-48ab-b83e-b972c162b5ac"
+ ],
+ "error_feedback": [],
+ "image_sha256": [
+  "d56c3c378700d634d4d9c6d1f7d493b91370e0b8be738931c9cddb01b4106485"
+ ],
+ "prompt": "Document: summit_fy2024_original.pdf\n\n--- [Node 8fcd3e82-028e-4ee8-ab68-034465767991 | Page 1 | Type: table | Section: Consolidated Income Statement (in $ millions)] ---\n| Metric | FY2024 |\n|:----------|:-------|\n| Revenue | 1,250.0 |\n| Net Income | 96.5 |\n\n--- [Node e34f7c9a-4e20-48ab-b83e-b972c162b5ac | Page 1 | Type: section | Section: Consolidated Income Statement (in $ millions)] ---\nConsolidated Income Statement (in $ millions)",
+ "response": {
+  "entities": [
+   {
+    "name": "Summit Retail Group",
+    "entity_type": "company",
+    "parent_entity_name": null
+   }
+  ],
+  "observations": [
+   {
+    "entity_name": "Summit Retail Group",
+    "entity_type": "company",
+    "counterparty_name": null,
+    "counterparty_type": null,
+    "metric_name": "Revenue",
+    "suggested_canonical_code": "revenue",
+    "category": "income_statement",
+    "value_type": "currency",
+    "value_raw": "1250",
+    "raw_display": "1,250.0",
+    "is_negative_parenthetical": false,
+    "unit_scale": "millions",
+    "currency": "USD",
+    "period_label_raw": "FY2024",
+    "period_start": "2024-01-01",
+    "period_end": "2024-12-31",
+    "period_granularity": "year",
+    "statement_section": "Consolidated Income Statement",
+    "source_page": 1,
+    "footnote_refs": []
+   },
+   {
+    "entity_name": "Summit Retail Group",
+    "entity_type": "company",
+    "counterparty_name": null,
+    "counterparty_type": null,
+    "metric_name": "Net Income",
+    "suggested_canonical_code": "net_income",
+    "category": "income_statement",
+    "value_type": "currency",
+    "value_raw": "96.5",
+    "raw_display": "96.5",
+    "is_negative_parenthetical": false,
+    "unit_scale": "millions",
+    "currency": "USD",
+    "period_label_raw": "FY2024",
+    "period_start": "2024-01-01",
+    "period_end": "2024-12-31",
+    "period_granularity": "year",
+    "statement_section": "Consolidated Income Statement",
+    "source_page": 1,
+    "footnote_refs": []
+   }
+  ],
+  "tables": [],
+  "notes": ""
+ },
+ "usage": {
+  "model_used": "openai/gpt-6-luna",
+  "prompt_tokens": 2523,
+  "completion_tokens": 261,
+  "cost_usd": 0.00029107000000000004
+ }
+}

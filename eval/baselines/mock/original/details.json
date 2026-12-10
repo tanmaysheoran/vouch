@@ -9,6 +9,7 @@
    "expected_normalized": "100000000.0",
    "status": "exact",
    "errors": [],
+   "duplicates": [],
    "actual": {
     "entity": "Apex Infra Fund II",
     "metric_code": "revenue",
@@ -31,6 +32,7 @@
    "expected_normalized": "120000000.0",
    "status": "exact",
    "errors": [],
+   "duplicates": [],
    "actual": {
     "entity": "Apex Infra Fund II",
     "metric_code": "revenue",
@@ -53,6 +55,7 @@
    "expected_normalized": "40000000.0",
    "status": "exact",
    "errors": [],
+   "duplicates": [],
    "actual": {
     "entity": "Apex Infra Fund II",
     "metric_code": "cost_of_revenue",
@@ -75,6 +78,7 @@
    "expected_normalized": "48000000.0",
    "status": "exact",
    "errors": [],
+   "duplicates": [],
    "actual": {
     "entity": "Apex Infra Fund II",
     "metric_code": "cost_of_revenue",
@@ -97,6 +101,7 @@
    "expected_normalized": "60000000.0",
    "status": "exact",
    "errors": [],
+   "duplicates": [],
    "actual": {
     "entity": "Apex Infra Fund II",
     "metric_code": "gross_profit",
@@ -119,6 +124,7 @@
    "expected_normalized": "72000000.0",
    "status": "exact",
    "errors": [],
+   "duplicates": [],
    "actual": {
     "entity": "Apex Infra Fund II",
     "metric_code": "gross_profit",
@@ -141,6 +147,7 @@
    "expected_normalized": "15000000.0",
    "status": "exact",
    "errors": [],
+   "duplicates": [],
    "actual": {
     "entity": "Apex Infra Fund II",
     "metric_code": "operating_expenses",
@@ -163,6 +170,7 @@
    "expected_normalized": "18000000.0",
    "status": "exact",
    "errors": [],
+   "duplicates": [],
    "actual": {
     "entity": "Apex Infra Fund II",
     "metric_code": "operating_expenses",
@@ -185,6 +193,7 @@
    "expected_normalized": "45000000.0",
    "status": "exact",
    "errors": [],
+   "duplicates": [],
    "actual": {
     "entity": "Apex Infra Fund II",
     "metric_code": "operating_income",
@@ -207,6 +216,7 @@
    "expected_normalized": "54000000.0",
    "status": "exact",
    "errors": [],
+   "duplicates": [],
    "actual": {
     "entity": "Apex Infra Fund II",
     "metric_code": "operating_income",
@@ -229,6 +239,7 @@
    "expected_normalized": "30000000.0",
    "status": "exact",
    "errors": [],
+   "duplicates": [],
    "actual": {
     "entity": "Apex Infra Fund II",
     "metric_code": "net_income",
@@ -251,6 +262,7 @@
    "expected_normalized": "36000000.0",
    "status": "exact",
    "errors": [],
+   "duplicates": [],
    "actual": {
     "entity": "Apex Infra Fund II",
     "metric_code": "net_income",
@@ -276,6 +288,7 @@
     "unit_scale_label",
     "scale 10^-6"
    ],
+   "duplicates": [],
    "actual": {
     "entity": "Apex Infra Fund II",
     "metric_code": "disbursement_amount",
@@ -298,6 +311,7 @@
    "expected_normalized": "8000000.0",
    "status": "missing",
    "errors": [],
+   "duplicates": [],
    "actual": null
   },
   {
@@ -309,6 +323,7 @@
    "expected_normalized": "-2500000.0",
    "status": "exact",
    "errors": [],
+   "duplicates": [],
    "actual": {
     "entity": "Apex Infra Fund II",
     "metric_code": "advisory_fee_offset",
@@ -331,6 +346,7 @@
    "expected_normalized": "140000000.0",
    "status": "exact",
    "errors": [],
+   "duplicates": [],
    "actual": {
     "entity": "Apex Infra Fund II",
     "metric_code": "revenue",
@@ -353,6 +369,7 @@
    "expected_normalized": "56000000.0",
    "status": "exact",
    "errors": [],
+   "duplicates": [],
    "actual": {
     "entity": "Apex Infra Fund II",
     "metric_code": "cost_of_revenue",
@@ -375,6 +392,7 @@
    "expected_normalized": "84000000.0",
    "status": "exact",
    "errors": [],
+   "duplicates": [],
    "actual": {
     "entity": "Apex Infra Fund II",
     "metric_code": "gross_profit",
@@ -397,6 +415,7 @@
    "expected_normalized": "20000000.0",
    "status": "exact",
    "errors": [],
+   "duplicates": [],
    "actual": {
     "entity": "Apex Infra Fund II",
     "metric_code": "operating_expenses",
@@ -419,6 +438,7 @@
    "expected_normalized": "64000000.0",
    "status": "exact",
    "errors": [],
+   "duplicates": [],
    "actual": {
     "entity": "Apex Infra Fund II",
     "metric_code": "operating_income",
@@ -441,6 +461,7 @@
    "expected_normalized": "42000000.0",
    "status": "exact",
    "errors": [],
+   "duplicates": [],
    "actual": {
     "entity": "Apex Infra Fund II",
     "metric_code": "net_income",
@@ -463,6 +484,7 @@
    "expected_normalized": "11000000.0",
    "status": "missing",
    "errors": [],
+   "duplicates": [],
    "actual": null
   },
   {
@@ -474,6 +496,7 @@
    "expected_normalized": "160000000.0",
    "status": "missing",
    "errors": [],
+   "duplicates": [],
    "actual": null
   },
   {
@@ -485,6 +508,7 @@
    "expected_normalized": "64000000.0",
    "status": "missing",
    "errors": [],
+   "duplicates": [],
    "actual": null
   },
   {
@@ -496,6 +520,7 @@
    "expected_normalized": "96000000.0",
    "status": "missing",
    "errors": [],
+   "duplicates": [],
    "actual": null
   },
   {
@@ -507,6 +532,7 @@
    "expected_normalized": "22000000.0",
    "status": "missing",
    "errors": [],
+   "duplicates": [],
    "actual": null
   },
   {
@@ -518,6 +544,7 @@
    "expected_normalized": "74000000.0",
    "status": "missing",
    "errors": [],
+   "duplicates": [],
    "actual": null
   },
   {
@@ -529,6 +556,7 @@
    "expected_normalized": "10000000.0",
    "status": "missing",
    "errors": [],
+   "duplicates": [],
    "actual": null
   },
   {
@@ -540,6 +568,7 @@
    "expected_normalized": "84000000.0",
    "status": "missing",
    "errors": [],
+   "duplicates": [],
    "actual": null
   },
   {
@@ -551,6 +580,7 @@
    "expected_normalized": "6000000.0",
    "status": "missing",
    "errors": [],
+   "duplicates": [],
    "actual": null
   },
   {
@@ -562,6 +592,7 @@
    "expected_normalized": "14000000.0",
    "status": "missing",
    "errors": [],
+   "duplicates": [],
    "actual": null
   },
   {
@@ -573,6 +604,7 @@
    "expected_normalized": "54000000.0",
    "status": "missing",
    "errors": [],
+   "duplicates": [],
    "actual": null
   }
  ],
