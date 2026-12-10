@@ -1,0 +1,80 @@
+from __future__ import annotations
+
+import csv
+import io
+import json
+import zipfile
+from typing import Any
+
+CSV_BASE_FIELDS = [
+    ("observation_id", "string", "Canonical observation UUID"),
+    ("entity_name", "string", "Canonical reporting entity name"),
+    ("entity_type", "string", "Entity classification (fund, company, etc.)"),
+    ("counterparty_name", "string", "Optional counterparty / recipient entity name"),
+    ("metric_code", "string", "Canonical metric identifier"),
+    ("metric_name", "string", "Human-readable metric display name"),
+    ("category", "string", "Financial statement or domain category"),
+    ("value_raw", "number", "Value as reported in document"),
+    ("unit_scale", "string", "Reported scale (units, thousands, millions, billions)"),
+    ("value_normalized", "number", "Value normalized to base units"),
+    ("currency", "string", "ISO currency code"),
+    ("period_start", "date", "Normalized period start date (YYYY-MM-DD)"),
+    ("period_end", "date", "Normalized period end date (YYYY-MM-DD)"),
+    ("period_granularity", "string", "Period granularity (quarter, year, month, etc.)"),
+    ("period_label_raw", "string", "Original period label in document"),
+    ("statement_section", "string", "Document section or tranche label"),
+    ("math_verified", "boolean", "Whether deterministic math tie-outs passed"),
+    ("formula_check_status", "string", "Active inferred formula validation status"),
+]
+
+CSV_PROVENANCE_FIELDS = [
+    ("source_filename", "string", "Source PDF filename"),
+    ("source_file_hash", "string", "SHA-256 hash of source PDF"),
+    ("source_page", "integer", "1-based page number in source PDF"),
+    ("model_used", "string", "LLM identifier used for extraction"),
+    ("fallback_used", "boolean", "Whether fallback reasoning or vision model ran"),
+]
+
+
+def build_frictionless_schema(include_provenance: bool = True) -> dict[str, Any]:
+    fields = list(CSV_BASE_FIELDS)
+    if include_provenance:
+        fields.extend(CSV_PROVENANCE_FIELDS)
+    return {
+        "$schema": "https://specs.frictionlessdata.io/schemas/table-schema.json",
+        "name": "vouch_mapped_financial_data",
+        "title": "Vouch Mapped Financial Ledger Export",
+        "fields": [
+            {"name": name, "type": ftype, "description": desc}
+            for name, ftype, desc in fields
+        ],
+        "primaryKey": ["observation_id"],
+    }
+
+
+def rows_to_csv_bytes(rows: list[dict[str, Any]], include_provenance: bool = True) -> bytes:
+    field_defs = list(CSV_BASE_FIELDS)
+    if include_provenance:
+        field_defs.extend(CSV_PROVENANCE_FIELDS)
+    fieldnames = [f[0] for f in field_defs]
+
+    buf = io.StringIO()
+    writer = csv.DictWriter(buf, fieldnames=fieldnames, extrasaction="ignore")
+    writer.writeheader()
+    for r in rows:
+        writer.writerow({k: r.get(k, "") for k in fieldnames})
+    return buf.getvalue().encode("utf-8")
+
+
+def rows_to_csv_zip_bytes(rows: list[dict[str, Any]], include_provenance: bool = True) -> bytes:
+    csv_bytes = rows_to_csv_bytes(rows, include_provenance=include_provenance)
+    schema_bytes = json.dumps(
+        build_frictionless_schema(include_provenance=include_provenance),
+        indent=2,
+    ).encode("utf-8")
+
+    out = io.BytesIO()
+    with zipfile.ZipFile(out, mode="w", compression=zipfile.ZIP_DEFLATED) as zf:
+        zf.writestr("data.csv", csv_bytes)
+        zf.writestr("schema.json", schema_bytes)
+    return out.getvalue()

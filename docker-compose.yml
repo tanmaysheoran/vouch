@@ -1,0 +1,209 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: vouch_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-vouch}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-vouch_dev_password}
+      POSTGRES_DB: ${POSTGRES_DB:-vouch}
+    command:
+      - postgres
+      - -c
+      - shared_buffers=384MB
+      - -c
+      - work_mem=16MB
+      - -c
+      - max_connections=150
+    ports:
+      - "${POSTGRES_PORT:-5435}:5432"
+    volumes:
+      - vouch_pgdata:/var/lib/postgresql/data
+      - ./db/init.sql:/docker-entrypoint-initdb.d/01_init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-vouch} -d ${POSTGRES_DB:-vouch}"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+
+  rust-ingestor:
+    build:
+      context: ./rust-ingestor
+      dockerfile: Dockerfile
+      target: runtime
+    container_name: vouch_rust_ingestor
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-vouch}:${POSTGRES_PASSWORD:-vouch_dev_password}@postgres:5432/${POSTGRES_DB:-vouch}
+      VOUCH_CONFIG_PATH: /app/config/models.yaml
+      RUST_INGESTOR_WORKERS: ${RUST_INGESTOR_WORKERS:-8}
+      EMBEDDING_PROVIDER: ${EMBEDDING_PROVIDER:-azure_foundry}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-text-embedding-3-large}
+      EMBEDDING_DIMENSIONS: ${EMBEDDING_DIMENSIONS:-1536}
+      EMBEDDING_CACHE_DIR: ${EMBEDDING_CACHE_DIR:-/models/fastembed}
+      EMBEDDING_API_BASE: ${EMBEDDING_API_BASE:-}
+      EMBEDDING_API_KEY_ENV: ${EMBEDDING_API_KEY_ENV:-AZURE_AI_API_KEY}
+      AZURE_AI_API_KEY: ${AZURE_AI_API_KEY:-}
+      AZURE_AI_ENDPOINT: ${AZURE_AI_ENDPOINT:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      RUST_LOG: ${RUST_LOG:-vouch_ingestor=info,pdf_oxide=error}
+    volumes:
+      - ./config/models.yaml:/app/config/models.yaml:ro
+      - vouch_data:/data
+      - vouch_model_cache:/models
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    command:
+      - vouch-ingestor
+      - daemon
+      - --watch-dir
+      - /data/inbox
+      - --workers
+      - "${RUST_INGESTOR_WORKERS:-8}"
+      - --poll-interval-ms
+      - "1000"
+
+  api:
+    build:
+      context: ./python-pipeline
+      dockerfile: Dockerfile
+      target: runtime
+    container_name: vouch_api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-vouch}:${POSTGRES_PASSWORD:-vouch_dev_password}@postgres:5432/${POSTGRES_DB:-vouch}
+      VOUCH_CONFIG_PATH: /app/config/models.yaml
+      VOUCH_DATA_DIR: /data
+      MAX_CONCURRENT_LLM_CALLS: ${MAX_CONCURRENT_LLM_CALLS:-16}
+      MAX_CONCURRENT_DOCS: ${MAX_CONCURRENT_DOCS:-8}
+      EMBEDDING_PROVIDER: ${EMBEDDING_PROVIDER:-azure_foundry}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-text-embedding-3-large}
+      EMBEDDING_DIMENSIONS: ${EMBEDDING_DIMENSIONS:-1536}
+      EMBEDDING_CACHE_DIR: ${EMBEDDING_CACHE_DIR:-/models/fastembed}
+      EMBEDDING_API_BASE: ${EMBEDDING_API_BASE:-}
+      EMBEDDING_API_KEY_ENV: ${EMBEDDING_API_KEY_ENV:-AZURE_AI_API_KEY}
+      AZURE_AI_API_KEY: ${AZURE_AI_API_KEY:-}
+      AZURE_AI_ENDPOINT: ${AZURE_AI_ENDPOINT:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      MOCK_LLM_MODE: ${MOCK_LLM_MODE:-false}
+    ports:
+      - "${API_PORT:-8000}:8000"
+    volumes:
+      - ./config/models.yaml:/app/config/models.yaml:ro
+      - vouch_data:/data
+      - vouch_model_cache:/models
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    command: ["uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8000"]
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)\""]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  python-worker:
+    build:
+      context: ./python-pipeline
+      dockerfile: Dockerfile
+      target: runtime
+    container_name: vouch_python_worker
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      api:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-vouch}:${POSTGRES_PASSWORD:-vouch_dev_password}@postgres:5432/${POSTGRES_DB:-vouch}
+      VOUCH_CONFIG_PATH: /app/config/models.yaml
+      VOUCH_DATA_DIR: /data
+      MAX_CONCURRENT_LLM_CALLS: ${MAX_CONCURRENT_LLM_CALLS:-16}
+      MAX_CONCURRENT_DOCS: ${MAX_CONCURRENT_DOCS:-8}
+      EMBEDDING_PROVIDER: ${EMBEDDING_PROVIDER:-azure_foundry}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-text-embedding-3-large}
+      EMBEDDING_DIMENSIONS: ${EMBEDDING_DIMENSIONS:-1536}
+      EMBEDDING_CACHE_DIR: ${EMBEDDING_CACHE_DIR:-/models/fastembed}
+      EMBEDDING_API_BASE: ${EMBEDDING_API_BASE:-}
+      EMBEDDING_API_KEY_ENV: ${EMBEDDING_API_KEY_ENV:-AZURE_AI_API_KEY}
+      AZURE_AI_API_KEY: ${AZURE_AI_API_KEY:-}
+      AZURE_AI_ENDPOINT: ${AZURE_AI_ENDPOINT:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      MOCK_LLM_MODE: ${MOCK_LLM_MODE:-false}
+    volumes:
+      - ./config/models.yaml:/app/config/models.yaml:ro
+      - vouch_data:/data
+      - vouch_model_cache:/models
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    command: ["python", "-m", "extractor.worker"]
+
+  rust-test:
+    profiles: ["test"]
+    build:
+      context: ./rust-ingestor
+      dockerfile: Dockerfile
+      target: test
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-vouch}:${POSTGRES_PASSWORD:-vouch_dev_password}@postgres:5432/${POSTGRES_DB:-vouch}
+      VOUCH_CONFIG_PATH: /app/config/models.yaml
+      EMBEDDING_PROVIDER: mock
+      EMBEDDING_CACHE_DIR: /models/fastembed
+    volumes:
+      - ./config/models.yaml:/app/config/models.yaml:ro
+      - vouch_model_cache:/models
+    command: ["cargo", "test", "--", "--nocapture"]
+
+  python-test:
+    profiles: ["test"]
+    build:
+      context: ./python-pipeline
+      dockerfile: Dockerfile
+      target: runtime
+    depends_on:
+      postgres:
+        condition: service_healthy
+      api:
+        condition: service_healthy
+      rust-ingestor:
+        condition: service_started
+      python-worker:
+        condition: service_started
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-vouch}:${POSTGRES_PASSWORD:-vouch_dev_password}@postgres:5432/${POSTGRES_DB:-vouch}
+      API_BASE_URL: http://api:8000
+      VOUCH_CONFIG_PATH: /app/config/models.yaml
+      VOUCH_DATA_DIR: /data
+      EMBEDDING_PROVIDER: ${EMBEDDING_PROVIDER:-azure_foundry}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-text-embedding-3-large}
+      EMBEDDING_DIMENSIONS: ${EMBEDDING_DIMENSIONS:-1536}
+      EMBEDDING_CACHE_DIR: ${EMBEDDING_CACHE_DIR:-/models/fastembed}
+      EMBEDDING_API_BASE: ${EMBEDDING_API_BASE:-}
+      EMBEDDING_API_KEY_ENV: ${EMBEDDING_API_KEY_ENV:-AZURE_AI_API_KEY}
+      AZURE_AI_API_KEY: ${AZURE_AI_API_KEY:-}
+      AZURE_AI_ENDPOINT: ${AZURE_AI_ENDPOINT:-}
+      MOCK_LLM_MODE: "true"
+    volumes:
+      - ./config/models.yaml:/app/config/models.yaml:ro
+      - vouch_data:/data
+      - vouch_model_cache:/models
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    command: ["pytest", "-v", "--tb=short"]
+
+volumes:
+  vouch_pgdata:
+  vouch_data:
+  vouch_model_cache:

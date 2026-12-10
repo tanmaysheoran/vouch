@@ -1,0 +1,61 @@
+# Vouch — End-to-End Financial PDF Intelligence, Mapping & Formula Validation System
+
+**Vouch** is a local-first, single-DB-container, model-agnostic financial PDF ingestion and intelligence platform. It processes hundreds of multi-page financial PDFs in parallel using a **Rust + `pdf_oxide` + `fastembed`** ingestion lane and an **async Python + `LiteLLM` + `Instructor` + AI Formula Inference** extraction lane backed by **PostgreSQL 16 (`pgvector`)** as both ledger and `SKIP LOCKED` job queue.
+
+## Architecture Highlights
+
+- **Single-Container Database (`pgvector/pgvector:pg16`):**
+  - `staging.*`: Durable `FOR UPDATE SKIP LOCKED` job queue, structural document graph (`nodes` + `edges` for sections, tables, `CONTINUES_TABLE`, `REFERENCES_FOOTNOTE`, scanned pages), raw audit extractions, entity aliases, and formula discovery logs.
+  - `core.*`: Domain-agnostic canonical financial ledger (`entities`, `metric_definitions`, `metric_observations`, `line_item_tables`, `line_item_rows`, `metric_formulas`, `formula_evaluations`).
+- **Two-Stage Hybrid Compute:**
+  - **Rust Worker (`rust-ingestor`):** Rayon parallel PDF parsing via `pdf_oxide`, zero-digit boilerplate elimination, financial-signal `±2` sentence windowing, table proxy synthesis, scanned-page PNG rendering, and local CPU ONNX embeddings (`fastembed`).
+  - **Python Worker (`python-worker`):** Semaphore-bounded `asyncio` worker using `pgvector` + 1-hop graph retrieval, `LiteLLM` + `Instructor` extraction, Layer A Pydantic math tie-outs, Layer B active formula enforcement, automatic fallback/vision retries, and hybrid `pgvector` + SQL guardrail entity resolution.
+- **AI Formula Discovery & Evolution:**
+  - Automatically analyzes discovered metrics and observed data to infer accounting/financial formulas via a safe AST `Decimal` evaluator.
+  - Deterministically back-tests candidates against historical data and auto-promotes at `>= 95%` pass rate across `>= 3` samples, versioning and superseding older formulas as new metrics are discovered while respecting human overrides.
+- **Pluggable Local & Cloud Embeddings:**
+  - Defaults to local CPU `fastembed` (`BAAI/bge-small-en-v1.5`, 384-dim).
+  - Swappable via `config/models.yaml` or env vars to `ollama`, `openai_compatible`, or `litellm`.
+
+## Quickstart (End-to-End Docker)
+
+1. Copy environment template and add your API key (or configure local Ollama in `config/models.yaml`):
+   ```bash
+   cp .env.example .env
+   ```
+2. Start the full stack (`postgres`, `rust-ingestor`, `api`, `python-worker`):
+   ```bash
+   docker compose up --build -d
+   ```
+   *(Postgres binds to host port `5435` by default to avoid conflicts with local 5432/5433 instances; FastAPI binds to `8000`.)*
+3. Check health:
+   ```bash
+   curl -sf http://localhost:8000/health | python3 -m json.tool
+   ```
+4. Ingest PDFs:
+   ```bash
+   curl -X POST http://localhost:8000/api/v1/ingest -F "files=@report.pdf"
+   ```
+5. Query & export:
+   - Schema: `GET /api/v1/schema`
+   - Mapped Data: `GET /api/v1/data?verified_only=true&include_provenance=true`
+   - CSV / Frictionless ZIP: `GET /api/v1/export?format=csv&include_schema=true`
+   - Multi-tab Excel: `GET /api/v1/export?format=xlsx`
+   - Executive PDF (via `pdf_oxide`): `GET /api/v1/export?format=pdf`
+   - Formula Governance: `GET /api/v1/formulas`, `POST /api/v1/formulas/discover`, `PATCH /api/v1/formulas/{id}/override`
+
+## Swapping Models or Embeddings
+
+Edit `config/models.yaml`:
+- **LLM:** Change `llm.primary_model`, `fallback_reasoning_model`, `vision_model`, `formula_inference_model` to any LiteLLM string (`anthropic/claude-sonnet-4-5`, `openai/gpt-4o`, `gemini/gemini-2.5-pro`, `ollama/qwen2.5:32b`).
+- **Embeddings:** Set `embeddings.provider` to `local_fastembed`, `ollama`, `openai_compatible`, or `litellm`. If switching to a model with a different vector dimension, run `db/scripts/alter_embedding_dim.sql` and trigger `POST /api/v1/admin/reindex-embeddings`.
+
+## Running Verification Tests
+
+```bash
+# Rust unit tests inside Docker
+docker compose --profile test run --rm rust-test
+
+# Python unit, Formula Engine, API/Export & E2E Docker pipeline tests
+docker compose --profile test run --rm python-test
+```

@@ -1,0 +1,27 @@
+# Local environment and secrets
+.env
+claude-key.txt
+ai-azure.txt
+notes.txt
+
+# Local data and downloaded samples
+sample_pdfs/
+data/
+models/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.venv/
+venv/
+*.egg-info/
+.ruff_cache/
+.mypy_cache/
+
+# Rust
+target/
+
+# OS / Editor
+.DS_Store

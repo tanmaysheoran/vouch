@@ -1,0 +1,55 @@
+llm:
+  # 100% model-agnostic LiteLLM identifiers — swap Azure AI Foundry / OpenAI / Anthropic / Gemini / Ollama
+  triage_model: openai/gpt-6-luna
+  primary_model: openai/gpt-6-luna
+  fallback_reasoning_model: openai/gpt-6-luna
+  vision_model: openai/gpt-6-luna
+  formula_inference_model: openai/gpt-6-luna
+  api_base: https://data-extraction-dev.openai.azure.com/openai/v1
+  api_key_env: AZURE_AI_API_KEY
+  timeout_seconds: 180
+  max_retries: 2
+  max_concurrent_calls: 16
+  max_concurrent_docs: 8
+  max_tokens: 16384
+
+embeddings:
+  # Supported providers: azure_foundry | local_fastembed | ollama | openai_compatible | litellm
+  provider: azure_foundry
+  model: text-embedding-3-large
+  dimensions: 1536
+  batch_size: 64
+  concurrency: 10
+  cache_dir: /models/fastembed
+  api_base: https://data-extraction-dev.openai.azure.com/openai/v1
+  api_key_env: AZURE_AI_API_KEY
+  internal_embed_url: http://api:8000/internal/embed
+
+validation:
+  math_tolerance_rel: 0.005
+  math_tolerance_abs: 1.0
+  formula_auto_promote:
+    min_samples: 3
+    min_pass_rate: 0.95
+    auto_discover_on_new_metrics: true
+
+retrieval:
+  top_k_nodes_per_probe: 10
+  min_similarity: 0.30
+  max_bundles_per_doc: 12
+  max_pages_per_bundle: 2
+  max_chars_per_bundle: 24000
+  small_doc_page_threshold: 25
+  probe_queries:
+    - "consolidated statements of operations revenue gross profit operating income EBITDA net income"
+    - "consolidated balance sheet total assets total liabilities stockholders equity cash and debt"
+    - "statement of cash flows operating investing financing cash flow capital expenditures"
+    - "schedule of disbursements drawdowns fund commitments tranches recipients distributions NAV"
+    - "footnotes basis of presentation unit scale in millions thousands crores accounting policies adjustments"
+    - "summary financial highlights fiduciary net position additions deductions contributions benefits"
+
+vision:
+  # Modes: off | scanned_only | smart (attach page images on scanned_page, image_figure, and table bundles) | always
+  attach_page_images: smart
+  max_images_per_bundle: 2
+  render_dpi: 130
