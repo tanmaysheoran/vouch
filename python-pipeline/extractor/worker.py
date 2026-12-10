@@ -6,6 +6,7 @@ import logging
 import time
 import uuid
 from collections import defaultdict
+from dataclasses import dataclass
 from datetime import datetime, timezone
 from decimal import Decimal
 from typing import Any
@@ -14,16 +15,22 @@ from uuid import UUID
 import asyncpg
 
 from extractor.formula_engine.discovery import discover_and_evolve_formulas
+from extractor.facts import (
+    CandidateFact,
+    build_facts,
+    check_facts,
+    check_table_totals,
+    coverage_issue,
+    feedback_lines,
+)
 from extractor.formula_engine.validator import (
     FormulaValidationReport,
-    persist_formula_evaluations,
     validate_slice_against_active_formulas,
 )
 from extractor.llm_client import ModelAgnosticLLMClient
-from extractor.promoter import promote_bundle_to_core, record_raw_extraction
-from extractor.resolver import normalize_metric_code, normalize_period, resolve_entity
+from extractor.promoter import promote_bundle_to_core, record_raw_extraction, record_rejected_facts
 from extractor.retrieval import ExtractionBundle, assemble_document_bundles
-from extractor.schemas import UNIT_MULTIPLIERS, ExtractionBundleResult, check_table_math
+from extractor.schemas import ExtractionBundleResult
 from shared.config import AppConfig, load_config
 from shared.db import create_db_pool
 from shared.embeddings import BaseEmbedder, create_embedder
@@ -43,61 +50,108 @@ def _utc_now_iso() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
-async def _validate_bundle(
+@dataclass
+class AttemptEvaluation:
+    result: ExtractionBundleResult
+    facts: list[CandidateFact]
+    issues: list[str]
+    reports: dict[tuple[str, str], FormulaValidationReport]
+
+    @property
+    def failed(self) -> list[CandidateFact]:
+        return [f for f in self.facts if not f.passed]
+
+    @property
+    def passed(self) -> list[CandidateFact]:
+        return [f for f in self.facts if f.passed]
+
+    @property
+    def clean(self) -> bool:
+        return not self.failed and not self.issues
+
+
+async def _evaluate(
     conn: asyncpg.Connection,
     cfg: AppConfig,
+    bundle: ExtractionBundle,
     result: ExtractionBundleResult,
-) -> tuple[bool, bool, list[str], dict[tuple[str, str], FormulaValidationReport]]:
-    math_errors: list[str] = []
-    for tbl in result.tables:
-        math_errors.extend(
-            check_table_math(
-                tbl,
-                tol_rel=cfg.validation.math_tolerance_rel,
-                tol_abs=cfg.validation.math_tolerance_abs,
-            )
-        )
-    math_ok = len(math_errors) == 0
+) -> AttemptEvaluation:
+    """Builds facts from the model result and runs every deterministic check on them."""
+    facts, issues = build_facts(result)
+    check_facts(facts, bundle.nodes, bundle.page_nums)
+    check_table_totals(result, facts, cfg.validation.math_tolerance_rel, cfg.validation.math_tolerance_abs)
+    coverage = coverage_issue(result, facts, bundle.nodes)
+    if coverage:
+        issues.append(coverage)
+    reports = await _check_formulas(conn, facts)
+    return AttemptEvaluation(result=result, facts=facts, issues=issues, reports=reports)
 
-    # Group normalized metrics by (entity_name, period_slice, currency) for Layer B active formula validation
-    grouped: dict[tuple[str, str, Any, Any, str, str], dict[str, Decimal]] = defaultdict(dict)
-    entity_types: dict[str, str] = {}
-    for obs in result.observations:
-        if not obs.entity_name or not obs.entity_name.strip() or not obs.value_raw.is_finite():
+
+async def _check_formulas(
+    conn: asyncpg.Connection, facts: list[CandidateFact]
+) -> dict[tuple[str, str], FormulaValidationReport]:
+    """Active formulas, on top-level facts only (no breakdown, counterparty or scope); a metric
+    with two different values in one slice is left out rather than picked at random."""
+    grouped: dict[tuple[str, str, Any, Any, str, str], dict[str, set[Decimal]]] = defaultdict(lambda: defaultdict(set))
+    members: dict[tuple, dict[str, list[CandidateFact]]] = defaultdict(lambda: defaultdict(list))
+    for f in facts:
+        f.checks.setdefault("formula", "not_applicable")
+        if f.dimensions or f.counterparty_name or f.scope not in (None, "consolidated") or not f.passed:
             continue
-        p_start, p_end, p_gran = normalize_period(
-            obs.period_label_raw, obs.period_start, obs.period_end, obs.period_granularity
-        )
-        if p_start > p_end:
-            p_start, p_end = p_end, p_start
-        mult = UNIT_MULTIPLIERS.get(obs.unit_scale, Decimal("1"))
-        val_norm = obs.value_raw * mult
-        code = normalize_metric_code(obs.suggested_canonical_code or obs.metric_name)
-        cur = obs.currency or ""
-        grouped[(obs.entity_name, obs.entity_type, p_start, p_end, p_gran, cur)][code] = val_norm
-        entity_types[obs.entity_name] = obs.entity_type
+        key = (f.entity_name, f.entity_type, f.period_start, f.period_end, f.granularity, f.currency or "")
+        grouped[key][f.metric_code].add(f.value_normalized)
+        members[key][f.metric_code].append(f)
 
-    formula_ok = True
-    formula_errors: list[str] = []
-    reports_by_slice: dict[tuple[str, str], FormulaValidationReport] = {}
-
-    for (ent_name, ent_type, p_start, p_end, p_gran, cur), cand_metrics in grouped.items():
-        # Look up existing entity_id if present without creating new rows on unverified data
+    reports: dict[tuple[str, str], FormulaValidationReport] = {}
+    for key, codes in grouped.items():
+        ent_name, ent_type, p_start, p_end, p_gran, cur = key
+        cand = {code: next(iter(vals)) for code, vals in codes.items() if len(vals) == 1}
+        if not cand:
+            continue
         ent_row = await conn.fetchrow(
-            "SELECT entity_id FROM core.entities WHERE lower(canonical_name) = lower($1)",
-            ent_name.strip(),
+            "SELECT entity_id FROM core.entities WHERE lower(canonical_name) = lower($1)", ent_name.strip()
         )
-        ent_id = ent_row["entity_id"] if ent_row else None
         rep = await validate_slice_against_active_formulas(
-            conn, ent_id, ent_type, ent_name, p_start, p_end, p_gran, cand_metrics, currency=cur
+            conn, ent_row["entity_id"] if ent_row else None, ent_type, ent_name,
+            p_start, p_end, p_gran, cand, currency=cur,
         )
-        slice_key = f"{p_start}:{p_end}:{p_gran}:{cur}"
-        reports_by_slice[(ent_name, slice_key)] = rep
-        if not rep.passed:
-            formula_ok = False
-            formula_errors.extend(rep.error_messages)
+        reports[(ent_name, f"{p_start}:{p_end}:{p_gran}:{cur}")] = rep
+        for ev in rep.evaluations:
+            involved = [ev.target_metric_code, *ev.input_snapshot.keys()]
+            for code in involved:
+                for f in members[key].get(code, []):
+                    if ev.passed:
+                        if f.checks.get("formula") != "failed":
+                            f.checks["formula"] = "passed"
+                    else:
+                        f.checks["formula"] = "failed"
+                        f.failures.append(
+                            f"active formula '{ev.formula_name}' ({ev.target_metric_code} = {ev.expression}) "
+                            f"fails: expected {ev.expected_value}, got {ev.actual_value}")
+    return reports
 
-    return math_ok, formula_ok, math_errors + formula_errors, reports_by_slice
+
+async def _call_llm(
+    llm_client: ModelAgnosticLLMClient,
+    semaphore: asyncio.Semaphore,
+    bundle: ExtractionBundle,
+    tier: str,
+    feedback: list[str] | None,
+    tm: dict[str, Any],
+) -> tuple[ExtractionBundleResult | None, dict[str, Any], Exception | None]:
+    t0 = time.perf_counter()
+    try:
+        async with semaphore:
+            t1 = time.perf_counter()
+            tm["sem_wait_ms"] = _ms(t1 - t0)
+            try:
+                result, usage = await llm_client.extract_bundle(bundle, model_tier=tier, error_feedback=feedback)
+            finally:
+                tm["llm_ms"] = _ms(time.perf_counter() - t1)
+        return result, usage, None
+    except Exception as exc:
+        tm["error"] = type(exc).__name__
+        return None, {"model_used": f"failed/{tier}", "prompt_tokens": 0, "completion_tokens": 0, "cost_usd": 0.0}, exc
 
 
 async def process_single_bundle(
@@ -109,6 +163,12 @@ async def process_single_bundle(
     bundle: ExtractionBundle,
     timings: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
+    """Extract, check, escalate once with the specific failures, then store what passed.
+
+    Facts that pass every check from either attempt are stored; facts that still fail after
+    the retry go to staging.rejected_facts with their reasons, and the bundle is flagged for
+    review. A failing row never takes the bundle's good rows with it.
+    """
     # timings is filled in place (stage durations in ms) so the return value stays unchanged
     tm: dict[str, Any] = timings if timings is not None else {}
     t_bundle = time.perf_counter()
@@ -117,140 +177,102 @@ async def process_single_bundle(
     tm["nodes"] = len(bundle.nodes)
     tm["primary_node_ids"] = [str(n) for n in bundle.primary_node_ids]
     tm["node_ids"] = [str(n.node_id) for n in bundle.nodes]
-    primary_error: Exception | None = None
-    result: ExtractionBundleResult | None = None
-    usage: dict[str, Any] = {}
+
+    attempts: list[tuple[str, ExtractionBundleResult | None, dict[str, Any], Exception | None, AttemptEvaluation | None]] = []
+
     primary_tm: dict[str, Any] = {"tier": "primary"}
     tm["primary"] = primary_tm
-    t0 = time.perf_counter()
-    try:
-        async with semaphore:
-            t1 = time.perf_counter()
-            primary_tm["sem_wait_ms"] = _ms(t1 - t0)
-            try:
-                result, usage = await llm_client.extract_bundle(bundle, model_tier="primary")
-            finally:
-                primary_tm["llm_ms"] = _ms(time.perf_counter() - t1)
-    except Exception as exc:
-        primary_tm["error"] = type(exc).__name__
-        primary_error = exc
-        logger.warning(
-            "Bundle %d of %s primary extraction failed (%s); escalating to fallback",
-            bundle.bundle_index,
-            bundle.filename,
-            exc,
-        )
-
+    result, usage, error = await _call_llm(llm_client, semaphore, bundle, "primary", None, primary_tm)
+    if error is not None:
+        logger.warning("Bundle %d of %s primary extraction failed (%s); escalating",
+                       bundle.bundle_index, bundle.filename, error)
+    evaluation = None
     if result is not None:
         t0 = time.perf_counter()
         async with pool.acquire() as conn:
             t1 = time.perf_counter()
-            math_ok, formula_ok, errors, reports = await _validate_bundle(conn, cfg, result)
+            evaluation = await _evaluate(conn, cfg, bundle, result)
         primary_tm["pool_wait_ms"] = _ms(t1 - t0)
         primary_tm["validate_ms"] = _ms(time.perf_counter() - t1)
-        primary_tm["valid"] = math_ok and formula_ok
-    else:
-        math_ok, formula_ok = False, False
-        errors = [str(primary_error)]
-        reports = {}
+        primary_tm["valid"] = evaluation.clean
+        primary_tm["facts"] = len(evaluation.facts)
+        primary_tm["facts_failed"] = len(evaluation.failed)
+    attempts.append(("primary", result, usage, error, evaluation))
 
-    fallback_used = False
-    if not (math_ok and formula_ok):
-        fallback_used = True
+    if evaluation is None or not evaluation.clean:
         tier = "vision" if bundle.image_paths else "fallback"
-        logger.warning(
-            "Bundle %d of %s failed validation (%s); retrying with tier=%s",
-            bundle.bundle_index,
-            bundle.filename,
-            errors,
-            tier,
-        )
+        feedback = feedback_lines(evaluation.facts, evaluation.issues) if evaluation else [str(error)]
+        logger.warning("Bundle %d of %s: %d check failure(s); retrying with tier=%s",
+                       bundle.bundle_index, bundle.filename, len(feedback), tier)
         retry_tm: dict[str, Any] = {"tier": tier}
         tm["fallback"] = retry_tm
-        try:
-            t0 = time.perf_counter()
-            async with semaphore:
-                t1 = time.perf_counter()
-                retry_tm["sem_wait_ms"] = _ms(t1 - t0)
-                try:
-                    result, usage = await llm_client.extract_bundle(
-                        bundle, model_tier=tier, error_feedback=errors
-                    )
-                finally:
-                    retry_tm["llm_ms"] = _ms(time.perf_counter() - t1)
+        r2, u2, e2 = await _call_llm(llm_client, semaphore, bundle, tier, feedback, retry_tm)
+        ev2 = None
+        if r2 is not None:
             t0 = time.perf_counter()
             async with pool.acquire() as conn:
                 t1 = time.perf_counter()
-                math_ok, formula_ok, errors, reports = await _validate_bundle(conn, cfg, result)
+                ev2 = await _evaluate(conn, cfg, bundle, r2)
             retry_tm["pool_wait_ms"] = _ms(t1 - t0)
             retry_tm["validate_ms"] = _ms(time.perf_counter() - t1)
-            retry_tm["valid"] = math_ok and formula_ok
-        except Exception as exc:
-            retry_tm["error"] = type(exc).__name__
-            math_ok, formula_ok = False, False
-            errors.append(f"Fallback {tier} failed: {exc}")
-            if result is None:
-                result = ExtractionBundleResult(notes="Fallback validation failed")
-                usage = {"model_used": f"failed/{tier}", "prompt_tokens": 0, "completion_tokens": 0, "cost_usd": 0.0}
+            retry_tm["valid"] = ev2.clean
+            retry_tm["facts"] = len(ev2.facts)
+            retry_tm["facts_failed"] = len(ev2.failed)
+        attempts.append((tier, r2, u2, e2, ev2))
 
-    needs_review = not (math_ok and formula_ok)
+    final_eval = next((ev for _, _, _, _, ev in reversed(attempts) if ev is not None), None)
+    rejected = final_eval.failed if final_eval else []
+    final_issues = list(final_eval.issues) if final_eval else []
+    if final_eval is None:
+        final_issues = [f"extraction failed: {e}" for _, _, _, e, _ in attempts if e is not None]
+    needs_review = bool(rejected) or bool(final_issues)
+    fallback_used = len(attempts) > 1
     tm["needs_review"] = needs_review
-    tm["prompt_tokens"] = int(usage.get("prompt_tokens", 0) or 0)
-    tm["completion_tokens"] = int(usage.get("completion_tokens", 0) or 0)
+    tm["prompt_tokens"] = sum(int(u.get("prompt_tokens", 0) or 0) for _, _, u, _, _ in attempts)
+    tm["completion_tokens"] = sum(int(u.get("completion_tokens", 0) or 0) for _, _, u, _, _ in attempts)
+
     t0 = time.perf_counter()
     async with pool.acquire() as conn:
         t1 = time.perf_counter()
         tm["record_pool_wait_ms"] = _ms(t1 - t0)
-        extraction_id = await record_raw_extraction(
-            conn=conn,
-            doc_id=bundle.doc_id,
-            node_ids=bundle.primary_node_ids,
-            usage=usage,
-            bundle_result=result,
-            math_verified=math_ok,
-            formula_verified=formula_ok,
-            validation_errors=errors,
-            fallback_used=fallback_used,
-            needs_human_review=needs_review,
-        )
-        tm["extraction_id"] = str(extraction_id)
+        extraction_ids: list[UUID] = []
+        for i, (tier, res, use, err, ev) in enumerate(attempts):
+            last = i == len(attempts) - 1
+            errors = ([str(err)] if err else []) + (feedback_lines(ev.facts, ev.issues, limit=200) if ev else [])
+            extraction_ids.append(await record_raw_extraction(
+                conn=conn,
+                doc_id=bundle.doc_id,
+                node_ids=bundle.primary_node_ids,
+                usage=use,
+                bundle_result=res or ExtractionBundleResult(notes=f"{tier} call failed"),
+                math_verified=bool(ev) and not any(f.checks.get("table_total") == "failed" for f in ev.facts),
+                formula_verified=bool(ev) and not any(f.checks.get("formula") == "failed" for f in ev.facts),
+                validation_errors=errors,
+                fallback_used=i > 0,
+                needs_human_review=needs_review if last else False,
+                attempt=tier,
+            ))
+        tm["extraction_id"] = str(extraction_ids[-1])
+        tm["extraction_ids"] = [str(x) for x in extraction_ids]
+        final_idx = max(i for i, a in enumerate(attempts) if a[4] is not None) if final_eval else None
+        if rejected:
+            await record_rejected_facts(conn, bundle.doc_id, [(f, extraction_ids[final_idx]) for f in rejected])
         tm["record_ms"] = _ms(time.perf_counter() - t1)
 
-        if needs_review:
-            entity_type_by_name = {
-                e.name.strip().lower(): e.entity_type
-                for e in result.entities
-                if e.name and e.name.strip()
-            }
-            for o in result.observations:
-                if o.entity_name and o.entity_name.strip():
-                    entity_type_by_name.setdefault(o.entity_name.strip().lower(), o.entity_type)
-
-            # Record failed formula evaluations for audit without polluting core.metric_observations
-            for (ent_name, slice_key), rep in reports.items():
-                if not rep.evaluations or not ent_name or not ent_name.strip():
-                    continue
-                etype = entity_type_by_name.get(ent_name.strip().lower(), "unknown")
-                ent_id = await resolve_entity(conn, embedder, ent_name, entity_type=etype)
-                p_start_s, p_end_s, p_gran, *_ = slice_key.split(":", 3)
-                from datetime import date
-
-                await persist_formula_evaluations(
-                    conn,
-                    ent_id,
-                    date.fromisoformat(p_start_s),
-                    date.fromisoformat(p_end_s),
-                    p_gran,
-                    rep.evaluations,
-                    triggered_retry=fallback_used,
-                )
-            tm["total_ms"] = _ms(time.perf_counter() - t_bundle)
-            return {
-                "extraction_id": str(extraction_id),
-                "promoted_observations": 0,
-                "newly_discovered_metrics": [],
-                "needs_human_review": True,
-            }
+        to_store: list[tuple[CandidateFact, UUID]] = []
+        tables = []
+        reports: dict[tuple[str, str], FormulaValidationReport] = {}
+        entities = []
+        for i, (_, _, _, _, ev) in enumerate(attempts):
+            if ev is None:
+                continue
+            to_store += [(f, extraction_ids[i]) for f in ev.passed]
+            math_ok = not any(f.checks.get("table_total") == "failed" for f in ev.facts)
+            tables += [(t, extraction_ids[i], math_ok) for t in ev.result.tables]
+            reports.update(ev.reports)
+            entities += ev.result.entities
+        tm["facts_stored_candidates"] = len(to_store)
+        tm["facts_rejected"] = len(rejected)
 
         promote_tm: dict[str, Any] = {}
         tm["promote"] = promote_tm
@@ -259,19 +281,23 @@ async def process_single_bundle(
             conn=conn,
             embedder=embedder,
             doc_id=bundle.doc_id,
-            extraction_id=extraction_id,
-            bundle_result=result,
-            math_verified=math_ok,
+            facts=to_store,
+            tables=tables,
+            entities=entities,
             formula_reports_by_slice=reports,
             triggered_retry=fallback_used,
             timings=promote_tm,
         )
         promote_tm["total_ms"] = _ms(time.perf_counter() - t0)
+        tm["facts_inserted"] = promo["promoted_observations"]
+        tm["facts_duplicate"] = promo["duplicate_observations"]
+        tm["conflict_rows"] = promo["conflict_rows"]
         tm["total_ms"] = _ms(time.perf_counter() - t_bundle)
         return {
-            "extraction_id": str(extraction_id),
+            "extraction_id": str(extraction_ids[-1]),
             **promo,
-            "needs_human_review": False,
+            "rejected_facts": len(rejected),
+            "needs_human_review": needs_review,
         }
 
 
@@ -392,6 +418,9 @@ def _summarize_timings(tm: dict[str, Any]) -> dict[str, Any]:
         "llm_calls": len(calls),
         "fallbacks": sum(1 for b in bundles if b.get("fallback")),
         "review": sum(1 for b in bundles if b.get("needs_review")),
+        "facts_inserted": sum(b.get("facts_inserted", 0) for b in bundles),
+        "facts_rejected": sum(b.get("facts_rejected", 0) for b in bundles),
+        "conflict_rows": sum(b.get("conflict_rows", 0) for b in bundles),
         "retrieval_ms": tm.get("retrieval_ms"),
         "sem_wait_ms_sum": round(sum(c.get("sem_wait_ms", 0) for c in calls), 1),
         "sem_wait_ms_max": max((c.get("sem_wait_ms", 0) for c in calls), default=0),

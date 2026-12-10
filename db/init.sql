@@ -112,7 +112,8 @@ CREATE TABLE IF NOT EXISTS staging.raw_extractions (
     needs_human_review BOOLEAN NOT NULL DEFAULT FALSE,
     reviewed_by TEXT,
     reviewed_at TIMESTAMPTZ,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    attempt TEXT NOT NULL DEFAULT 'primary'
 );
 
 CREATE INDEX IF NOT EXISTS idx_staging_raw_extractions_doc
@@ -138,6 +139,18 @@ CREATE TABLE IF NOT EXISTS staging.entity_aliases (
 
 CREATE INDEX IF NOT EXISTS idx_staging_entity_aliases_embedding_hnsw
     ON staging.entity_aliases USING hnsw (embedding vector_cosine_ops);
+
+CREATE TABLE IF NOT EXISTS staging.rejected_facts (
+    rejected_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    doc_id UUID NOT NULL REFERENCES staging.documents(doc_id) ON DELETE CASCADE,
+    extraction_id UUID REFERENCES staging.raw_extractions(extraction_id) ON DELETE CASCADE,
+    fact JSONB NOT NULL,
+    reasons TEXT[] NOT NULL DEFAULT '{}',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_staging_rejected_facts_doc
+    ON staging.rejected_facts (doc_id);
 
 CREATE TABLE IF NOT EXISTS staging.formula_discovery_runs (
     run_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -216,20 +229,23 @@ CREATE TABLE IF NOT EXISTS core.metric_observations (
         formula_check_status IN ('unchecked', 'passed', 'failed', 'overridden', 'not_applicable')
     ),
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    fact_key TEXT NOT NULL DEFAULT ('adhoc:' || gen_random_uuid()::text),
+    line_label TEXT,
+    dimensions JSONB NOT NULL DEFAULT '{}'::jsonb,
+    scope TEXT,
+    value_type TEXT,
+    origin TEXT NOT NULL DEFAULT 'legacy',
+    checks JSONB NOT NULL DEFAULT '{}'::jsonb,
+    needs_review BOOLEAN NOT NULL DEFAULT FALSE,
+    review_reasons TEXT[] NOT NULL DEFAULT '{}'
 );
 
-CREATE UNIQUE INDEX IF NOT EXISTS idx_core_metric_obs_unique
-    ON core.metric_observations (
-        entity_id,
-        COALESCE(counterparty_entity_id, '00000000-0000-0000-0000-000000000000'::uuid),
-        metric_id,
-        period_start,
-        period_end,
-        period_granularity,
-        COALESCE(currency, ''),
-        COALESCE(statement_section, '')
-    );
+CREATE UNIQUE INDEX IF NOT EXISTS idx_core_metric_obs_fact_value
+    ON core.metric_observations (fact_key, value_normalized);
+
+CREATE INDEX IF NOT EXISTS idx_core_metric_obs_doc
+    ON core.metric_observations (source_doc_id);
 
 CREATE INDEX IF NOT EXISTS idx_core_metric_obs_entity_period
     ON core.metric_observations (entity_id, period_start, period_end, period_granularity);
@@ -254,8 +270,12 @@ CREATE TABLE IF NOT EXISTS core.line_item_tables (
     source_doc_id UUID NOT NULL REFERENCES staging.documents(doc_id) ON DELETE CASCADE,
     source_page INT NOT NULL DEFAULT 1,
     math_verified BOOLEAN NOT NULL DEFAULT FALSE,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    table_key TEXT NOT NULL DEFAULT ('adhoc:' || gen_random_uuid()::text)
 );
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_core_line_item_tables_key
+    ON core.line_item_tables (table_key);
 
 CREATE TABLE IF NOT EXISTS core.line_item_rows (
     row_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),

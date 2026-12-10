@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from datetime import date
 from typing import Any
 from uuid import UUID
@@ -45,7 +46,14 @@ def _build_filters(
         params.append(period_end)
         clauses.append(f"o.period_start <= ${len(params)}")
     if verified_only:
-        clauses.append("o.math_verified = TRUE")
+        # at least one check ran and passed, none failed, and the row is not waiting for review
+        clauses.append("NOT o.needs_review")
+        clauses.append(
+            "(o.checks->>'quote' = 'passed' OR o.checks->>'on_page' = 'passed' "
+            "OR o.checks->>'table_total' = 'passed' OR o.checks->>'formula' = 'passed' "
+            "OR o.checks->>'reviewer' = 'passed')"
+        )
+        clauses.append("NOT jsonb_path_exists(o.checks, '$.* ? (@ == \"failed\")')")
         clauses.append("o.formula_check_status IN ('passed', 'overridden', 'not_applicable')")
 
     return " AND ".join(clauses), params
@@ -132,7 +140,14 @@ async def fetch_mapped_observations(
             o.period_label_raw,
             o.statement_section,
             o.math_verified,
-            o.formula_check_status
+            o.formula_check_status,
+            o.line_label,
+            o.dimensions::text AS dimensions,
+            o.scope,
+            o.value_type,
+            o.checks::text AS checks,
+            o.needs_review,
+            o.review_reasons
             {prov_cols}
         FROM core.metric_observations o
         JOIN core.entities e ON e.entity_id = o.entity_id
@@ -149,6 +164,9 @@ async def fetch_mapped_observations(
     items: list[dict[str, Any]] = []
     for r in rows:
         item = dict(r)
+        item["dimensions"] = json.loads(item["dimensions"] or "{}")
+        item["checks"] = json.loads(item["checks"] or "{}")
+        item["review_reasons"] = list(item["review_reasons"] or [])
         item["value_raw"] = float(item["value_raw"])
         item["value_normalized"] = float(item["value_normalized"])
         item["period_start"] = item["period_start"].isoformat()

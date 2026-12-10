@@ -96,12 +96,17 @@ async def test_replay_maps_formula_ids_to_the_replaying_run(tmp_path) -> None:
 
 
 async def test_replay_reraises_recorded_failures_with_the_same_message(tmp_path) -> None:
-    # The mock extractor raises on a cell it cannot parse as a number; the failure is recorded
-    bundle = _bundle(revenue_q2="12O.0")
-    with pytest.raises(Exception) as recorded_exc:
-        await _client("record", tmp_path).extract_bundle(bundle)
+    from extractor.llm_replay import LLMReplayStore
+    from extractor.schemas import ExtractionBundleResult
+
+    async def failing_call():
+        raise RuntimeError("[<class 'decimal.ConversionSyntax'>]")
+
+    key = {"kind": "extract", "model": "m", "tier": "primary", "prompt_context": "p"}
+    with pytest.raises(RuntimeError) as recorded_exc:
+        await LLMReplayStore("record", str(tmp_path)).call(key, ExtractionBundleResult, failing_call, {})
     with pytest.raises(LLMReplayedError) as replayed_exc:
-        await _client("replay", tmp_path).extract_bundle(_bundle(revenue_q2="12O.0"))
+        await LLMReplayStore("replay", str(tmp_path)).call(key, ExtractionBundleResult, failing_call, {})
     assert str(replayed_exc.value) == str(recorded_exc.value)
 
 

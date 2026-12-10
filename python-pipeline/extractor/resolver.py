@@ -117,8 +117,10 @@ def normalize_period(
         year = int(m.group(1))
         return date(year, 1, 1), date(year, 12, 31), granularity or "year"
 
-    fallback = period_start or period_end or date.today()
-    return fallback, period_end or fallback, granularity or "point_in_time"
+    if period_start or period_end:
+        fallback = period_start or period_end
+        return fallback, period_end or fallback, granularity or "point_in_time"
+    raise ValueError(f"Cannot determine a period from {label!r}")
 
 
 def _numeric_tokens(normalized_name: str) -> list[str]:

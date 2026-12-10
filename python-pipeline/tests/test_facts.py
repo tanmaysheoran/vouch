@@ -1,0 +1,242 @@
+from __future__ import annotations
+
+import uuid
+from datetime import date
+from decimal import Decimal
+
+import pytest
+
+from extractor.facts import (
+    build_facts,
+    check_facts,
+    check_table_totals,
+    coverage_issue,
+    fact_key,
+    parse_cell,
+    parse_quote,
+    verification_summary,
+)
+from extractor.retrieval import ContextNode
+from extractor.schemas import (
+    ExtractedLineItemTable,
+    ExtractedObservation,
+    ExtractionBundleResult,
+    TableColumn,
+    TableRow,
+)
+
+FY24 = dict(period_start=date(2023, 7, 1), period_end=date(2024, 6, 30), period_granularity="year")
+AT_JUNE24 = dict(period_label="June 30, 2024", period_start=date(2024, 6, 30), period_end=date(2024, 6, 30),
+                 period_granularity="point_in_time")
+
+
+@pytest.mark.parametrize(
+    "text,values,scales",
+    [
+        ("$952 million", [Decimal("952")], ["millions"]),
+        ("(1,237)", [Decimal("-1237")], [None]),
+        ("\u22126.1 million", [Decimal("-6.1")], ["millions"]),
+        ("-6.1", [Decimal("-6.1")], [None]),
+        ("3,30,943", [Decimal("330943")], [None]),
+        ("1 234 567", [Decimal("1234567")], [None]),
+        ("12.5%", [Decimal("12.5")], [None]),
+        ("\u20b92.78 trillion", [Decimal("2.78")], ["trillions"]),
+        ("15 mn", [Decimal("15")], ["millions"]),
+        ("£1.2bn", [Decimal("1.2")], ["billions"]),
+        ("USD 952", [Decimal("952")], [None]),
+        ("1.11% to 8.25% per annum", [Decimal("1.11"), Decimal("8.25")], [None, None]),
+    ],
+)
+def test_parse_quote_formats(text, values, scales) -> None:
+    parsed = parse_quote(text)
+    assert [p.value for p in parsed] == values
+    assert [p.scale for p in parsed] == scales
+
+
+@pytest.mark.parametrize(
+    "cell,value",
+    [
+        ("1,234", Decimal("1234")),
+        ("(1,234)", Decimal("-1234")),
+        ("$ (2.5)", Decimal("-2.5")),
+        ("\u2212340", Decimal("-340")),
+        ("12.5%", Decimal("12.5")),
+        ("1,23,456", Decimal("123456")),
+        ("$ 29,089", Decimal("29089")),
+        ("4,056 (2)", Decimal("4056")),
+        ("0.38", Decimal("0.38")),
+    ],
+)
+def test_parse_cell_numbers(cell, value) -> None:
+    assert parse_cell(cell).value == value
+
+
+@pytest.mark.parametrize("cell", ["—", "-", "", "n/a", "For Attention", "March 31, 2025", "\\| 160.0", "A+", "1.2x"])
+def test_parse_cell_rejects_non_numbers(cell) -> None:
+    assert parse_cell(cell) is None
+
+
+def _calpers_like_table() -> ExtractedLineItemTable:
+    """Four asset classes as rows, two measures as columns: four facts per column must stay apart."""
+    rows = [
+        ("Commingled/Pooled Funds", "$25,499,516", "$0"),
+        ("Private Equity", "65,737,642", "7,730,294"),
+        ("Real Assets", "79,526,922", "43,806,085"),
+        ("Private Debt/Other Investments", "14,580,708", "22,329,821"),
+    ]
+    return ExtractedLineItemTable(
+        entity_name="CalPERS",
+        table_title="Investments Measured at NAV (Dollars in Thousands)",
+        currency="USD",
+        unit_scale="thousands",
+        source_page=67,
+        columns=[
+            TableColumn(key="fv", header="Fair Value", breakdown="Fair Value", **AT_JUNE24),
+            TableColumn(key="uc", header="Unfunded Commitments", breakdown="Unfunded Commitments", **AT_JUNE24),
+        ],
+        rows=[
+            TableRow(label=label, breakdown=label, metric_code="investments_at_nav", value_type="amount",
+                     cells={"fv": fv, "uc": uc})
+            for label, fv, uc in rows
+        ]
+        + [TableRow(label="Total", metric_code="investments_at_nav", value_type="amount", is_total=True,
+                    sum_of_rows=[0, 1, 2, 3], cells={"fv": "185,344,788", "uc": "73,866,200"})],
+    )
+
+
+def test_multi_fund_table_builds_one_fact_per_cell_with_distinct_keys() -> None:
+    result = ExtractionBundleResult(tables=[_calpers_like_table()])
+    facts, issues = build_facts(result)
+    assert issues == []
+    assert len(facts) == 10
+    pdo = [f for f in facts if f.line_label == "Private Debt/Other Investments" and f.column_key == "fv"][0]
+    assert pdo.value_raw == Decimal("14580708")
+    assert pdo.value_normalized == Decimal("14580708000")
+    assert pdo.currency == "USD" and pdo.granularity == "point_in_time"
+    assert pdo.raw_display == "14,580,708"
+    doc, ent = uuid.uuid4(), uuid.uuid4()
+    keys = {fact_key(doc, ent, None, f) for f in facts}
+    assert len(keys) == 10  # no two asset classes or measures share a key
+
+    check_table_totals(result, facts, tol_rel=0.005, tol_abs=1.0)
+    assert all(f.checks["table_total"] == "passed" for f in facts)
+
+
+def test_table_total_that_does_not_tie_fails_the_cells_involved() -> None:
+    table = _calpers_like_table()
+    table.rows[-1].cells["fv"] = "175,000,000"
+    result = ExtractionBundleResult(tables=[table])
+    facts, _ = build_facts(result)
+    check_table_totals(result, facts, tol_rel=0.005, tol_abs=1.0)
+    fv = [f for f in facts if f.column_key == "fv"]
+    uc = [f for f in facts if f.column_key == "uc"]
+    assert all(f.checks["table_total"] == "failed" and f.failures for f in fv)
+    assert all(f.checks["table_total"] == "passed" and not f.failures for f in uc)
+
+
+def test_percent_and_per_share_rows_are_not_scaled_and_dates_text_are_skipped() -> None:
+    q = dict(period_label="Q2 2025", period_start=date(2025, 4, 1), period_end=date(2025, 6, 30),
+             period_granularity="quarter")
+    table = ExtractedLineItemTable(
+        entity_name="Crestline Software Corp.",
+        table_title="Condensed Statement of Operations",
+        currency="USD",
+        unit_scale="millions",
+        source_page=1,
+        columns=[TableColumn(key="q2", header="Q2 2025", **q),
+                 TableColumn(key="chg", header="% change", value_type="percent", **q)],
+        rows=[
+            TableRow(label="Revenue", value_type="amount", cells={"q2": "812.4", "chg": "8.9%"}),
+            TableRow(label="Gross Margin", value_type="percent", cells={"q2": "68.4%"}),
+            TableRow(label="Diluted EPS", value_type="per_share", cells={"q2": "(0.38)"}),
+            TableRow(label="Shares outstanding", value_type="count", unit_scale="thousands", cells={"q2": "1,250"}),
+            TableRow(label="Employees", value_type="count", cells={"q2": "4,100"}),
+            TableRow(label="Rating", value_type="text", cells={"q2": "For Attention"}),
+            TableRow(label="Report date", value_type="date", cells={"q2": "30/06/2025"}),
+        ],
+    )
+    facts, issues = build_facts(ExtractionBundleResult(tables=[table]))
+    by = {(f.line_label, f.column_key): f for f in facts}
+    assert by[("Revenue", "q2")].value_normalized == Decimal("812400000.0")
+    assert by[("Revenue", "q2")].currency == "USD"
+    chg = by[("Revenue", "chg")]
+    assert (chg.value_type, chg.unit_scale, chg.currency, chg.value_normalized) == ("percent", "units", None, Decimal("8.9"))
+    gm = by[("Gross Margin", "q2")]
+    assert (gm.unit_scale, gm.currency, gm.value_normalized) == ("units", None, Decimal("68.4"))
+    eps = by[("Diluted EPS", "q2")]
+    assert (eps.unit_scale, eps.currency, eps.value_normalized) == ("units", "USD", Decimal("-0.38"))
+    assert by[("Shares outstanding", "q2")].value_normalized == Decimal("1250000")
+    emp = by[("Employees", "q2")]
+    assert (emp.unit_scale, emp.currency, emp.value_normalized) == ("units", None, Decimal("4100"))
+    assert ("Rating", "q2") not in by and ("Report date", "q2") not in by
+    assert issues == []
+
+
+def test_cells_without_a_period_are_not_guessed() -> None:
+    table = ExtractedLineItemTable(
+        entity_name="X", table_title="T", currency="USD", unit_scale="units", source_page=1,
+        columns=[TableColumn(key="a", header="Amount")],
+        rows=[TableRow(label="Fees", value_type="amount", cells={"a": "100"})],
+    )
+    facts, issues = build_facts(ExtractionBundleResult(tables=[table]))
+    assert facts == []
+    assert len(issues) == 1 and "no period" in issues[0]
+
+
+def _obs(**kw) -> ExtractedObservation:
+    base = dict(entity_name="Reliance Industries Limited", entity_type="company", metric_name="EBITDA",
+                suggested_canonical_code="ebitda", value_type="amount", value_raw=Decimal("15"),
+                raw_display="15 mn", unit_scale="millions", currency="INR", period_label_raw="FY 2025-26",
+                period_start=date(2025, 4, 1), period_end=date(2026, 3, 31), period_granularity="year",
+                source_page=5)
+    base.update(kw)
+    return ExtractedObservation(**base)
+
+
+def _node(page: int, text: str, node_type: str = "prose_snippet") -> ContextNode:
+    return ContextNode(uuid.uuid4(), page, node_type, None, text, "", None)
+
+
+def test_quote_check_catches_neighbour_cells_and_double_scaling() -> None:
+    nodes = [_node(5, "EBITDA was 15 mn and capex 3,30,943 crore; revenue 2.78 trillion")]
+    cases = {
+        "ok": _obs(),
+        "double_scaled": _obs(value_raw=Decimal("15000000")),
+        "neighbour": _obs(value_raw=Decimal("302943"), raw_display="3,30,943", unit_scale="crores"),
+        "wrong_scale_word": _obs(value_raw=Decimal("2.78"), raw_display="\u20b92.78 trillion", unit_scale="billions"),
+    }
+    facts, _ = build_facts(ExtractionBundleResult(observations=list(cases.values())))
+    check_facts(facts, nodes, [5])
+    got = dict(zip(cases, facts))
+    assert got["ok"].checks["quote"] == "passed" and got["ok"].checks["on_page"] == "passed" and got["ok"].passed
+    assert got["double_scaled"].checks["quote"] == "failed"
+    assert got["neighbour"].checks["quote"] == "failed"
+    assert got["wrong_scale_word"].checks["quote"] == "failed"
+
+
+def test_page_checks_and_image_only_pages_are_skipped_not_passed() -> None:
+    nodes = [
+        _node(114, "Total assets 1,234"),
+        _node(115, "Scanned page 115", node_type="scanned_page"),
+    ]
+    facts, _ = build_facts(ExtractionBundleResult(observations=[
+        _obs(value_raw=Decimal("1234"), raw_display="1,234", unit_scale="units", source_page=1),
+        _obs(value_raw=Decimal("1234"), raw_display="1,234", unit_scale="units", source_page=114),
+        _obs(value_raw=Decimal("999"), raw_display="999", unit_scale="units", source_page=114),
+        _obs(value_raw=Decimal("777"), raw_display="777", unit_scale="units", source_page=115),
+    ]))
+    check_facts(facts, nodes, [114, 115])
+    cover, good, missing, scanned = facts
+    assert cover.checks["page"] == "failed" and not cover.passed
+    assert good.checks["on_page"] == "passed" and good.passed
+    assert missing.checks["on_page"] == "failed" and not missing.passed
+    assert scanned.checks["on_page"] == "skipped_image_source" and scanned.passed
+    assert verification_summary(good.checks)
+    assert not verification_summary({"quote": "from_cell", "on_page": "skipped_image_source", "table_total": "not_run"})
+
+
+def test_coverage_flags_an_empty_result_on_a_numeric_table() -> None:
+    table_text = "\n".join(f"| Line {i} | {1000 + i * 37:,} | {2000 + i * 41:,} |" for i in range(10))
+    nodes = [_node(3, table_text, node_type="table")]
+    assert coverage_issue(ExtractionBundleResult(), [], nodes) is not None
+    assert coverage_issue(ExtractionBundleResult(), [], [_node(3, "| a | 1 |", node_type="table")]) is None

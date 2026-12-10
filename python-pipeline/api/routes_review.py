@@ -7,6 +7,9 @@ from uuid import UUID
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel
 
+from pydantic import ValidationError
+
+from extractor.facts import build_facts
 from extractor.promoter import promote_bundle_to_core
 from extractor.schemas import ExtractionBundleResult
 
@@ -54,15 +57,25 @@ async def approve_extraction(
         raw_data = row["raw_json"]
         if isinstance(raw_data, str):
             raw_data = json.loads(raw_data)
-        bundle_result = ExtractionBundleResult.model_validate(raw_data)
+        try:
+            bundle_result = ExtractionBundleResult.model_validate(raw_data)
+        except ValidationError as exc:
+            raise HTTPException(
+                status_code=422,
+                detail=f"Extraction was recorded with an older response schema and cannot be promoted: {exc.error_count()} errors",
+            ) from exc
 
+        # A human approval is the check: every fact in the extraction is stored as reviewer-approved
+        facts, _issues = build_facts(bundle_result)
+        for f in facts:
+            f.checks["reviewer"] = "passed"
         promo = await promote_bundle_to_core(
             conn=conn,
             embedder=embedder,
             doc_id=row["doc_id"],
-            extraction_id=extraction_id,
-            bundle_result=bundle_result,
-            math_verified=bool(row["math_verified"]),
+            facts=[(f, extraction_id) for f in facts],
+            tables=[(t, extraction_id, bool(row["math_verified"])) for t in bundle_result.tables],
+            entities=bundle_result.entities,
         )
         await conn.execute(
             """

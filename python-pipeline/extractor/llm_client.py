@@ -23,12 +23,14 @@ from extractor.llm_replay import (
     normalize_prompt_context,
 )
 from extractor.retrieval import ExtractionBundle
+from extractor.resolver import normalize_period
 from extractor.schemas import (
     ExtractedEntity,
     ExtractedLineItemTable,
     ExtractedObservation,
-    ExtractedTableRow,
     ExtractionBundleResult,
+    TableColumn,
+    TableRow,
 )
 from shared.config import LLMConfig, VisionConfig
 
@@ -196,38 +198,52 @@ class ModelAgnosticLLMClient:
 
         model_name = self._model_for_tier(model_tier)
         system_prompt = (
-            "You are a precision financial data extractor. Extract ONLY verbatim numeric figures, "
-            "entities, unit scales (units, thousands, millions, billions, lakhs, crores), currencies, and time periods "
-            "from the provided financial document excerpts and any attached page images.\n"
+            "You are a precision financial data extractor. Report only figures that are printed in the "
+            "provided excerpts or attached page images, with the entity, period, currency and unit scale the "
+            "document states for them. Never fabricate or compute numbers.\n"
             "Rules:\n"
-            "1. Use one clean canonical entity name consistently per reporting organization "
-            "(e.g. 'Infosys Limited', 'Reliance Industries Limited', 'Asian Development Bank', 'CalPERS') "
-            "and accurate entity_type ('company', 'development_bank', 'pension_fund', 'fund', 'tranche', 'project', 'recipient').\n"
-            "2. Use consistent snake_case suggested_canonical_code for standard metrics "
-            "(revenue, cost_of_revenue, gross_profit, operating_expenses, operating_income, ebitda, "
-            "profit_before_tax, tax_expense, net_income, total_assets, total_liabilities, total_equity, "
-            "cash_and_equivalents, operating_cash_flow, investing_cash_flow, financing_cash_flow, "
-            "fiduciary_net_position, total_additions, total_deductions, disbursement_amount, committed_amount, etc.).\n"
-            "3. Always populate ISO period_start, period_end, and period_granularity "
-            "(year, quarter, half_year, month, point_in_time). Indian FY 2025-26 = 2025-04-01..2026-03-31; "
-            "CalPERS FY 2024 = 2023-07-01..2024-06-30; ADB CY 2025 = 2025-01-01..2025-12-31; "
-            "balance sheet dates use point_in_time with period_start == period_end.\n"
-            "4. Specify exact ISO currency (USD, INR, EUR, etc.; use null for ratios/percentages/counts) "
-            "and unit_scale ('units', 'thousands', 'millions', 'billions', 'lakhs', 'crores').\n"
-            "5. Convert parenthetical negatives like (2.5) to -2.5 with is_negative_parenthetical=true. Never fabricate numbers.\n"
-            "6. For tables: ONLY populate reported_totals for columns where non-total rows genuinely sum vertically "
-            "to that total; mark every subtotal/total/derived line with is_total_row=true; NEVER set row_total "
-            "across multi-year comparison columns (only when columns horizontally sum to row_total).\n"
-            "7. When page images are attached, inspect tables, charts, infographics, and headers directly in the images "
-            "alongside the parsed text to recover missing column headers, currency/unit scales, and chart data accurately. Never fabricate numbers.\n"
-            "8. If an excerpt contains no concrete financial figures (TOC, boilerplate), return empty lists.\n"
+            "1. Use one clean canonical entity name per reporting organization (e.g. 'Infosys Limited', "
+            "'Asian Development Bank', 'CalPERS') and an accurate entity_type ('company', 'development_bank', "
+            "'pension_fund', 'fund', 'tranche', 'project', 'recipient', 'government', 'foundation').\n"
+            "2. TABLES: put every financial table in `tables`, transcribed rather than summarized. State the "
+            "table's unit_scale and currency ONCE on the table (currency null if the document does not state "
+            "one), its entity_name, scope when the document says it (consolidated, standalone, segment, "
+            "restated...) and the page number shown in the excerpt header as source_page.\n"
+            "   - `columns`: one entry per value column with a short key (c1, c2, ...), the header text, and "
+            "what the column denotes: its period (ISO period_start, period_end, period_granularity; a balance "
+            "at a date is point_in_time with start == end) and, if it is not just a period, a `breakdown` "
+            "(fund, plan, asset class, segment, region, or a measure such as 'Fair Value'). A column of "
+            "percentages or per-share values gets value_type on the column.\n"
+            "   - `rows`: one entry per line item, label exactly as printed, the heading it sits under as "
+            "`group`, a snake_case metric_code (revenue, cost_of_revenue, gross_profit, operating_income, "
+            "net_income, total_assets, total_liabilities, total_equity, cash_and_equivalents, "
+            "operating_cash_flow, ...), value_type (amount, per_share, percent, ratio, count, date, text), and "
+            "`cells`: column key -> the cell text EXACTLY as printed (keep '(1,234)', '12.5%', '—'). Do not "
+            "convert, rescale or re-type cell numbers. If a row is a simple sum of other rows, list their "
+            "0-based indices in sum_of_rows. Rows whose period or scale differs from the columns' (schedules, "
+            "shares in thousands) state it on the row; a table continued over a page break is one table whose "
+            "rows on the next page give that page as source_page.\n"
+            "   - Do NOT repeat table cells in `observations`.\n"
+            "3. OBSERVATIONS: only for figures that are not in a table you returned (numbers in sentences, "
+            "charts). value_raw is the number as printed before scaling, raw_display the exact text it was "
+            "read from (e.g. '$952 million', '(2.5)'), unit_scale the scale that text states, source_page the "
+            "page in the excerpt header. Always give ISO period_start, period_end and period_granularity "
+            "(Indian FY 2025-26 = 2025-04-01..2026-03-31; a fiscal year ending June 30, 2024 = "
+            "2023-07-01..2024-06-30).\n"
+            "4. Currency: ISO code (USD, INR, EUR, ...) only where the document states it; null otherwise and "
+            "for percentages, ratios and counts. Percentages, ratios and per-share values are never scaled.\n"
+            "5. When page images are attached, use them to recover column headers, captions with units, and "
+            "figures the text lost.\n"
+            "6. If an excerpt contains no concrete financial figures (TOC, boilerplate), return empty lists.\n"
             "Always return your answer strictly by calling the provided ExtractionBundleResult tool; never reply in plain text."
         )
         prompt_context = bundle.render_prompt_context(max_chars=bundle.max_chars)
         user_text = prompt_context
         if error_feedback:
             user_text += (
-                "\n\nPREVIOUS EXTRACTION FAILED VALIDATION WITH THESE ERRORS — FIX ACCURATELY:\n"
+                "\n\nYOUR PREVIOUS ANSWER FAILED THESE CHECKS. Return the full answer again with these fixed "
+                "(quote the exact cell or text each number comes from, cite the page it is on, give every "
+                "table column a period):\n"
                 + "\n".join(f"- {e}" for e in error_feedback)
             )
 
@@ -426,14 +442,12 @@ _METRIC_ALIASES = {
 }
 
 
-def _parse_num_token(raw: str) -> tuple[Decimal, bool]:
-    s = raw.strip()
-    is_paren = s.startswith("(") and s.endswith(")")
-    cleaned = s.strip("()").replace("$", "").replace(",", "").strip()
-    val = Decimal(cleaned)
-    if is_paren and val > 0:
-        val = -val
-    return val, is_paren
+_PERIOD_HEADER_RE = re.compile(r"(?i)Q[1-4]\s*20\d{2}|FY20\d{2}")
+
+
+def _mock_period(label: str) -> dict[str, Any]:
+    start, end, gran = normalize_period(label)
+    return {"period_start": start, "period_end": end, "period_granularity": gran}
 
 
 def _mock_extract_bundle(
@@ -441,10 +455,12 @@ def _mock_extract_bundle(
     model_tier: str,
     error_feedback: list[str] | None,
 ) -> tuple[ExtractionBundleResult, dict[str, Any]]:
+    """Offline stand-in for the model: understands only the original synthetic fixtures'
+    table shapes. Like the real model it transcribes tables (cell text as printed) and returns
+    free-standing observations only for figures outside tables."""
     text = bundle.render_prompt_context()
     lower = text.lower()
 
-    # Detect entity name
     entity_name = "Apex Infra Fund II"
     if "apex infrastructure fd. 2" in lower:
         entity_name = "Apex Infrastructure Fd. 2"
@@ -457,13 +473,6 @@ def _mock_extract_bundle(
     observations: list[ExtractedObservation] = []
     tables: list[ExtractedLineItemTable] = []
 
-    disb_rows_all: list[ExtractedTableRow] = []
-    disb_reported_total: Decimal | None = None
-    disb_headers: list[str] = []
-    disb_section: str | None = None
-    disb_page: int = 1
-
-    # Parse pipe Markdown tables for financial statement metrics & disbursement rows
     for node in sorted(bundle.nodes, key=lambda n: n.page_num):
         if node.node_type != "table":
             continue
@@ -471,153 +480,90 @@ def _mock_extract_bundle(
         if len(lines) < 3:
             continue
         headers = [c.strip() for c in lines[0].strip("|").split("|")]
-        period_cols = [h for h in headers[1:] if re.search(r"(?i)Q[1-4]\s*20\d{2}|FY20\d{2}", h)]
+        period_cols = [(i, h) for i, h in enumerate(headers) if i > 0 and _PERIOD_HEADER_RE.search(h)]
 
         # Case 1: Financial Statement table (Metric | Q1 2025 | Q2 2025 ...)
         if period_cols:
-            t_rows: list[ExtractedTableRow] = []
+            columns = []
+            for i, h in period_cols:
+                try:
+                    columns.append(TableColumn(key=f"c{i}", header=h, period_label=h, **_mock_period(h)))
+                except ValueError:
+                    continue
+            rows = []
             for row_ln in lines[2:]:
                 cells = [c.strip() for c in row_ln.strip("|").split("|")]
                 if len(cells) < 2:
                     continue
                 label = cells[0]
                 key = label.lower()
-                display, code, cat = _METRIC_ALIASES.get(
+                _display, code, _cat = _METRIC_ALIASES.get(
                     key, (label, re.sub(r"[^a-z0-9]+", "_", key).strip("_"), "custom")
                 )
-                row_vals: dict[str, Decimal] = {}
-                for col_idx, p_label in enumerate(headers[1:], start=1):
-                    if col_idx >= len(cells) or not p_label:
-                        continue
-                    cell_txt = cells[col_idx]
-                    if not re.search(r"\d", cell_txt):
-                        continue
-                    val, is_paren = _parse_num_token(cell_txt)
-                    row_vals[p_label] = val
-                    if re.search(r"(?i)Q[1-4]\s*20\d{2}|FY20\d{2}", p_label):
-                        observations.append(
-                            ExtractedObservation(
-                                entity_name=entity_name,
-                                entity_type="fund",
-                                metric_name=display,
-                                suggested_canonical_code=code,
-                                category=cat,
-                                value_raw=val,
-                                raw_display=cell_txt,
-                                is_negative_parenthetical=is_paren,
-                                unit_scale=unit_scale,  # type: ignore[arg-type]
-                                currency="USD",
-                                period_label_raw=p_label,
-                                period_granularity="quarter" if "Q" in p_label.upper() else "year",
-                                statement_section=node.section_path or "Financial Summary",
-                                source_page=node.page_num,
-                            )
-                        )
-                t_rows.append(
-                    ExtractedTableRow(
-                        line_label=label,
-                        metric_code=code,
-                        is_total_row=("total" in key or "net income" in key or "gross profit" in key),
-                        values=row_vals,
-                    )
-                )
-            tables.append(
-                ExtractedLineItemTable(
+                rows.append(TableRow(
+                    label=label,
+                    metric_code=code,
+                    value_type="amount",
+                    is_total=("total" in key or "net income" in key or "gross profit" in key),
+                    cells={c.key: cells[int(c.key[1:])] for c in columns if int(c.key[1:]) < len(cells)},
+                ))
+            tables.append(ExtractedLineItemTable(
+                entity_name=entity_name,
+                table_title=node.proxy_text or "Financial Summary",
+                statement_section=node.section_path or "Financial Summary",
+                currency="USD",
+                unit_scale=unit_scale,  # type: ignore[arg-type]
+                source_page=node.page_num,
+                columns=columns,
+                rows=rows,
+            ))
+
+        # Case 2: Disbursement schedule (Recipient | Tranche | Period | Amount | Notes), one table per node
+        elif any("recipient" in h.lower() for h in headers):
+            rows = []
+            for row_ln in lines[2:]:
+                cells = [c.strip() for c in row_ln.strip("|").split("|")]
+                if len(cells) < 4 or not re.search(r"\d", cells[3]):
+                    continue
+                recipient, tranche, period_lbl, amount = cells[0], cells[1], cells[2], cells[3]
+                try:
+                    period = _mock_period(period_lbl)
+                except ValueError:
+                    continue
+                if recipient.lower().startswith("total"):
+                    components = [i for i, r in enumerate(rows) if not r.is_total]
+                    rows.append(TableRow(label=recipient, metric_code="disbursement_amount", value_type="amount",
+                                         is_total=True, sum_of_rows=components, period_label=period_lbl,
+                                         cells={"amount": amount}, **period))
+                    continue
+                footnote_refs = [cells[4]] if len(cells) > 4 and cells[4] and cells[4] != "-" else []
+                entities.append(ExtractedEntity(name=recipient, entity_type="recipient"))
+                rows.append(TableRow(
+                    label=f"{recipient} ({tranche})",
+                    metric_code="disbursement_amount",
+                    value_type="amount",
+                    counterparty_name=recipient,
+                    breakdown=tranche,
+                    period_label=period_lbl,
+                    cells={"amount": amount},
+                    footnote_refs=footnote_refs,
+                    **period,
+                ))
+            if rows:
+                tables.append(ExtractedLineItemTable(
                     entity_name=entity_name,
-                    table_title=node.proxy_text or "Financial Summary",
+                    table_title="Schedule of Disbursements",
                     statement_section=node.section_path,
                     currency="USD",
                     unit_scale=unit_scale,  # type: ignore[arg-type]
-                    column_headers=headers,
-                    rows=t_rows,
                     source_page=node.page_num,
-                )
-            )
+                    columns=[TableColumn(key="amount", header="Amount")],
+                    rows=rows,
+                ))
 
-        # Case 2: Disbursement schedule (Recipient | Tranche | Period | Amount | Notes)
-        elif any("recipient" in h.lower() for h in headers):
-            if not disb_headers:
-                disb_headers = headers
-                disb_section = node.section_path
-                disb_page = node.page_num
-            for row_ln in lines[2:]:
-                cells = [c.strip() for c in row_ln.strip("|").split("|")]
-                if len(cells) < 4:
-                    continue
-                recipient = cells[0]
-                tranche = cells[1]
-                period_lbl = cells[2]
-                amt_raw = cells[3]
-                if not re.search(r"\d", amt_raw):
-                    continue
-                val, is_paren = _parse_num_token(amt_raw)
-                is_tot = recipient.lower().startswith("total")
-                if is_tot:
-                    disb_reported_total = val
-                    disb_rows_all.append(
-                        ExtractedTableRow(
-                            line_label=recipient,
-                            is_total_row=True,
-                            values={"Amount": val},
-                        )
-                    )
-                    continue
-                entities.append(
-                    ExtractedEntity(name=recipient, entity_type="recipient")
-                )
-                footnote_refs = []
-                if len(cells) > 4 and cells[4] and cells[4] != "-":
-                    footnote_refs = [cells[4]]
-                disb_rows_all.append(
-                    ExtractedTableRow(
-                        line_label=f"{recipient} ({tranche})",
-                        metric_code="disbursement_amount",
-                        counterparty_name=recipient,
-                        is_total_row=False,
-                        values={"Amount": val},
-                        footnote_refs=footnote_refs,
-                    )
-                )
-                observations.append(
-                    ExtractedObservation(
-                        entity_name=entity_name,
-                        entity_type="fund",
-                        counterparty_name=recipient,
-                        counterparty_type="recipient",
-                        metric_name="Disbursement Amount",
-                        suggested_canonical_code="disbursement_amount",
-                        category="transaction",
-                        value_raw=val,
-                        raw_display=amt_raw,
-                        is_negative_parenthetical=is_paren,
-                        unit_scale=unit_scale,  # type: ignore[arg-type]
-                        currency="USD",
-                        period_label_raw=period_lbl,
-                        period_granularity="quarter",
-                        statement_section=f"{node.section_path or 'Disbursements'} | {tranche}",
-                        source_page=node.page_num,
-                        footnote_refs=footnote_refs,
-                    )
-                )
-
-    if disb_rows_all:
-        tables.append(
-            ExtractedLineItemTable(
-                entity_name=entity_name,
-                table_title="Schedule of Disbursements",
-                statement_section=disb_section,
-                currency="USD",
-                unit_scale=unit_scale,  # type: ignore[arg-type]
-                column_headers=disb_headers,
-                rows=disb_rows_all,
-                reported_totals={"Amount": disb_reported_total} if disb_reported_total is not None else {},
-                source_page=disb_page,
-            )
-        )
-
-    # Also capture footnote advisory fee offset if referenced in bundle
+    # Footnote advisory fee offset, a figure outside any table
     for node in bundle.nodes:
-        if node.node_type == "footnote" and "2.5" in node.raw_content and "offset" in node.raw_content.lower():
+        if node.node_type == "footnote" and "(2.5)" in node.raw_content and "offset" in node.raw_content.lower():
             observations.append(
                 ExtractedObservation(
                     entity_name=entity_name,
@@ -625,15 +571,15 @@ def _mock_extract_bundle(
                     metric_name="Advisory Fee Offset",
                     suggested_canonical_code="advisory_fee_offset",
                     category="fund_metric",
+                    value_type="amount",
                     value_raw=Decimal("-2.5"),
                     raw_display="(2.5)",
-                    is_negative_parenthetical=True,
                     unit_scale="millions",
                     currency="USD",
                     period_label_raw="Q1 2025",
-                    period_granularity="quarter",
                     statement_section="Explanatory Notes",
                     source_page=node.page_num,
+                    **_mock_period("Q1 2025"),
                 )
             )
 

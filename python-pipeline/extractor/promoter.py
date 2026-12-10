@@ -2,22 +2,25 @@ from __future__ import annotations
 
 import json
 import time
+from datetime import date
 from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
 import asyncpg
 
+from extractor.facts import CandidateFact, fact_key, table_key
 from extractor.formula_engine.validator import (
     FormulaValidationReport,
     persist_formula_evaluations,
 )
-from extractor.resolver import (
-    normalize_period,
-    resolve_entity,
-    resolve_metric_definition,
+from extractor.resolver import resolve_entity, resolve_metric_definition
+from extractor.schemas import (
+    UNIT_MULTIPLIERS,
+    ExtractedEntity,
+    ExtractedLineItemTable,
+    ExtractionBundleResult,
 )
-from extractor.schemas import UNIT_MULTIPLIERS, ExtractionBundleResult
 from shared.embeddings import BaseEmbedder
 
 
@@ -32,6 +35,7 @@ async def record_raw_extraction(
     validation_errors: list[str],
     fallback_used: bool,
     needs_human_review: bool,
+    attempt: str = "primary",
 ) -> UUID:
     return await conn.fetchval(
         """
@@ -39,9 +43,9 @@ async def record_raw_extraction(
             doc_id, node_ids, model_used, fallback_used,
             prompt_tokens, completion_tokens, cost_usd,
             raw_json, math_verified, formula_verified,
-            validation_errors, needs_human_review
+            validation_errors, needs_human_review, attempt
         )
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9, $10, $11::jsonb, $12)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9, $10, $11::jsonb, $12, $13)
         RETURNING extraction_id
         """,
         doc_id,
@@ -56,123 +60,121 @@ async def record_raw_extraction(
         formula_verified,
         json.dumps(validation_errors),
         needs_human_review,
+        attempt,
     )
+
+
+async def record_rejected_facts(
+    conn: asyncpg.Connection,
+    doc_id: UUID,
+    rejected: list[tuple[CandidateFact, UUID | None]],
+) -> None:
+    for fact, extraction_id in rejected:
+        await conn.execute(
+            """
+            INSERT INTO staging.rejected_facts (doc_id, extraction_id, fact, reasons)
+            VALUES ($1, $2, $3::jsonb, $4)
+            """,
+            doc_id,
+            extraction_id,
+            json.dumps(_fact_json(fact), default=str),
+            fact.failures,
+        )
+
+
+def _fact_json(f: CandidateFact) -> dict[str, Any]:
+    return {
+        "origin": f.origin, "entity": f.entity_name, "metric_name": f.metric_name, "metric_code": f.metric_code,
+        "line_label": f.line_label, "dimensions": f.dimensions, "scope": f.scope, "value_type": f.value_type,
+        "value_raw": str(f.value_raw), "unit_scale": f.unit_scale, "value_normalized": str(f.value_normalized),
+        "currency": f.currency, "period_label": f.period_label, "period_start": f.period_start.isoformat(),
+        "period_end": f.period_end.isoformat(), "granularity": f.granularity, "source_page": f.source_page,
+        "raw_display": f.raw_display, "counterparty": f.counterparty_name, "table_index": f.table_index,
+        "row_index": f.row_index, "column_key": f.column_key, "checks": f.checks,
+    }
 
 
 async def promote_bundle_to_core(
     conn: asyncpg.Connection,
     embedder: BaseEmbedder,
     doc_id: UUID,
-    extraction_id: UUID,
-    bundle_result: ExtractionBundleResult,
-    math_verified: bool,
+    facts: list[tuple[CandidateFact, UUID]],
+    tables: list[tuple[ExtractedLineItemTable, UUID, bool]] | None = None,
+    entities: list[ExtractedEntity] | None = None,
     formula_reports_by_slice: dict[tuple[str, str], FormulaValidationReport] | None = None,
     triggered_retry: bool = False,
     timings: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Atomically resolves entities/metrics and promotes verified observations & tables into core.*."""
+    """Resolves entities/metrics and stores checked facts (each with the extraction it came from)
+    and their tables in core.*, under one advisory lock.
+
+    A fact is identified by fact_key (see facts.fact_key). The unique index is on
+    (fact_key, value_normalized): the same fact with the same value is stored once, and the
+    first row is kept whole, so no row ever mixes fields from two extractions. The same
+    fact_key with a different value becomes a second row and every row of that key is marked
+    for review as a conflict.
+    """
     newly_discovered_metrics: list[str] = []
-    promoted_observations = 0
+    inserted = 0
+    duplicates = 0
     promoted_tables = 0
     entity_cache: dict[tuple[str, str], UUID] = {}
+    metric_cache: dict[tuple[str, str], tuple[UUID, str]] = {}
 
-    async def _get_entity(name: str, etype: str, currency: str | None = None) -> UUID:
-        key = (name.strip().lower(), etype)
+    async def _get_entity(name: str, etype: str, currency: str | None = None,
+                          parent_id: UUID | None = None) -> UUID:
+        key = (name.strip().lower(), etype or "unknown")
         if key not in entity_cache:
             entity_cache[key] = await resolve_entity(
-                conn,
-                embedder,
-                name,
-                entity_type=etype,
-                default_currency=currency,
+                conn, embedder, name, entity_type=etype or "unknown",
+                parent_entity_id=parent_id, default_currency=currency,
             )
         return entity_cache[key]
 
-    entity_type_by_name: dict[str, str] = {}
-    for ent in bundle_result.entities:
-        if ent.name and ent.name.strip():
-            entity_type_by_name[ent.name.strip().lower()] = ent.entity_type or "unknown"
-    for obs in bundle_result.observations:
-        if obs.entity_name and obs.entity_name.strip():
-            entity_type_by_name.setdefault(obs.entity_name.strip().lower(), obs.entity_type or "unknown")
+    async def _get_metric(name: str, code: str, category: str, value_type: str) -> tuple[UUID, str]:
+        key = (code, name.strip().lower())
+        if key not in metric_cache:
+            metric_id, canonical_code, is_new = await resolve_metric_definition(
+                conn, embedder, name, code, category=category,
+                value_type="currency" if value_type in ("amount", "per_share") else value_type,
+            )
+            if is_new and canonical_code not in newly_discovered_metrics:
+                newly_discovered_metrics.append(canonical_code)
+            metric_cache[key] = (metric_id, canonical_code)
+        return metric_cache[key]
 
     t_wait = time.perf_counter()
     t_locked = t_wait
+    touched_keys: list[str] = []
+    obs_ids_by_slice: dict[tuple[UUID, str], dict[str, UUID]] = {}
     async with conn.transaction():
         await conn.execute("SELECT pg_advisory_xact_lock(42001)")
         t_locked = time.perf_counter()
 
-        # Pre-resolve explicit entities
-        for ent in bundle_result.entities:
-            if not ent.name or not ent.name.strip():
-                continue
-            parent_id = None
-            if ent.parent_entity_name and ent.parent_entity_name.strip():
-                parent_id = await _get_entity(ent.parent_entity_name, "company")
-            key = (ent.name.strip().lower(), ent.entity_type)
-            if key not in entity_cache:
-                entity_cache[key] = await resolve_entity(
-                    conn,
-                    embedder,
-                    ent.name,
-                    entity_type=ent.entity_type,
-                    parent_entity_id=parent_id,
-                )
+        for ent in entities or []:
+            if ent.name and ent.name.strip():
+                parent_id = None
+                if ent.parent_entity_name and ent.parent_entity_name.strip():
+                    parent_id = await _get_entity(ent.parent_entity_name, "company")
+                await _get_entity(ent.name, ent.entity_type, parent_id=parent_id)
 
-        obs_ids_by_slice: dict[tuple[UUID, str], dict[str, UUID]] = {}
-
-        for obs in bundle_result.observations:
-            if not obs.entity_name or not obs.entity_name.strip():
+        for fact, extraction_id in facts:
+            if not fact.entity_name or not fact.entity_name.strip():
                 continue
-            if not obs.metric_name or not obs.metric_name.strip():
-                continue
-            if not obs.value_raw.is_finite():
-                continue
-
-            entity_id = await _get_entity(obs.entity_name, obs.entity_type, obs.currency)
-            counterparty_id: UUID | None = None
-            if obs.counterparty_name and obs.counterparty_name.strip():
+            entity_id = await _get_entity(fact.entity_name, fact.entity_type, fact.currency)
+            counterparty_id = None
+            if fact.counterparty_name and fact.counterparty_name.strip():
                 counterparty_id = await _get_entity(
-                    obs.counterparty_name,
-                    obs.counterparty_type or "recipient",
-                    obs.currency,
+                    fact.counterparty_name, fact.counterparty_type or "recipient", fact.currency
                 )
-
-            metric_id, canonical_code, is_new = await resolve_metric_definition(
-                conn,
-                embedder,
-                obs.metric_name,
-                obs.suggested_canonical_code,
-                category=obs.category,
-                value_type=obs.value_type,
+            metric_id, canonical_code = await _get_metric(
+                fact.metric_name or fact.line_label, fact.metric_code, fact.category, fact.value_type
             )
-            if is_new and canonical_code not in newly_discovered_metrics:
-                newly_discovered_metrics.append(canonical_code)
-
-            p_start, p_end, p_gran = normalize_period(
-                obs.period_label_raw, obs.period_start, obs.period_end, obs.period_granularity
-            )
-            if p_start > p_end:
-                p_start, p_end = p_end, p_start
-
-            multiplier = UNIT_MULTIPLIERS.get(obs.unit_scale, Decimal("1"))
-            val_norm = obs.value_raw * multiplier
-
-            slice_key_str = f"{p_start}:{p_end}:{p_gran}:{obs.currency or ''}"
-            slice_report = (formula_reports_by_slice or {}).get(
-                (obs.entity_name, slice_key_str)
-            )
-            formula_status = "not_applicable"
-            if slice_report and slice_report.evaluations:
-                related = [
-                    ev
-                    for ev in slice_report.evaluations
-                    if ev.target_metric_code == canonical_code
-                ]
-                if related:
-                    formula_status = "passed" if all(e.passed for e in related) else "failed"
-
-            obs_id: UUID = await conn.fetchval(
+            key = fact_key(doc_id, entity_id, counterparty_id, fact)
+            touched_keys.append(key)
+            checks = dict(fact.checks)
+            formula_status = {"passed": "passed", "failed": "failed"}.get(checks.get("formula", ""), "not_applicable")
+            obs_id = await conn.fetchval(
                 """
                 INSERT INTO core.metric_observations (
                     entity_id, counterparty_entity_id, metric_id,
@@ -180,68 +182,85 @@ async def promote_bundle_to_core(
                     currency, period_start, period_end, period_granularity,
                     period_label_raw, statement_section, line_item_context,
                     source_extraction_id, source_doc_id, source_page,
-                    math_verified, formula_check_status
+                    math_verified, formula_check_status,
+                    fact_key, line_label, dimensions, scope, value_type, origin, checks
                 )
                 VALUES (
                     $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14::jsonb,
-                    $15, $16, $17, $18, $19
+                    $15, $16, $17, $18, $19, $20, $21, $22::jsonb, $23, $24, $25, $26::jsonb
                 )
-                ON CONFLICT (
-                    entity_id,
-                    COALESCE(counterparty_entity_id, '00000000-0000-0000-0000-000000000000'::uuid),
-                    metric_id,
-                    period_start,
-                    period_end,
-                    period_granularity,
-                    COALESCE(currency, ''),
-                    COALESCE(statement_section, '')
-                )
-                DO UPDATE SET
-                    value_raw = EXCLUDED.value_raw,
-                    unit_scale = EXCLUDED.unit_scale,
-                    scale_multiplier = EXCLUDED.scale_multiplier,
-                    value_normalized = EXCLUDED.value_normalized,
-                    source_extraction_id = EXCLUDED.source_extraction_id,
-                    source_doc_id = EXCLUDED.source_doc_id,
-                    source_page = EXCLUDED.source_page,
-                    math_verified = EXCLUDED.math_verified,
-                    formula_check_status = EXCLUDED.formula_check_status,
-                    updated_at = now()
+                ON CONFLICT (fact_key, value_normalized) DO NOTHING
                 RETURNING observation_id
                 """,
                 entity_id,
                 counterparty_id,
                 metric_id,
-                obs.value_raw,
-                obs.unit_scale,
-                multiplier,
-                val_norm,
-                obs.currency,
-                p_start,
-                p_end,
-                p_gran,
-                obs.period_label_raw,
-                obs.statement_section,
-                json.dumps({"footnote_refs": obs.footnote_refs, "raw_display": obs.raw_display}),
+                fact.value_raw,
+                fact.unit_scale,
+                UNIT_MULTIPLIERS[fact.unit_scale],
+                fact.value_normalized,
+                fact.currency,
+                fact.period_start,
+                fact.period_end,
+                fact.granularity,
+                fact.period_label,
+                fact.statement_section,
+                json.dumps({"footnote_refs": fact.footnote_refs, "raw_display": fact.raw_display}),
                 extraction_id,
                 doc_id,
-                obs.source_page,
-                math_verified,
+                fact.source_page,
+                checks.get("table_total") == "passed",
                 formula_status,
+                key,
+                fact.line_label,
+                json.dumps(fact.dimensions),
+                fact.scope,
+                fact.value_type,
+                fact.origin,
+                json.dumps(checks),
             )
-            promoted_observations += 1
-            obs_ids_by_slice.setdefault((entity_id, slice_key_str), {})[canonical_code] = obs_id
+            if obs_id is None:
+                duplicates += 1
+                continue
+            inserted += 1
+            if not fact.dimensions and counterparty_id is None:
+                slice_key = f"{fact.period_start}:{fact.period_end}:{fact.granularity}:{fact.currency or ''}"
+                obs_ids_by_slice.setdefault((entity_id, slice_key), {})[canonical_code] = obs_id
 
-        # Persist formula evaluations linked to promoted observations
+        conflicts = 0
+        if touched_keys:
+            conflicts = int(await conn.fetchval(
+                """
+                WITH conflicting AS (
+                    SELECT fact_key
+                    FROM core.metric_observations
+                    WHERE fact_key = ANY($1::text[])
+                    GROUP BY fact_key
+                    HAVING COUNT(DISTINCT value_normalized) > 1
+                ), updated AS (
+                    UPDATE core.metric_observations o
+                    SET needs_review = TRUE,
+                        review_reasons = CASE WHEN 'conflicting_value' = ANY(o.review_reasons)
+                                              THEN o.review_reasons
+                                              ELSE array_append(o.review_reasons, 'conflicting_value') END,
+                        updated_at = now()
+                    FROM conflicting c
+                    WHERE o.fact_key = c.fact_key
+                    RETURNING 1
+                )
+                SELECT COUNT(*) FROM updated
+                """,
+                list(set(touched_keys)),
+            ) or 0)
+
         if formula_reports_by_slice:
             for (ent_name, slice_key_str), rep in formula_reports_by_slice.items():
                 if not rep.evaluations or not ent_name or not ent_name.strip():
                     continue
-                etype = entity_type_by_name.get(ent_name.strip().lower(), "unknown")
-                eid = await _get_entity(ent_name, etype)
+                eid = entity_cache.get((ent_name.strip().lower(), _type_for(facts, ent_name)))
+                if eid is None:
+                    eid = await _get_entity(ent_name, _type_for(facts, ent_name))
                 p_start_s, p_end_s, p_gran, *_ = slice_key_str.split(":", 3)
-                from datetime import date
-
                 await persist_formula_evaluations(
                     conn,
                     eid,
@@ -253,34 +272,20 @@ async def promote_bundle_to_core(
                     triggered_retry=triggered_retry,
                 )
 
-        # Promote line-item tables
-        for tbl in bundle_result.tables:
+        for tbl, extraction_id, math_ok in tables or []:
             if not tbl.entity_name or not tbl.entity_name.strip():
                 continue
-            etype = entity_type_by_name.get(tbl.entity_name.strip().lower(), "unknown")
-            entity_id = await _get_entity(tbl.entity_name, etype, tbl.currency)
-            multiplier = UNIT_MULTIPLIERS.get(tbl.unit_scale, Decimal("1"))
-            p_start, p_end, p_gran = (
-                normalize_period(
-                    tbl.period_label_raw, tbl.period_start, tbl.period_end, tbl.period_granularity
-                )
-                if (tbl.period_label_raw or tbl.period_start)
-                else (None, None, None)
-            )
-            if p_start and p_end and p_start > p_end:
-                p_start, p_end = p_end, p_start
-            table_id: UUID = await conn.fetchval(
+            entity_id = await _get_entity(tbl.entity_name, _type_for(facts, tbl.entity_name), tbl.currency)
+            table_id = await conn.fetchval(
                 """
                 INSERT INTO core.line_item_tables (
                     entity_id, table_title, statement_section, currency,
                     unit_scale, scale_multiplier, period_start, period_end,
                     period_granularity, column_headers, reported_totals,
-                    source_extraction_id, source_doc_id, source_page, math_verified
+                    source_extraction_id, source_doc_id, source_page, math_verified, table_key
                 )
-                VALUES (
-                    $1, $2, $3, $4, $5, $6, $7, $8, $9,
-                    $10::jsonb, $11::jsonb, $12, $13, $14, $15
-                )
+                VALUES ($1, $2, $3, $4, $5, $6, NULL, NULL, NULL, $7::jsonb, '{}'::jsonb, $8, $9, $10, $11, $12)
+                ON CONFLICT (table_key) DO NOTHING
                 RETURNING table_id
                 """,
                 entity_id,
@@ -288,27 +293,24 @@ async def promote_bundle_to_core(
                 tbl.statement_section,
                 tbl.currency,
                 tbl.unit_scale,
-                multiplier,
-                p_start,
-                p_end,
-                p_gran,
-                json.dumps(tbl.column_headers),
-                json.dumps({k: str(v) for k, v in tbl.reported_totals.items()}),
+                UNIT_MULTIPLIERS[tbl.unit_scale],
+                json.dumps([c.model_dump(mode="json") for c in tbl.columns]),
                 extraction_id,
                 doc_id,
                 tbl.source_page,
-                math_verified,
+                math_ok,
+                table_key(doc_id, tbl),
             )
+            if table_id is None:
+                continue
             promoted_tables += 1
             for r_idx, row in enumerate(tbl.rows):
                 cp_id = None
-                if row.counterparty_name:
+                if row.counterparty_name and row.counterparty_name.strip():
                     cp_id = await _get_entity(row.counterparty_name, "recipient", tbl.currency)
                 m_id = None
                 if row.metric_code:
-                    m_id, _, _ = await resolve_metric_definition(
-                        conn, embedder, row.line_label, row.metric_code
-                    )
+                    m_id, _ = await _get_metric(row.label, row.metric_code, "table_line_item", row.value_type)
                 await conn.execute(
                     """
                     INSERT INTO core.line_item_rows (
@@ -316,16 +318,15 @@ async def promote_bundle_to_core(
                         counterparty_entity_id, is_total_row, values_json,
                         row_total, footnote_refs
                     )
-                    VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8, $9)
+                    VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, NULL, $8)
                     """,
                     table_id,
                     r_idx,
-                    row.line_label,
+                    row.label,
                     m_id,
                     cp_id,
-                    row.is_total_row,
-                    json.dumps({k: str(v) for k, v in row.values.items()}),
-                    row.row_total,
+                    row.is_total,
+                    json.dumps(row.cells),
                     row.footnote_refs,
                 )
 
@@ -335,7 +336,17 @@ async def promote_bundle_to_core(
         timings["lock_held_ms"] = round((time.perf_counter() - t_locked) * 1000, 1)
 
     return {
-        "promoted_observations": promoted_observations,
+        "promoted_observations": inserted,
+        "duplicate_observations": duplicates,
+        "conflict_rows": conflicts,
         "promoted_tables": promoted_tables,
         "newly_discovered_metrics": newly_discovered_metrics,
     }
+
+
+def _type_for(facts: list[tuple[CandidateFact, UUID]], name: str) -> str:
+    key = name.strip().lower()
+    for f, _ in facts:
+        if f.entity_name.strip().lower() == key:
+            return f.entity_type or "unknown"
+    return "unknown"

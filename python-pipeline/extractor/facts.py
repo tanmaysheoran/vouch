@@ -1,0 +1,494 @@
+"""Turns a model result into candidate ledger facts and checks them, deterministically.
+
+Table cells become facts here, in code: the model states scale and currency once per table and
+period / breakdown once per column, and the number comes from the cell text itself. The
+free-standing `observations` are for figures outside tables and are checked against their
+own quote. Nothing here calls a model or the database.
+
+Each fact carries a verification record (`checks`):
+  quote          passed | failed | from_cell        value_raw agrees with raw_display
+  page           passed | failed                    the cited page is one of the bundle's pages
+  on_page        passed | failed | skipped_image_source
+                                                    the printed number occurs in the parsed text
+                                                    of that page (skipped where the page's only
+                                                    text source is an image)
+  table_total    passed | failed | not_run          a row declared as the sum of other rows ties
+  formula        passed | failed | not_applicable   active formulas (filled in by the worker)
+  currency       stated | not_stated | not_applicable
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+import unicodedata
+from dataclasses import dataclass, field
+from datetime import date
+from decimal import Decimal, InvalidOperation
+from typing import Any, Iterable
+from uuid import UUID
+
+from extractor.schemas import UNIT_MULTIPLIERS, ExtractionBundleResult
+
+NON_SCALED_TYPES = {"per_share", "percent", "ratio"}
+NO_CURRENCY_TYPES = {"percent", "ratio", "count"}
+NOT_NUMERIC_TYPES = {"date", "text"}
+CHECKS_THAT_VERIFY = ("quote", "on_page", "table_total", "formula", "reviewer")
+
+_MINUS = "-\u2212\u2013\u2014\u2012"
+_CURRENCY_SYMBOLS = "$€£¥₹₩₽₺₫฿"
+_SCALE_WORDS = {
+    "thousand": "thousands", "thousands": "thousands", "k": "thousands", "000s": "thousands",
+    "million": "millions", "millions": "millions", "mn": "millions", "mln": "millions", "m": "millions", "mm": "millions",
+    "billion": "billions", "billions": "billions", "bn": "billions", "b": "billions",
+    "trillion": "trillions", "trillions": "trillions", "tn": "trillions", "trn": "trillions",
+    "lakh": "lakhs", "lakhs": "lakhs", "lac": "lakhs", "lacs": "lakhs",
+    "crore": "crores", "crores": "crores", "cr": "crores",
+}
+# A number with optional grouping: 1,234,567 | 1,23,45,678 (Indian) | 1 234 567 | 1234.5
+_NUM = (r"\d{1,3}(?:,\d{2,3})+(?:\.\d+)?"            # 1,234,567 and Indian 1,23,45,678
+        r"|\d{1,3}(?:[\u00a0\u202f ]\d{3})+(?:\.\d+)?"  # 1 234 567
+        r"|\d+(?:\.\d+)?|\.\d+")
+_QUOTE_TOKEN_RE = re.compile(
+    rf"(?P<open>\()?\s*(?P<sign>[{_MINUS}+])?\s*[{_CURRENCY_SYMBOLS}]?\s*(?:[A-Z]{{3}}\s*)?"
+    rf"(?P<num>{_NUM})\s*(?P<pct>%)?\s*(?P<scale>[A-Za-z]{{1,9}}\b)?\s*(?P<close>\))?"
+)
+_CELL_RE = re.compile(
+    rf"^\s*[{_CURRENCY_SYMBOLS}]?\s*(?P<open>\()?\s*(?P<sign1>[{_MINUS}+])?\s*[{_CURRENCY_SYMBOLS}]?\s*(?P<sign2>[{_MINUS}+])?\s*"
+    rf"(?P<num>{_NUM})\s*(?P<pct>%)?\s*(?P<close>\))?\s*(?P<marker>(?:\(\w{{1,2}}\)|[*†‡§]+|\[\d+\]))?\s*$"
+)
+_NIL_CELL_RE = re.compile(rf"^\s*[{_MINUS}]?\s*$|^\s*(n/?a|nil|none|nm|—|–)\s*$", re.I)
+_PAGE_NUMBER_RE = re.compile(rf"(?<![\d.]){_NUM}(?![\d])")
+
+
+@dataclass
+class ParsedNumber:
+    value: Decimal  # signed, as printed (no scale applied)
+    magnitude: Decimal
+    percent: bool = False
+    scale: str | None = None  # unit scale named in the text next to the number
+
+
+def _to_decimal(num: str) -> Decimal | None:
+    try:
+        return Decimal(re.sub(r"[,\u00a0\u202f ]", "", num))
+    except InvalidOperation:
+        return None
+
+
+def parse_quote(text: str | None) -> list[ParsedNumber]:
+    """Every number in a quote such as '$952 million', '(1,237)', '−6.1', '3,30,943',
+    '12.5%', '₹2.78 trillion', '15 mn', with its sign and any scale word next to it."""
+    if not text:
+        return []
+    t = unicodedata.normalize("NFKC", text).replace("\u2212", "-")
+    out: list[ParsedNumber] = []
+    for m in _QUOTE_TOKEN_RE.finditer(t):
+        mag = _to_decimal(m.group("num"))
+        if mag is None:
+            continue
+        sign = m.group("sign")
+        negative = bool(m.group("open") and m.group("close")) or bool(sign and sign in _MINUS)
+        scale_word = (m.group("scale") or "").lower()
+        scale = _SCALE_WORDS.get(scale_word)
+        out.append(ParsedNumber(value=-mag if negative else mag, magnitude=mag,
+                                percent=bool(m.group("pct")), scale=scale))
+    return out
+
+
+def parse_cell(text: str | None) -> ParsedNumber | None:
+    """A table cell holding exactly one number (with optional currency symbol, parentheses,
+    sign, percent and footnote marker); None for blanks, dashes, words, dates, ratings."""
+    if text is None:
+        return None
+    t = unicodedata.normalize("NFKC", text).replace("\u2212", "-").strip()
+    if not t or _NIL_CELL_RE.match(t):
+        return None
+    m = _CELL_RE.match(t)
+    if not m:
+        return None
+    if bool(m.group("open")) != bool(m.group("close")):
+        return None
+    mag = _to_decimal(m.group("num"))
+    if mag is None:
+        return None
+    sign = (m.group("sign1") or "") + (m.group("sign2") or "")
+    negative = bool(m.group("open")) or any(c in _MINUS for c in sign)
+    return ParsedNumber(value=-mag if negative else mag, magnitude=mag, percent=bool(m.group("pct")))
+
+
+def normalize_label(text: str | None) -> str:
+    t = unicodedata.normalize("NFKC", text or "").casefold()
+    t = re.sub(r"\(\s*\d{1,2}\s*\)|\[\d+\]|[*†‡§]", " ", t)  # footnote markers
+    t = re.sub(r"[^\w%]+", " ", t)
+    return " ".join(t.split())
+
+
+@dataclass
+class CandidateFact:
+    origin: str  # table_cell | observation
+    entity_name: str
+    entity_type: str
+    metric_name: str
+    metric_code: str
+    category: str
+    line_label: str
+    value_type: str
+    value_raw: Decimal
+    unit_scale: str
+    value_normalized: Decimal
+    currency: str | None
+    period_label: str | None
+    period_start: date
+    period_end: date
+    granularity: str
+    source_page: int
+    raw_display: str
+    counterparty_name: str | None = None
+    counterparty_type: str | None = None
+    dimensions: dict[str, str] = field(default_factory=dict)
+    scope: str | None = None
+    statement_section: str | None = None
+    footnote_refs: list[str] = field(default_factory=list)
+    table_index: int | None = None
+    row_index: int | None = None
+    column_key: str | None = None
+    checks: dict[str, str] = field(default_factory=dict)
+    failures: list[str] = field(default_factory=list)
+
+    def describe(self) -> str:
+        where = (f"table {self.table_index} row {self.row_index} '{self.line_label}' column {self.column_key}"
+                 if self.origin == "table_cell" else f"observation '{self.metric_name}'")
+        return f"{where} = {self.raw_display!r} (page {self.source_page}, {self.period_start}..{self.period_end})"
+
+    @property
+    def passed(self) -> bool:
+        return not self.failures
+
+    def identity_parts(self) -> dict[str, Any]:
+        """What identifies the fact within one document, before entity ids are known."""
+        return {
+            "label": normalize_label(self.line_label),
+            "dimensions": {k: normalize_label(v) for k, v in sorted(self.dimensions.items()) if v},
+            "scope": self.scope or "",
+            "period": [self.period_start.isoformat(), self.period_end.isoformat(), self.granularity],
+            "currency": (self.currency or "").upper(),
+            "value_type": self.value_type,
+        }
+
+
+def fact_key(doc_id: UUID, entity_id: UUID, counterparty_id: UUID | None, fact: CandidateFact) -> str:
+    parts = {"doc": str(doc_id), "entity": str(entity_id), "counterparty": str(counterparty_id or ""),
+             **fact.identity_parts()}
+    return "v1:" + hashlib.sha256(json.dumps(parts, sort_keys=True).encode("utf-8")).hexdigest()
+
+
+def table_key(doc_id: UUID, table: Any) -> str:
+    parts = {
+        "doc": str(doc_id),
+        "page": table.source_page,
+        "title": normalize_label(table.table_title),
+        "columns": [[c.key, normalize_label(c.header)] for c in table.columns],
+        "rows": [[normalize_label(r.label), sorted(r.cells.items())] for r in table.rows],
+    }
+    return "v1:" + hashlib.sha256(json.dumps(parts, sort_keys=True, default=str).encode("utf-8")).hexdigest()
+
+
+def _code(raw: str | None, fallback: str) -> str:
+    cleaned = re.sub(r"[^a-z0-9]+", "_", (raw or "").strip().lower()).strip("_")
+    if cleaned:
+        return cleaned
+    cleaned = re.sub(r"[^a-z0-9]+", "_", fallback.strip().lower()).strip("_")
+    return cleaned or "custom_metric"
+
+
+def _scale_and_currency(value_type: str, row_scale: str | None, col_or_table_scale: str,
+                        row_currency: str | None, table_currency: str | None) -> tuple[str, str | None]:
+    if value_type in NON_SCALED_TYPES:
+        scale = "units"
+    elif value_type == "count":
+        scale = row_scale or "units"  # the table's money scale does not apply to counts
+    else:
+        scale = row_scale or col_or_table_scale
+    currency = None if value_type in NO_CURRENCY_TYPES else (row_currency or table_currency)
+    return scale, (currency.upper() if currency else None)
+
+
+def build_facts(result: ExtractionBundleResult) -> tuple[list[CandidateFact], list[str]]:
+    """Candidate facts from table cells and free-standing observations, plus bundle-level
+    issues (cells that could not be turned into a fact without guessing)."""
+    facts: list[CandidateFact] = []
+    issues: list[str] = []
+
+    for t_idx, table in enumerate(result.tables):
+        cols = {c.key: c for c in table.columns}
+        unknown_keys = {k for r in table.rows for k in r.cells} - set(cols)
+        if unknown_keys:
+            issues.append(f"table {t_idx} '{table.table_title}': cells reference undefined columns {sorted(unknown_keys)}")
+        for r_idx, row in enumerate(table.rows):
+            for key, text in row.cells.items():
+                col = cols.get(key)
+                if col is None:
+                    continue
+                value_type = col.value_type or row.value_type
+                if value_type in NOT_NUMERIC_TYPES:
+                    continue
+                parsed = parse_cell(text)
+                if parsed is None:
+                    continue
+                p_start = row.period_start or col.period_start
+                p_end = row.period_end or col.period_end
+                gran = row.period_granularity or col.period_granularity
+                if not (p_start and p_end and gran):
+                    issues.append(f"table {t_idx} '{table.table_title}' row '{row.label}' column '{col.header}': "
+                                  f"no period stated for this cell; not stored")
+                    continue
+                scale, currency = _scale_and_currency(value_type, row.unit_scale, table.unit_scale,
+                                                      row.currency, table.currency)
+                if parsed.percent and value_type not in ("percent", "ratio"):
+                    value_type = "percent"
+                    scale, currency = "units", None
+                dims = {}
+                if col.breakdown:
+                    dims["column"] = col.breakdown
+                if row.breakdown:
+                    dims["row"] = row.breakdown
+                if row.group:
+                    dims["group"] = row.group
+                facts.append(CandidateFact(
+                    origin="table_cell",
+                    entity_name=col.entity_name or table.entity_name,
+                    entity_type=_entity_type_for(result, col.entity_name or table.entity_name),
+                    metric_name=row.label,
+                    metric_code=_code(row.metric_code, row.label),
+                    category="table_line_item",
+                    line_label=row.label,
+                    value_type=value_type,
+                    value_raw=parsed.value,
+                    unit_scale=scale,
+                    value_normalized=parsed.value * UNIT_MULTIPLIERS[scale],
+                    currency=currency,
+                    period_label=row.period_label or col.period_label or col.header,
+                    period_start=min(p_start, p_end),
+                    period_end=max(p_start, p_end),
+                    granularity=gran,
+                    source_page=row.source_page or table.source_page,
+                    raw_display=text,
+                    counterparty_name=row.counterparty_name,
+                    counterparty_type="recipient" if row.counterparty_name else None,
+                    dimensions=dims,
+                    scope=col.scope or table.scope,
+                    statement_section=table.statement_section or table.table_title,
+                    footnote_refs=list(row.footnote_refs),
+                    table_index=t_idx,
+                    row_index=r_idx,
+                    column_key=key,
+                    checks={"quote": "from_cell"},
+                ))
+
+    for obs in result.observations:
+        if obs.value_type in NOT_NUMERIC_TYPES:
+            continue
+        scale, currency = _scale_and_currency(obs.value_type, obs.unit_scale, obs.unit_scale, obs.currency, None)
+        dims = {"breakdown": obs.breakdown} if obs.breakdown else {}
+        facts.append(CandidateFact(
+            origin="observation",
+            entity_name=obs.entity_name,
+            entity_type=obs.entity_type,
+            metric_name=obs.metric_name,
+            metric_code=_code(obs.suggested_canonical_code, obs.metric_name),
+            category=obs.category,
+            line_label=obs.metric_name,
+            value_type=obs.value_type,
+            value_raw=obs.value_raw,
+            unit_scale=scale,
+            value_normalized=obs.value_raw * UNIT_MULTIPLIERS[scale],
+            currency=currency,
+            period_label=obs.period_label_raw,
+            period_start=min(obs.period_start, obs.period_end),
+            period_end=max(obs.period_start, obs.period_end),
+            granularity=obs.period_granularity,
+            source_page=obs.source_page,
+            raw_display=obs.raw_display,
+            counterparty_name=obs.counterparty_name,
+            counterparty_type=obs.counterparty_type,
+            dimensions=dims,
+            scope=obs.scope,
+            statement_section=obs.statement_section,
+            footnote_refs=list(obs.footnote_refs),
+        ))
+        # unit_scale stated by the model for a non-scaled type is ignored; record it
+        if obs.value_type in NON_SCALED_TYPES and obs.unit_scale != "units":
+            facts[-1].checks["scale_note"] = f"model said {obs.unit_scale}; {obs.value_type} is not scaled"
+
+    for f in facts:
+        f.checks.setdefault("currency", "not_applicable" if f.value_type in NO_CURRENCY_TYPES
+                            else ("stated" if f.currency else "not_stated"))
+    return facts, issues
+
+
+def _entity_type_for(result: ExtractionBundleResult, name: str) -> str:
+    key = (name or "").strip().lower()
+    for e in result.entities:
+        if e.name.strip().lower() == key:
+            return e.entity_type or "unknown"
+    return "unknown"
+
+
+# -----------------------------------------------------------------------------
+# Checks
+# -----------------------------------------------------------------------------
+
+@dataclass
+class PageText:
+    """Parsed text available to the model, per page of the bundle."""
+
+    numbers: dict[int, set[Decimal]]
+    image_only: set[int]  # pages whose only text sources are images (scanned page / figure)
+    pages: set[int]
+
+
+def page_text_from_nodes(nodes: Iterable[Any], bundle_pages: Iterable[int]) -> PageText:
+    numbers: dict[int, set[Decimal]] = {}
+    text_pages: set[int] = set()
+    image_pages: set[int] = set()
+    pages = set(bundle_pages)
+    for n in nodes:
+        pages.add(n.page_num)
+        if n.node_type in ("scanned_page", "image_figure"):
+            image_pages.add(n.page_num)
+            if n.node_type == "scanned_page":
+                continue
+        if n.node_type != "image_figure":
+            text_pages.add(n.page_num)
+        bucket = numbers.setdefault(n.page_num, set())
+        for m in _PAGE_NUMBER_RE.finditer(unicodedata.normalize("NFKC", n.raw_content or "")):
+            d = _to_decimal(m.group(0))
+            if d is not None:
+                bucket.add(d)
+    return PageText(numbers=numbers, image_only=image_pages - text_pages, pages=pages)
+
+
+def _image_source_on(page: int, page_text: PageText, nodes_by_page_types: dict[int, set[str]]) -> bool:
+    return page in page_text.image_only or "image_figure" in nodes_by_page_types.get(page, set())
+
+
+def check_facts(facts: list[CandidateFact], nodes: list[Any], bundle_pages: list[int]) -> None:
+    page_text = page_text_from_nodes(nodes, bundle_pages)
+    types_by_page: dict[int, set[str]] = {}
+    for n in nodes:
+        types_by_page.setdefault(n.page_num, set()).add(n.node_type)
+
+    for f in facts:
+        # quote agrees with value (free-standing observations; table cells are parsed from the quote)
+        if f.origin == "observation":
+            quoted = parse_quote(f.raw_display)
+            same = [q for q in quoted if q.value == f.value_raw or (q.magnitude == abs(f.value_raw) and not _signed(f.raw_display))]
+            if not same:
+                f.checks["quote"] = "failed"
+                f.failures.append(f"value {f.value_raw} does not appear in its own quote {f.raw_display!r}")
+            else:
+                scale_words = {q.scale for q in same if q.scale}
+                if scale_words and f.value_type not in NON_SCALED_TYPES and f.unit_scale not in scale_words:
+                    f.checks["quote"] = "failed"
+                    f.failures.append(f"unit_scale {f.unit_scale} disagrees with the quote {f.raw_display!r}")
+                else:
+                    f.checks["quote"] = "passed"
+            printed = [q.magnitude for q in quoted] or [abs(f.value_raw)]
+            target = abs(f.value_raw) if abs(f.value_raw) in printed else printed[0]
+        else:
+            target = abs(f.value_raw)
+
+        # cited page belongs to the bundle
+        if f.source_page not in page_text.pages:
+            f.checks["page"] = "failed"
+            f.checks["on_page"] = "not_run"
+            f.failures.append(f"cited page {f.source_page} is not one of the bundle's pages {sorted(page_text.pages)}")
+            continue
+        f.checks["page"] = "passed"
+
+        # printed number occurs in the parsed text of that page
+        if target in page_text.numbers.get(f.source_page, set()):
+            f.checks["on_page"] = "passed"
+        elif _image_source_on(f.source_page, page_text, types_by_page):
+            f.checks["on_page"] = "skipped_image_source"
+        else:
+            f.checks["on_page"] = "failed"
+            f.failures.append(f"{f.raw_display!r} is not in the parsed text of page {f.source_page}")
+
+
+def _signed(display: str | None) -> bool:
+    t = (display or "").replace("\u2212", "-")
+    return "(" in t or any(c in t for c in _MINUS)
+
+
+def check_table_totals(result: ExtractionBundleResult, facts: list[CandidateFact],
+                       tol_rel: float, tol_abs: float) -> None:
+    """Rows that declare `sum_of_rows` must equal that sum, per value column."""
+    by_cell = {(f.table_index, f.row_index, f.column_key): f for f in facts if f.origin == "table_cell"}
+    for t_idx, table in enumerate(result.tables):
+        for r_idx, row in enumerate(table.rows):
+            if not row.sum_of_rows:
+                continue
+            for key in row.cells:
+                total = by_cell.get((t_idx, r_idx, key))
+                parts = [by_cell.get((t_idx, i, key)) for i in row.sum_of_rows if 0 <= i < len(table.rows)]
+                parts = [p for p in parts if p is not None]
+                if total is None or not parts:
+                    continue
+                computed = sum((p.value_raw for p in parts), Decimal(0))
+                allowed = max(Decimal(str(tol_abs)), Decimal(str(tol_rel)) * abs(total.value_raw))
+                ok = abs(computed - total.value_raw) <= allowed
+                for f in [total, *parts]:
+                    if f.checks.get("table_total") == "failed":
+                        continue
+                    f.checks["table_total"] = "passed" if ok else "failed"
+                    if not ok:
+                        f.failures.append(
+                            f"table {t_idx} '{table.table_title}' column {key}: row '{row.label}' = {total.value_raw} "
+                            f"but rows {row.sum_of_rows} sum to {computed}")
+    for f in facts:
+        f.checks.setdefault("table_total", "not_run")
+
+
+def coverage_issue(result: ExtractionBundleResult, facts: list[CandidateFact], nodes: list[Any],
+                   min_numbers: int = 12, min_share: float = 0.2) -> str | None:
+    """Flags a bundle whose table nodes hold many numbers of which the result covers almost none."""
+    table_numbers: set[Decimal] = set()
+    for n in nodes:
+        if n.node_type != "table":
+            continue
+        for m in _PAGE_NUMBER_RE.finditer(unicodedata.normalize("NFKC", n.raw_content or "")):
+            d = _to_decimal(m.group(0))
+            if d is None or (d == d.to_integral_value() and 1900 <= d <= 2100) or d < 10:
+                continue  # years and small integers (note numbers, indices) say little
+            table_numbers.add(d)
+    if len(table_numbers) < min_numbers:
+        return None
+    covered = {abs(f.value_raw) for f in facts}
+    for t in result.tables:
+        for r in t.rows:
+            for text in r.cells.values():
+                p = parse_cell(text)
+                if p is not None:
+                    covered.add(p.magnitude)
+    share = len(table_numbers & covered) / len(table_numbers)
+    if share < min_share:
+        return (f"result covers {len(table_numbers & covered)} of {len(table_numbers)} distinct numbers in the "
+                f"bundle's tables ({share:.0%})")
+    return None
+
+
+def verification_summary(checks: dict[str, str]) -> bool:
+    """True if at least one verifying check passed and none failed."""
+    vals = [checks.get(k) for k in CHECKS_THAT_VERIFY]
+    return any(v == "passed" for v in vals) and not any(v == "failed" for v in checks.values())
+
+
+def feedback_lines(facts: list[CandidateFact], issues: list[str], limit: int = 40) -> list[str]:
+    lines = [f"{f.describe()}: {'; '.join(f.failures)}" for f in facts if f.failures]
+    lines += issues
+    if len(lines) > limit:
+        lines = lines[:limit] + [f"... and {len(lines) - limit} more"]
+    return lines

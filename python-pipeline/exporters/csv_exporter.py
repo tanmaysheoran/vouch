@@ -23,7 +23,10 @@ CSV_BASE_FIELDS = [
     ("period_granularity", "string", "Period granularity (quarter, year, month, etc.)"),
     ("period_label_raw", "string", "Original period label in document"),
     ("statement_section", "string", "Document section or tranche label"),
-    ("math_verified", "boolean", "Whether deterministic math tie-outs passed"),
+    ("math_verified", "boolean", "Whether a table total containing this value was checked and tied"),
+    ("line_label", "string", "Row label or metric name as printed"),
+    ("scope", "string", "Consolidated, standalone, segment, restated, ..."),
+    ("needs_review", "boolean", "Waiting for review (e.g. a conflicting value for the same fact)"),
     ("formula_check_status", "string", "Active inferred formula validation status"),
 ]
 

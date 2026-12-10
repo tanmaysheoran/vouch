@@ -80,6 +80,9 @@ async def validate_slice_against_active_formulas(
               AND o.period_start = $2
               AND o.period_end = $3
               AND o.period_granularity = $4
+              AND o.counterparty_entity_id IS NULL
+              AND o.dimensions = '{{}}'::jsonb
+              AND NOT o.needs_review
               {cur_clause}
             """,
             *query_args,

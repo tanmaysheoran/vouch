@@ -1,51 +1,29 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import uuid
+from datetime import date
 from decimal import Decimal
-
-import pytest
-from pydantic import ValidationError
 
 from extractor.retrieval import ContextNode, ExtractionBundle
 from extractor.schemas import (
     ExtractedEntity,
     ExtractedLineItemTable,
     ExtractedObservation,
-    ExtractedTableRow,
     ExtractionBundleResult,
+    TableColumn,
+    TableRow,
 )
 from extractor.worker import process_single_bundle
 from shared.embeddings import DeterministicMockEmbedder
 
-
-def test_pydantic_catches_sum_mismatch_and_parenthetical_negative() -> None:
-    with pytest.raises(ValidationError, match="sum mismatch"):
-        ExtractedLineItemTable(
-            entity_name="Test Fund",
-            table_title="Disbursements",
-            rows=[
-                ExtractedTableRow(line_label="Row A", values={"Amount": Decimal("10.0")}),
-                ExtractedTableRow(line_label="Row B", values={"Amount": Decimal("5.0")}),
-            ],
-            reported_totals={"Amount": Decimal("25.0")},
-        )
-
-    with pytest.raises(ValidationError, match="Parenthetical negative"):
-        ExtractedObservation(
-            entity_name="Test Fund",
-            metric_name="Fee Offset",
-            suggested_canonical_code="fee_offset",
-            value_raw=Decimal("2.5"),
-            raw_display="(2.5)",
-            is_negative_parenthetical=True,
-            period_label_raw="Q1 2025",
-        )
+Q1 = dict(period_start=date(2025, 1, 1), period_end=date(2025, 3, 31), period_granularity="quarter")
 
 
-async def test_worker_triggers_fallback_and_quarantines_unverified_records(db_pool, app_config) -> None:
-    test_tag = uuid.uuid4().hex[:8]
-    ent_name = f"QuarantineFund_{test_tag}"
+async def test_failed_checks_escalate_once_then_keep_good_rows_and_reject_bad_ones(db_pool, app_config) -> None:
+    tag = uuid.uuid4().hex[:8]
+    ent_name = f"QuarantineFund_{tag}"
 
     async with db_pool.acquire() as conn:
         doc_id = await conn.fetchval(
@@ -54,14 +32,15 @@ async def test_worker_triggers_fallback_and_quarantines_unverified_records(db_po
             VALUES ($1, $2, '/tmp/q.pdf', 'extracting')
             RETURNING doc_id
             """,
-            f"hash_{test_tag}",
-            f"quarantine_{test_tag}.pdf",
+            f"hash_{tag}",
+            f"quarantine_{tag}.pdf",
         )
 
     bundle = ExtractionBundle(
         doc_id=doc_id,
-        filename=f"quarantine_{test_tag}.pdf",
+        filename=f"quarantine_{tag}.pdf",
         bundle_index=0,
+        page_nums=[1],
         primary_node_ids=[],
         nodes=[
             ContextNode(
@@ -72,77 +51,68 @@ async def test_worker_triggers_fallback_and_quarantines_unverified_records(db_po
                 raw_content="| Row | Amount |\n| --- | --- |\n| A | 10 |\n| Total | 99 |",
                 proxy_text="Disbursements",
                 image_path=None,
-            )
+            ),
+            ContextNode(uuid.uuid4(), 1, "prose_snippet", "Disbursements", "Revenue was $10.0 million in Q1 2025.", "", None),
         ],
     )
 
     class FailingFallbackLLM:
+        """Returns, on every attempt, a table whose total does not tie, one good observation and
+        one observation whose value disagrees with its own quote."""
+
         def __init__(self) -> None:
             self.calls: list[str] = []
 
         async def extract_bundle(self, b, model_tier="primary", error_feedback=None):
             self.calls.append(model_tier)
-            # Construct table bypassing model_validator via model_construct to simulate
-            # raw unverified output caught by worker's check_table_math
-            bad_table = ExtractedLineItemTable.model_construct(
-                entity_name=ent_name,
-                table_title="Broken Table",
-                statement_section="Disbursements",
-                currency="USD",
-                unit_scale="millions",
-                period_label_raw="Q1 2025",
-                period_start=None,
-                period_end=None,
-                period_granularity="quarter",
-                column_headers=["Row", "Amount"],
+            table = ExtractedLineItemTable(
+                entity_name=ent_name, table_title="Broken Table", statement_section="Disbursements",
+                currency="USD", unit_scale="millions", source_page=1,
+                columns=[TableColumn(key="amt", header="Amount", period_label="Q1 2025", **Q1)],
                 rows=[
-                    ExtractedTableRow(line_label="A", values={"Amount": Decimal("10.0")}),
+                    TableRow(label="A", value_type="amount", cells={"amt": "10"}),
+                    TableRow(label="Total", value_type="amount", is_total=True, sum_of_rows=[0], cells={"amt": "99"}),
                 ],
-                reported_totals={"Amount": Decimal("99.0")},
-                source_page=1,
-                tolerance_rel=0.005,
-                tolerance_abs=1.0,
             )
-            res = ExtractionBundleResult.model_construct(
+            good = ExtractedObservation(
+                entity_name=ent_name, entity_type="fund", metric_name="Revenue", suggested_canonical_code="revenue",
+                value_type="amount", value_raw=Decimal("10.0"), raw_display="$10.0 million", unit_scale="millions",
+                currency="USD", period_label_raw="Q1 2025", source_page=1, **Q1,
+            )
+            neighbour = good.model_copy(update={"metric_name": "Fees", "suggested_canonical_code": "fees",
+                                                "value_raw": Decimal("12.0")})
+            res = ExtractionBundleResult(
                 entities=[ExtractedEntity(name=ent_name, entity_type="fund")],
-                observations=[
-                    ExtractedObservation(
-                        entity_name=ent_name,
-                        metric_name="Revenue",
-                        suggested_canonical_code="revenue",
-                        value_raw=Decimal("10.0"),
-                        unit_scale="millions",
-                        currency="USD",
-                        period_label_raw="Q1 2025",
-                        period_granularity="quarter",
-                    )
-                ],
-                tables=[bad_table],
-                notes="",
+                observations=[good, neighbour],
+                tables=[table],
             )
             return res, {"model_used": f"mock/{model_tier}", "prompt_tokens": 10, "completion_tokens": 10, "cost_usd": 0.0}
 
     llm = FailingFallbackLLM()
     embedder = DeterministicMockEmbedder("mock", app_config.embeddings.dimensions)
-    sem = asyncio.Semaphore(2)
-
-    outcome = await process_single_bundle(db_pool, app_config, embedder, llm, sem, bundle)
+    outcome = await process_single_bundle(db_pool, app_config, embedder, llm, asyncio.Semaphore(2), bundle)
     assert llm.calls == ["primary", "fallback"]
     assert outcome["needs_human_review"] is True
-    assert outcome["promoted_observations"] == 0
+    assert outcome["rejected_facts"] == 3  # both table cells (total does not tie) and the misquoted value
 
     async with db_pool.acquire() as conn:
-        obs_cnt = await conn.fetchval(
-            "SELECT COUNT(*) FROM core.metric_observations WHERE source_doc_id = $1",
+        rows = await conn.fetch(
+            "SELECT line_label, value_normalized, checks::text, math_verified FROM core.metric_observations WHERE source_doc_id = $1",
             doc_id,
         )
-        assert obs_cnt == 0
-        rx = await conn.fetchrow(
-            "SELECT fallback_used, math_verified, needs_human_review FROM staging.raw_extractions WHERE doc_id = $1",
+        assert [(r["line_label"], r["value_normalized"]) for r in rows] == [("Revenue", Decimal("10000000.0"))]
+        checks = json.loads(rows[0]["checks"])
+        assert checks["quote"] == "passed" and checks["on_page"] == "passed"
+        assert rows[0]["math_verified"] is False  # no table total was checked for this row
+
+        rejected = await conn.fetch("SELECT reasons FROM staging.rejected_facts WHERE doc_id = $1", doc_id)
+        assert len(rejected) == 3
+        rx = await conn.fetch(
+            "SELECT attempt, fallback_used, needs_human_review FROM staging.raw_extractions WHERE doc_id = $1 ORDER BY created_at",
             doc_id,
         )
-        assert rx["fallback_used"] is True
-        assert rx["math_verified"] is False
-        assert rx["needs_human_review"] is True
-        # Cleanup
+        assert [(r["attempt"], r["fallback_used"], r["needs_human_review"]) for r in rx] == [
+            ("primary", False, False), ("fallback", True, True)]
+        tables = await conn.fetchval("SELECT count(*) FROM core.line_item_tables WHERE source_doc_id = $1", doc_id)
+        assert tables == 1  # the identical table from both attempts is stored once
         await conn.execute("DELETE FROM staging.documents WHERE doc_id = $1", doc_id)
