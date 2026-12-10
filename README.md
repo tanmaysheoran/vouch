@@ -52,10 +52,22 @@ Edit `config/models.yaml`:
 
 ## Running Verification Tests
 
-```bash
-# Rust unit tests inside Docker
-docker compose --profile test run --rm rust-test
+Tests never touch the stack started by `docker compose up`. They run in an isolated,
+mock-only stack defined in `stacks/test.yml` (compose project `vouch_test`, its own
+volumes, an internal network with no internet access, no published ports, no API keys,
+`MOCK_LLM_MODE=true` and the mock embedder at 1536 dimensions). The database is created
+fresh for every run and removed afterwards.
 
-# Python unit, Formula Engine, API/Export & E2E Docker pipeline tests
-docker compose --profile test run --rm python-test
+```bash
+# Rust unit tests (dependencies and test binary are compiled into the image; no database)
+make rust-test
+
+# Python unit, Formula Engine, API/Export & E2E pipeline tests against a fresh mock stack
+make python-test
+
+# Both
+make test
+
+# Remove anything left behind by an interrupted run
+make test-down
 ```

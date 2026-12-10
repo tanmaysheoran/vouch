@@ -457,4 +457,19 @@ mod tests {
             "https://data-extraction-dev.services.ai.azure.com/models/embeddings"
         );
     }
+
+    // Same golden vector as python-pipeline/tests/test_embeddings.py, so node vectors written
+    // here and probe vectors from Python's DeterministicMockEmbedder share one space.
+    #[test]
+    fn mock_vector_matches_python_mock_embedder_at_1536_dims() {
+        let vec = deterministic_mock_vector("Revenue Gross Profit NET income", 1536);
+        assert_eq!(vec.len(), 1536);
+        let w = 1.0 / 5.0_f32.sqrt();
+        let expected = [(311, w), (617, w), (1490, w), (160, -w), (768, w)];
+        for (idx, val) in expected {
+            assert!((vec[idx] - val).abs() < 1e-6, "index {} = {}", idx, vec[idx]);
+        }
+        let nonzero = vec.iter().filter(|v| **v != 0.0).count();
+        assert_eq!(nonzero, expected.len());
+    }
 }

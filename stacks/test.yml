@@ -1,0 +1,134 @@
+# Isolated, mock-only stack for tests and evaluation.
+#
+# Always run through the Makefile (make test / make eval), which uses its own project
+# name (vouch_test) and recreates the database on every run. This file deliberately
+# has no ${...} interpolation and passes no API keys, and its network is internal
+# (no route to the internet), so no real LLM or embedding call can be made from it.
+# No host ports are published and no container names are fixed.
+
+x-mock-env: &mock-env
+  DATABASE_URL: postgresql://vouch:vouch_test@postgres:5432/vouch
+  VOUCH_CONFIG_PATH: /app/config/models.yaml
+  VOUCH_DATA_DIR: /data
+  MOCK_LLM_MODE: "true"
+  EMBEDDING_PROVIDER: mock
+  EMBEDDING_MODEL: mock-sha256-1536
+  EMBEDDING_DIMENSIONS: "1536"
+  EMBEDDING_CACHE_DIR: /models/fastembed
+  EMBEDDING_API_BASE: ""
+  AZURE_AI_ENDPOINT: ""
+  MAX_CONCURRENT_LLM_CALLS: "16"
+  MAX_CONCURRENT_DOCS: "8"
+  # Use LiteLLM's bundled price map instead of fetching it from GitHub at import time
+  LITELLM_LOCAL_MODEL_COST_MAP: "True"
+
+name: vouch_test
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: vouch
+      POSTGRES_PASSWORD: vouch_test
+      POSTGRES_DB: vouch
+    command: ["postgres", "-c", "shared_buffers=128MB", "-c", "max_connections=150"]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ../db/init.sql:/docker-entrypoint-initdb.d/01_init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U vouch -d vouch"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+    networks: [internal]
+
+  rust-ingestor:
+    image: vouch-test/rust-ingestor:latest
+    build:
+      context: ../rust-ingestor
+      target: runtime
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      <<: *mock-env
+      DATABASE_URL: postgres://vouch:vouch_test@postgres:5432/vouch
+      RUST_INGESTOR_WORKERS: "4"
+      RUST_LOG: vouch_ingestor=info,pdf_oxide=error
+    volumes:
+      - ../config/models.yaml:/app/config/models.yaml:ro
+      - data:/data
+    command: ["vouch-ingestor", "daemon", "--watch-dir", "/data/inbox", "--workers", "4", "--poll-interval-ms", "500"]
+    networks: [internal]
+
+  api:
+    image: vouch-test/python:latest
+    build:
+      context: ../python-pipeline
+      target: runtime
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment: *mock-env
+    volumes:
+      - ../config/models.yaml:/app/config/models.yaml:ro
+      - data:/data
+    command: ["uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8000"]
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)\""]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+    networks: [internal]
+
+  python-worker:
+    image: vouch-test/python:latest
+    depends_on:
+      postgres:
+        condition: service_healthy
+      api:
+        condition: service_healthy
+    environment: *mock-env
+    volumes:
+      - ../config/models.yaml:/app/config/models.yaml:ro
+      - data:/data
+    command: ["python", "-m", "extractor.worker"]
+    networks: [internal]
+
+  python-test:
+    image: vouch-test/python-test:latest
+    build:
+      context: ../python-pipeline
+      target: test
+    profiles: ["tools"]
+    depends_on:
+      api:
+        condition: service_healthy
+      rust-ingestor:
+        condition: service_started
+      python-worker:
+        condition: service_started
+    environment:
+      <<: *mock-env
+      API_BASE_URL: http://api:8000
+    volumes:
+      - ../config/models.yaml:/app/config/models.yaml:ro
+      - data:/data
+    command: ["pytest", "-v", "--tb=short"]
+    networks: [internal]
+
+  rust-test:
+    image: vouch-test/rust-test:latest
+    build:
+      context: ../rust-ingestor
+      target: test
+    profiles: ["tools"]
+    network_mode: none
+
+volumes:
+  pgdata:
+  data:
+
+networks:
+  internal:
+    internal: true

@@ -44,6 +44,18 @@ def test_create_embedder_factory_routing() -> None:
     )
 
 
+async def test_mock_embedder_matches_rust_mock_vector_at_1536_dims() -> None:
+    # Same golden vector as rust-ingestor/src/embeddings.rs
+    emb = DeterministicMockEmbedder("mock", 1536)
+    (vec,) = await emb.embed(["Revenue Gross Profit NET income"])
+    assert len(vec) == 1536
+    w = 1 / 5**0.5
+    expected = {311: w, 617: w, 1490: w, 160: -w, 768: w}
+    for idx, val in expected.items():
+        assert abs(vec[idx] - val) < 1e-9
+    assert sum(1 for v in vec if v != 0.0) == len(expected)
+
+
 async def test_local_fastembed_real_384_embeddings() -> None:
     cfg = EmbeddingConfig(
         provider="local_fastembed",
