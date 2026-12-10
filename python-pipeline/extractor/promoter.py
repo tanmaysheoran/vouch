@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import time
 from decimal import Decimal
 from typing import Any
 from uuid import UUID
@@ -67,6 +68,7 @@ async def promote_bundle_to_core(
     math_verified: bool,
     formula_reports_by_slice: dict[tuple[str, str], FormulaValidationReport] | None = None,
     triggered_retry: bool = False,
+    timings: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Atomically resolves entities/metrics and promotes verified observations & tables into core.*."""
     newly_discovered_metrics: list[str] = []
@@ -94,8 +96,11 @@ async def promote_bundle_to_core(
         if obs.entity_name and obs.entity_name.strip():
             entity_type_by_name.setdefault(obs.entity_name.strip().lower(), obs.entity_type or "unknown")
 
+    t_wait = time.perf_counter()
+    t_locked = t_wait
     async with conn.transaction():
         await conn.execute("SELECT pg_advisory_xact_lock(42001)")
+        t_locked = time.perf_counter()
 
         # Pre-resolve explicit entities
         for ent in bundle_result.entities:
@@ -323,6 +328,11 @@ async def promote_bundle_to_core(
                     row.row_total,
                     row.footnote_refs,
                 )
+
+    if timings is not None:
+        # held until the transaction, and with it the xact lock, is released
+        timings["lock_wait_ms"] = round((t_locked - t_wait) * 1000, 1)
+        timings["lock_held_ms"] = round((time.perf_counter() - t_locked) * 1000, 1)
 
     return {
         "promoted_observations": promoted_observations,

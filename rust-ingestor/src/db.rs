@@ -257,6 +257,25 @@ pub async fn save_parsed_document(
     Ok(())
 }
 
+pub async fn record_stage_timings(
+    pool: &PgPool,
+    doc_id: Uuid,
+    timings: &serde_json::Value,
+) -> Result<()> {
+    sqlx::query(
+        r#"
+        UPDATE staging.documents
+        SET stage_timings = COALESCE(stage_timings, '{}'::jsonb) || jsonb_build_object('rust', $2::jsonb)
+        WHERE doc_id = $1
+        "#,
+    )
+    .bind(doc_id)
+    .bind(timings)
+    .execute(pool)
+    .await?;
+    Ok(())
+}
+
 pub async fn mark_document_failed(pool: &PgPool, doc_id: Uuid, err: &str) -> Result<()> {
     sqlx::query(
         r#"

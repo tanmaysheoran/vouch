@@ -1,5 +1,9 @@
 -- Vouch Financial Intelligence Platform
 -- PostgreSQL 16 + pgvector schema (staging + core + formula engine)
+--
+-- This file only runs on an empty data volume. Every schema change must also be added
+-- as an idempotent migration in db/migrations/ (applied by the `migrate` service), so
+-- fresh and upgraded databases end up identical.
 
 CREATE EXTENSION IF NOT EXISTS vector;
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
@@ -34,7 +38,8 @@ CREATE TABLE IF NOT EXISTS staging.documents (
     locked_at TIMESTAMPTZ,
     error_log TEXT,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    stage_timings JSONB NOT NULL DEFAULT '{}'::jsonb
 );
 
 CREATE INDEX IF NOT EXISTS idx_staging_documents_status_created

@@ -1,9 +1,12 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
+import time
 import uuid
 from collections import defaultdict
+from datetime import datetime, timezone
 from decimal import Decimal
 from typing import Any
 from uuid import UUID
@@ -30,6 +33,14 @@ logging.basicConfig(
     format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
 )
 logger = logging.getLogger("vouch.worker")
+
+
+def _ms(seconds: float) -> float:
+    return round(seconds * 1000, 1)
+
+
+def _utc_now_iso() -> str:
+    return datetime.now(timezone.utc).isoformat()
 
 
 async def _validate_bundle(
@@ -96,14 +107,32 @@ async def process_single_bundle(
     llm_client: ModelAgnosticLLMClient,
     semaphore: asyncio.Semaphore,
     bundle: ExtractionBundle,
+    timings: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
+    # timings is filled in place (stage durations in ms) so the return value stays unchanged
+    tm: dict[str, Any] = timings if timings is not None else {}
+    t_bundle = time.perf_counter()
+    tm["bundle_index"] = bundle.bundle_index
+    tm["pages"] = list(bundle.page_nums)
+    tm["nodes"] = len(bundle.nodes)
+    tm["primary_node_ids"] = [str(n) for n in bundle.primary_node_ids]
+    tm["node_ids"] = [str(n.node_id) for n in bundle.nodes]
     primary_error: Exception | None = None
     result: ExtractionBundleResult | None = None
     usage: dict[str, Any] = {}
+    primary_tm: dict[str, Any] = {"tier": "primary"}
+    tm["primary"] = primary_tm
+    t0 = time.perf_counter()
     try:
         async with semaphore:
-            result, usage = await llm_client.extract_bundle(bundle, model_tier="primary")
+            t1 = time.perf_counter()
+            primary_tm["sem_wait_ms"] = _ms(t1 - t0)
+            try:
+                result, usage = await llm_client.extract_bundle(bundle, model_tier="primary")
+            finally:
+                primary_tm["llm_ms"] = _ms(time.perf_counter() - t1)
     except Exception as exc:
+        primary_tm["error"] = type(exc).__name__
         primary_error = exc
         logger.warning(
             "Bundle %d of %s primary extraction failed (%s); escalating to fallback",
@@ -113,8 +142,13 @@ async def process_single_bundle(
         )
 
     if result is not None:
+        t0 = time.perf_counter()
         async with pool.acquire() as conn:
+            t1 = time.perf_counter()
             math_ok, formula_ok, errors, reports = await _validate_bundle(conn, cfg, result)
+        primary_tm["pool_wait_ms"] = _ms(t1 - t0)
+        primary_tm["validate_ms"] = _ms(time.perf_counter() - t1)
+        primary_tm["valid"] = math_ok and formula_ok
     else:
         math_ok, formula_ok = False, False
         errors = [str(primary_error)]
@@ -131,14 +165,28 @@ async def process_single_bundle(
             errors,
             tier,
         )
+        retry_tm: dict[str, Any] = {"tier": tier}
+        tm["fallback"] = retry_tm
         try:
+            t0 = time.perf_counter()
             async with semaphore:
-                result, usage = await llm_client.extract_bundle(
-                    bundle, model_tier=tier, error_feedback=errors
-                )
+                t1 = time.perf_counter()
+                retry_tm["sem_wait_ms"] = _ms(t1 - t0)
+                try:
+                    result, usage = await llm_client.extract_bundle(
+                        bundle, model_tier=tier, error_feedback=errors
+                    )
+                finally:
+                    retry_tm["llm_ms"] = _ms(time.perf_counter() - t1)
+            t0 = time.perf_counter()
             async with pool.acquire() as conn:
+                t1 = time.perf_counter()
                 math_ok, formula_ok, errors, reports = await _validate_bundle(conn, cfg, result)
+            retry_tm["pool_wait_ms"] = _ms(t1 - t0)
+            retry_tm["validate_ms"] = _ms(time.perf_counter() - t1)
+            retry_tm["valid"] = math_ok and formula_ok
         except Exception as exc:
+            retry_tm["error"] = type(exc).__name__
             math_ok, formula_ok = False, False
             errors.append(f"Fallback {tier} failed: {exc}")
             if result is None:
@@ -146,7 +194,13 @@ async def process_single_bundle(
                 usage = {"model_used": f"failed/{tier}", "prompt_tokens": 0, "completion_tokens": 0, "cost_usd": 0.0}
 
     needs_review = not (math_ok and formula_ok)
+    tm["needs_review"] = needs_review
+    tm["prompt_tokens"] = int(usage.get("prompt_tokens", 0) or 0)
+    tm["completion_tokens"] = int(usage.get("completion_tokens", 0) or 0)
+    t0 = time.perf_counter()
     async with pool.acquire() as conn:
+        t1 = time.perf_counter()
+        tm["record_pool_wait_ms"] = _ms(t1 - t0)
         extraction_id = await record_raw_extraction(
             conn=conn,
             doc_id=bundle.doc_id,
@@ -159,6 +213,8 @@ async def process_single_bundle(
             fallback_used=fallback_used,
             needs_human_review=needs_review,
         )
+        tm["extraction_id"] = str(extraction_id)
+        tm["record_ms"] = _ms(time.perf_counter() - t1)
 
         if needs_review:
             entity_type_by_name = {
@@ -188,6 +244,7 @@ async def process_single_bundle(
                     rep.evaluations,
                     triggered_retry=fallback_used,
                 )
+            tm["total_ms"] = _ms(time.perf_counter() - t_bundle)
             return {
                 "extraction_id": str(extraction_id),
                 "promoted_observations": 0,
@@ -195,6 +252,9 @@ async def process_single_bundle(
                 "needs_human_review": True,
             }
 
+        promote_tm: dict[str, Any] = {}
+        tm["promote"] = promote_tm
+        t0 = time.perf_counter()
         promo = await promote_bundle_to_core(
             conn=conn,
             embedder=embedder,
@@ -204,7 +264,10 @@ async def process_single_bundle(
             math_verified=math_ok,
             formula_reports_by_slice=reports,
             triggered_retry=fallback_used,
+            timings=promote_tm,
         )
+        promote_tm["total_ms"] = _ms(time.perf_counter() - t0)
+        tm["total_ms"] = _ms(time.perf_counter() - t_bundle)
         return {
             "extraction_id": str(extraction_id),
             **promo,
@@ -221,18 +284,28 @@ async def process_document(
     doc_id: UUID,
     filename: str,
 ) -> None:
+    t_start = time.perf_counter()
+    tm: dict[str, Any] = {"claimed_at": _utc_now_iso(), "status": "extracting"}
+    bundle_tms: list[dict[str, Any]] = []
     try:
+        t0 = time.perf_counter()
         async with pool.acquire() as conn:
+            t1 = time.perf_counter()
             bundles = await assemble_document_bundles(
                 conn, doc_id, filename, embedder, cfg.retrieval
             )
+        tm["retrieval_pool_wait_ms"] = _ms(t1 - t0)
+        tm["retrieval_ms"] = _ms(time.perf_counter() - t1)
 
+        bundle_tms = [{} for _ in bundles]
+        t0 = time.perf_counter()
         results = await asyncio.gather(
             *[
-                process_single_bundle(pool, cfg, embedder, llm_client, semaphore, b)
-                for b in bundles
+                process_single_bundle(pool, cfg, embedder, llm_client, semaphore, b, bundle_tms[i])
+                for i, b in enumerate(bundles)
             ]
         )
+        tm["bundles_ms"] = _ms(time.perf_counter() - t0)
 
         all_new_metrics: list[str] = []
         total_obs = 0
@@ -255,10 +328,16 @@ async def process_document(
                 """,
                 doc_id,
             )
+            tm["status"] = "mapped"
+            tm["to_mapped_ms"] = _ms(time.perf_counter() - t_start)
+            tm["mapped_at"] = _utc_now_iso()
 
             if total_obs > 0 and (
                 cfg.validation.auto_discover_on_new_metrics or all_new_metrics
             ):
+                disc_tm: dict[str, Any] = {}
+                tm["discovery"] = disc_tm
+                t0 = time.perf_counter()
                 await discover_and_evolve_formulas(
                     conn=conn,
                     llm_client=llm_client,
@@ -266,7 +345,9 @@ async def process_document(
                     new_metrics_detected=all_new_metrics,
                     min_samples=cfg.validation.formula_min_samples,
                     min_pass_rate=cfg.validation.formula_min_pass_rate,
+                    timings=disc_tm,
                 )
+                disc_tm["total_ms"] = _ms(time.perf_counter() - t0)
 
         logger.info(
             "Mapped %s (doc_id=%s, bundles=%d, observations=%d, new_metrics=%s)",
@@ -277,6 +358,7 @@ async def process_document(
             all_new_metrics,
         )
     except Exception as exc:
+        tm["status"] = "failed"
         logger.exception("Failed processing doc %s (%s): %s", filename, doc_id, exc)
         async with pool.acquire() as conn:
             await conn.execute(
@@ -292,6 +374,66 @@ async def process_document(
                 doc_id,
                 str(exc),
             )
+    finally:
+        tm["total_ms"] = _ms(time.perf_counter() - t_start)
+        tm["finished_at"] = _utc_now_iso()
+        tm["bundles"] = bundle_tms
+        await _record_document_timings(pool, doc_id, filename, tm)
+
+
+def _summarize_timings(tm: dict[str, Any]) -> dict[str, Any]:
+    bundles = tm.get("bundles", [])
+    calls = [c for b in bundles for c in (b.get("primary"), b.get("fallback")) if c]
+    promotes = [b["promote"] for b in bundles if b.get("promote")]
+    disc = tm.get("discovery") or {}
+    return {
+        "status": tm.get("status"),
+        "bundles": len(bundles),
+        "llm_calls": len(calls),
+        "fallbacks": sum(1 for b in bundles if b.get("fallback")),
+        "review": sum(1 for b in bundles if b.get("needs_review")),
+        "retrieval_ms": tm.get("retrieval_ms"),
+        "sem_wait_ms_sum": round(sum(c.get("sem_wait_ms", 0) for c in calls), 1),
+        "sem_wait_ms_max": max((c.get("sem_wait_ms", 0) for c in calls), default=0),
+        "llm_ms_sum": round(sum(c.get("llm_ms", 0) for c in calls), 1),
+        "llm_ms_max": max((c.get("llm_ms", 0) for c in calls), default=0),
+        "validate_ms_sum": round(sum(c.get("validate_ms", 0) for c in calls), 1),
+        "promote_lock_wait_ms_sum": round(sum(p.get("lock_wait_ms", 0) for p in promotes), 1),
+        "promote_lock_wait_ms_max": max((p.get("lock_wait_ms", 0) for p in promotes), default=0),
+        "promote_lock_held_ms_sum": round(sum(p.get("lock_held_ms", 0) for p in promotes), 1),
+        "discovery_lock_wait_ms": disc.get("lock_wait_ms"),
+        "discovery_lock_held_ms": disc.get("lock_held_ms"),
+        "discovery_llm_ms": disc.get("llm_ms"),
+        "discovery_backtest_ms": disc.get("backtest_ms"),
+        "to_mapped_ms": tm.get("to_mapped_ms"),
+        "total_ms": tm.get("total_ms"),
+    }
+
+
+async def _record_document_timings(
+    pool: asyncpg.Pool, doc_id: UUID, filename: str, tm: dict[str, Any]
+) -> None:
+    summary = _summarize_timings(tm)
+    tm["summary"] = summary
+    logger.info(
+        "Stage timings %s (doc_id=%s, %s)",
+        filename,
+        doc_id,
+        ", ".join(f"{k}={v}" for k, v in summary.items()),
+    )
+    try:
+        async with pool.acquire() as conn:
+            await conn.execute(
+                """
+                UPDATE staging.documents
+                SET stage_timings = COALESCE(stage_timings, '{}'::jsonb) || jsonb_build_object('python', $2::jsonb)
+                WHERE doc_id = $1
+                """,
+                doc_id,
+                json.dumps(tm, default=str),
+            )
+    except Exception as exc:
+        logger.warning("Could not record stage timings for %s: %s", filename, exc)
 
 
 async def claim_parsed_documents(

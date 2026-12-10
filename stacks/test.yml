@@ -42,6 +42,19 @@ services:
       retries: 30
     networks: [internal]
 
+  migrate:
+    image: vouch-test/python:latest
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://vouch:vouch_test@postgres:5432/vouch
+      VOUCH_MIGRATIONS_DIR: /app/db/migrations
+    volumes:
+      - ../db/migrations:/app/db/migrations:ro
+    command: ["python", "-m", "shared.migrate"]
+    networks: [internal]
+
   rust-ingestor:
     image: vouch-test/rust-ingestor:latest
     build:
@@ -50,6 +63,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
     environment:
       <<: *mock-env
       DATABASE_URL: postgres://vouch:vouch_test@postgres:5432/vouch
@@ -69,6 +84,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
     environment: *mock-env
     volumes:
       - ../config/models.yaml:/app/config/models.yaml:ro
@@ -86,6 +103,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
       api:
         condition: service_healthy
     environment: *mock-env

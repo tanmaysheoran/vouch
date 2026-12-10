@@ -26,6 +26,22 @@ services:
       timeout: 5s
       retries: 15
 
+  migrate:
+    build:
+      context: ./python-pipeline
+      dockerfile: Dockerfile
+      target: runtime
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-vouch}:${POSTGRES_PASSWORD:-vouch_dev_password}@postgres:5432/${POSTGRES_DB:-vouch}
+      VOUCH_MIGRATIONS_DIR: /app/db/migrations
+    volumes:
+      - ./db/migrations:/app/db/migrations:ro
+    command: ["python", "-m", "shared.migrate"]
+    restart: "no"
+
   rust-ingestor:
     build:
       context: ./rust-ingestor
@@ -36,6 +52,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
     environment:
       DATABASE_URL: postgres://${POSTGRES_USER:-vouch}:${POSTGRES_PASSWORD:-vouch_dev_password}@postgres:5432/${POSTGRES_DB:-vouch}
       VOUCH_CONFIG_PATH: /app/config/models.yaml
@@ -76,6 +94,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:-vouch}:${POSTGRES_PASSWORD:-vouch_dev_password}@postgres:5432/${POSTGRES_DB:-vouch}
       VOUCH_CONFIG_PATH: /app/config/models.yaml
@@ -119,6 +139,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
       api:
         condition: service_healthy
     environment:

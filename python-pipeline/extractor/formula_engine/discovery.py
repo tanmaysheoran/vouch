@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import logging
+import time
 from typing import Any, Literal
 from uuid import UUID
 
@@ -116,8 +117,11 @@ async def discover_and_evolve_formulas(
     new_metrics_detected: list[str] | None = None,
     min_samples: int = 3,
     min_pass_rate: float = 0.95,
+    timings: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
+    t_wait = time.perf_counter()
     await conn.execute("SELECT pg_advisory_lock(42002)")
+    t_locked = time.perf_counter()
     try:
         return await _discover_and_evolve_formulas_locked(
             conn=conn,
@@ -126,9 +130,17 @@ async def discover_and_evolve_formulas(
             new_metrics_detected=new_metrics_detected,
             min_samples=min_samples,
             min_pass_rate=min_pass_rate,
+            timings=timings,
         )
     finally:
         await conn.execute("SELECT pg_advisory_unlock(42002)")
+        if timings is not None:
+            timings["lock_wait_ms"] = _ms(t_locked - t_wait)
+            timings["lock_held_ms"] = _ms(time.perf_counter() - t_locked)
+
+
+def _ms(seconds: float) -> float:
+    return round(seconds * 1000, 1)
 
 
 async def _discover_and_evolve_formulas_locked(
@@ -138,15 +150,23 @@ async def _discover_and_evolve_formulas_locked(
     new_metrics_detected: list[str] | None = None,
     min_samples: int = 3,
     min_pass_rate: float = 0.95,
+    timings: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
+    if timings is None:
+        timings = {}
+    timings.setdefault("backtest_ms", 0.0)
     new_metrics = list(new_metrics_detected or [])
+    t0 = time.perf_counter()
     context = await _build_discovery_context(conn)
+    timings["context_ms"] = _ms(time.perf_counter() - t0)
     known_codes = {m["canonical_code"] for m in context["metrics"]}
 
     if len(known_codes) < 2 or not context["sample_observations"]:
+        t0 = time.perf_counter()
         cand_stats = await backtest_all_candidates(
             conn, min_samples=min_samples, min_pass_rate=min_pass_rate
         )
+        timings["backtest_ms"] = round(timings["backtest_ms"] + _ms(time.perf_counter() - t0), 1)
         return {
             "candidates_proposed": 0,
             "formulas_promoted": cand_stats["promoted"],
@@ -155,15 +175,20 @@ async def _discover_and_evolve_formulas_locked(
         }
 
     # First re-test existing candidates on newly landed data
+    t0 = time.perf_counter()
     cand_stats = await backtest_all_candidates(
         conn, min_samples=min_samples, min_pass_rate=min_pass_rate
     )
+    timings["backtest_ms"] = round(timings["backtest_ms"] + _ms(time.perf_counter() - t0), 1)
     promoted_total = cand_stats["promoted"]
     superseded_total = cand_stats["superseded"]
 
+    t0 = time.perf_counter()
     try:
         proposal_resp, usage = await llm_client.infer_formulas(context)
+        timings["llm_ms"] = _ms(time.perf_counter() - t0)
     except Exception as exc:
+        timings["llm_ms"] = _ms(time.perf_counter() - t0)
         logger.exception("Formula discovery LLM call failed: %s", exc)
         await conn.execute(
             """
@@ -270,9 +295,11 @@ async def _discover_and_evolve_formulas_locked(
         proposed_count += 1
         proposed_ids.append(str(formula_id))
 
+        t0 = time.perf_counter()
         bt = await backtest_formula(
             conn, formula_id, min_samples=min_samples, min_pass_rate=min_pass_rate
         )
+        timings["backtest_ms"] = round(timings["backtest_ms"] + _ms(time.perf_counter() - t0), 1)
         if bt["status"] == "active":
             promoted_total += 1
         if bt["superseded_previous"]:

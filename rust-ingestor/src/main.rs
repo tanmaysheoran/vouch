@@ -18,8 +18,8 @@ use walkdir::WalkDir;
 
 use config::AppConfig;
 use db::{
-    claim_pending_documents, enqueue_file_if_new, mark_document_failed, recover_stale_locks,
-    save_parsed_document, ClaimedDocument,
+    claim_pending_documents, enqueue_file_if_new, mark_document_failed, record_stage_timings,
+    recover_stale_locks, save_parsed_document, ClaimedDocument,
 };
 use embeddings::Embedder;
 use graph::{build_document_graph, DocumentEdge, DocumentNode};
@@ -237,6 +237,7 @@ async fn process_single_document(
     doc: ClaimedDocument,
 ) {
     let t_total = Instant::now();
+    let started_at = chrono::Utc::now();
     let doc_id = doc.doc_id;
     let file_path = doc.file_path.clone();
     let filename = doc.filename.clone();
@@ -329,6 +330,22 @@ async fn process_single_document(
         let _ = mark_document_failed(&pool, doc_id, &msg).await;
     } else {
         let db_ms = t_db.elapsed().as_millis();
+        let total_ms = t_total.elapsed().as_millis();
+        let timings = serde_json::json!({
+            "started_at": started_at.to_rfc3339(),
+            "finished_at": chrono::Utc::now().to_rfc3339(),
+            "pages": item.page_count,
+            "nodes": item.nodes.len(),
+            "edges": item.edges.len(),
+            "embedded": embed_texts.len(),
+            "parse_ms": parse_ms as u64,
+            "embed_ms": embed_ms as u64,
+            "db_ms": db_ms as u64,
+            "total_ms": total_ms as u64,
+        });
+        if let Err(e) = record_stage_timings(&pool, doc_id, &timings).await {
+            warn!("Could not record stage timings for {}: {}", filename, e);
+        }
         info!(
             "Parsed {} (doc_id={}, pages={}, nodes={}, edges={}, embedded={}, parse_ms={}, embed_ms={}, db_ms={}, total_ms={})",
             filename,
@@ -340,7 +357,7 @@ async fn process_single_document(
             parse_ms,
             embed_ms,
             db_ms,
-            t_total.elapsed().as_millis()
+            total_ms
         );
     }
 }
