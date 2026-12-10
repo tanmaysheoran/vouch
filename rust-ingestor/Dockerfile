@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 
-FROM rust:1-bookworm AS builder
+FROM rust:1.100.1-bookworm AS builder
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     cmake \
@@ -13,16 +13,16 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 WORKDIR /app
 
 # Cache dependency compilation first
-COPY Cargo.toml ./
+COPY Cargo.toml Cargo.lock ./
 RUN mkdir -p src && echo "fn main() { println!(\"placeholder\"); }" > src/main.rs
-RUN cargo build --release && rm -rf src
+RUN cargo build --release --locked && rm -rf src
 
 # Copy actual source and build release + test binaries
 COPY src ./src
-RUN touch src/main.rs && cargo build --release
+RUN touch src/main.rs && cargo build --release --locked
 
 FROM builder AS test
-CMD ["cargo", "test", "--", "--nocapture"]
+CMD ["cargo", "test", "--locked", "--", "--nocapture"]
 
 FROM debian:bookworm-slim AS runtime
 
