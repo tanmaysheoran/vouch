@@ -138,7 +138,19 @@ def _passes_entity_sql_guardrail(
     # Prevent merging Fund 1 with Fund 2 even if vectors are 0.96 similar
     if c_nums != e_nums:
         return False
+    # Similarity alone never merges names whose words differ after normalization (abbreviations
+    # and roman numerals are already expanded): "Blue Owl Capital Inc." is not "Blue Owl Capital
+    # Corporation", "Barclays Bank PLC" is not "Barclays PLC", "Fund A" is not "Fund B".
+    if sorted(candidate_norm.split()) != sorted(existing_norm.split()):
+        return False
     return True
+
+
+def _fallback_normalize_name(raw: str) -> str:
+    """For names with no Latin letters or digits (e.g. non-Latin scripts), which
+    normalize_name reduces to an empty string."""
+    cleaned = re.sub(r"[^\w\s]+", " ", raw.casefold())
+    return " ".join(cleaned.split()) or " ".join(raw.casefold().split())
 
 
 async def resolve_entity(
@@ -151,9 +163,9 @@ async def resolve_entity(
     similarity_threshold: float = 0.84,
 ) -> UUID:
     clean_raw = raw_name.strip()
-    norm = normalize_name(clean_raw)
-    if not norm:
+    if not clean_raw:
         raise ValueError("Entity name cannot be empty")
+    norm = normalize_name(clean_raw) or _fallback_normalize_name(clean_raw)
 
     # 1. Exact alias lookup
     exact = await conn.fetchrow(
@@ -173,8 +185,9 @@ async def resolve_entity(
         "SELECT entity_id, canonical_name, entity_type FROM core.entities"
     )
     for row in canon_rows:
-        if normalize_name(row["canonical_name"]) == norm and _passes_entity_sql_guardrail(
-            norm, entity_type, normalize_name(row["canonical_name"]), row["entity_type"]
+        row_norm = normalize_name(row["canonical_name"]) or _fallback_normalize_name(row["canonical_name"])
+        if row_norm == norm and _passes_entity_sql_guardrail(
+            norm, entity_type, row_norm, row["entity_type"]
         ):
             entity_id = row["entity_id"]
             vec = (await embedder.embed([norm]))[0]
