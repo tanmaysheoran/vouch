@@ -156,6 +156,7 @@ services:
     volumes:
       - ../eval:/eval:ro
       - ../data/eval_runs:/results
+      - ../data/stress_corpus:/corpus:ro
       - ../sample_pdfs:/samples:ro
 
 volumes:

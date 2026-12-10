@@ -1,0 +1,356 @@
+{
+ "name": "stress",
+ "kind": "corpus",
+ "description": "External stress corpus (git-ignored). The harness mounts data/stress_corpus at /corpus; the client checks every PDF against the SHA-256 below before ingesting.",
+ "corpus_root_on_host": "data/stress_corpus",
+ "corpus_root_in_container": "/corpus",
+ "corpus_manifest_sha256": "b49613d25b5f60adf09d1c60c1e29b58c81203633146a03f1b467a6629c0bb02",
+ "ingest": "one_request_per_file",
+ "entity_aliases": {
+  "barclays_bank_plc_ar_2025.pdf": [
+   "Barclays Bank Group"
+  ],
+  "h41_20261210.pdf": [
+   "Federal Reserve Banks",
+   "Board of Governors of the Federal Reserve System",
+   "Federal Reserve System"
+  ],
+  "houston_acfr_fy2025.pdf": [
+   "City of Houston"
+  ],
+  "houston_cus_acfr_fy2025.pdf": [
+   "Houston Combined Utility System",
+   "Combined Utility System",
+   "City of Houston Combined Utility System"
+  ],
+  "ibrd_fs_jun2025.pdf": [
+   "International Bank for Reconstruction and Development",
+   "IBRD",
+   "World Bank"
+  ],
+  "mts_202609.pdf": [
+   "U.S. Government",
+   "United States Government",
+   "US Government",
+   "Federal Government"
+  ],
+  "nbim_gpfg_ar_2025.pdf": [
+   "Government Pension Fund Global",
+   "Norges Bank Investment Management",
+   "GPFG"
+  ]
+ },
+ "entity_aliases_note": "Names the reporting entity is printed under in the document, added after reading the ledger's entity names; they name the same reporter as the corpus 'issuer' field. Deliberately not aliased: 'Barclays PLC' in the Barclays Bank PLC report, 'Brookfield Infrastructure Corporation' in the BIP 20-F, 'Blue Owl Capital Corporation' in the Blue Owl Capital Inc. 10-K (different legal entities).",
+ "documents": [
+  {
+   "corpus_doc": "apple_10k_fy2025",
+   "path": "/corpus/pdfs/apple_10k_fy2025.pdf",
+   "sha256": "3eb270b22acb7d8d8e9c32a43dc221dec3345f8e4bca02755fdbc1ee16c823de",
+   "pages": 80,
+   "issuer": "Apple Inc.",
+   "reporting_currency": "USD",
+   "pdf_encryption": "no",
+   "ground_truth_class": "sec-xbrl"
+  },
+  {
+   "corpus_doc": "3m_10k_fy2023",
+   "path": "/corpus/pdfs/3m_10k_fy2023.pdf",
+   "sha256": "fe07dbd789429d9e2da1305fc68ed92fd6843a74647525c11a5a0fc6b06ea4e4",
+   "pages": 168,
+   "issuer": "3M Company",
+   "reporting_currency": "USD",
+   "pdf_encryption": "no",
+   "ground_truth_class": "sec-xbrl"
+  },
+  {
+   "corpus_doc": "3m_10k_fy2024",
+   "path": "/corpus/pdfs/3m_10k_fy2024.pdf",
+   "sha256": "fa9ab534dbac08424562706507f47d78da87992ca86d19eefc4506205ec0e28c",
+   "pages": 182,
+   "issuer": "3M Company",
+   "reporting_currency": "USD",
+   "pdf_encryption": "no",
+   "ground_truth_class": "sec-xbrl"
+  },
+  {
+   "corpus_doc": "nvda_pr_q3fy27",
+   "path": "/corpus/pdfs/nvda_pr_q3fy27.pdf",
+   "sha256": "9a18609509e46dd846f7e1f9bc18445807f332314ff28c1d27b329082dab3813",
+   "pages": 10,
+   "issuer": "NVIDIA Corporation",
+   "reporting_currency": "USD",
+   "pdf_encryption": "no",
+   "ground_truth_class": "sec-xbrl"
+  },
+  {
+   "corpus_doc": "brk_2025ar",
+   "path": "/corpus/pdfs/brk_2025ar.pdf",
+   "sha256": "777a62551d4542ce62671df66c218247a398ecb0e66aaa8a5410daeb49b67fbf",
+   "pages": 154,
+   "issuer": "Berkshire Hathaway Inc.",
+   "reporting_currency": "USD",
+   "pdf_encryption": "no",
+   "ground_truth_class": "sec-xbrl"
+  },
+  {
+   "corpus_doc": "jpm_ar_2025",
+   "path": "/corpus/pdfs/jpm_ar_2025.pdf",
+   "sha256": "2a3ee9733eafd01e7667c5540fbd797c4cc688d14f00638a877f5623d1316d9d",
+   "pages": 364,
+   "issuer": "JPMorgan Chase & Co.",
+   "reporting_currency": "USD",
+   "pdf_encryption": "no",
+   "ground_truth_class": "sec-xbrl"
+  },
+  {
+   "corpus_doc": "toyota_20f_fy2025",
+   "path": "/corpus/pdfs/toyota_20f_fy2025.pdf",
+   "sha256": "1eebae72a6d05de574198408f61ec392df18b9ed137e65a9df1254ad25940d9d",
+   "pages": 284,
+   "issuer": "Toyota Motor Corporation",
+   "reporting_currency": "JPY",
+   "pdf_encryption": "yes (print:yes copy:yes change:no addNotes:no algorithm:RC4)",
+   "ground_truth_class": "sec-xbrl"
+  },
+  {
+   "corpus_doc": "toyota_summary_fy2025",
+   "path": "/corpus/pdfs/toyota_summary_fy2025.pdf",
+   "sha256": "1f2d5aea29e9afb502a2b110977c3ac2e5dba6d34cce291a9b4bd977e48276eb",
+   "pages": 30,
+   "issuer": "Toyota Motor Corporation",
+   "reporting_currency": "JPY",
+   "pdf_encryption": "yes (print:yes copy:yes change:no addNotes:no algorithm:RC4)",
+   "ground_truth_class": "sec-xbrl"
+  },
+  {
+   "corpus_doc": "wipro_20f_fy2025",
+   "path": "/corpus/pdfs/wipro_20f_fy2025.pdf",
+   "sha256": "4471d55315c2d4b04ba8aac8f73bc804ce6186be5d44ed7bad8fd604ff2d9630",
+   "pages": 197,
+   "issuer": "Wipro Limited",
+   "reporting_currency": "INR (plus USD convenience translation)",
+   "pdf_encryption": "no",
+   "ground_truth_class": "sec-xbrl"
+  },
+  {
+   "corpus_doc": "wipro_q2fy27_pr",
+   "path": "/corpus/pdfs/wipro_q2fy27_pr.pdf",
+   "sha256": "a6a2b25062e476c97e8fc0170e4d9855ed5cfe032c1de6480682c29697b94ad4",
+   "pages": 16,
+   "issuer": "Wipro Limited",
+   "reporting_currency": "INR (plus USD convenience translation)",
+   "pdf_encryption": "no",
+   "ground_truth_class": "hand-read"
+  },
+  {
+   "corpus_doc": "bip_20f_2024",
+   "path": "/corpus/pdfs/bip_20f_2024.pdf",
+   "sha256": "b0fa4431d08422da20d37970f2ad7b503ccf6c075983ed3ee6755a3ea96ca98b",
+   "pages": 495,
+   "issuer": "Brookfield Infrastructure Partners L.P.",
+   "reporting_currency": "USD",
+   "pdf_encryption": "no",
+   "ground_truth_class": "sec-xbrl"
+  },
+  {
+   "corpus_doc": "santander_20f_2025",
+   "path": "/corpus/pdfs/santander_20f_2025.pdf",
+   "sha256": "111809a9921f79420509be35951010124b78598cfc8e1d84b8981c3de85206a5",
+   "pages": 1031,
+   "issuer": "Banco Santander, S.A.",
+   "reporting_currency": "EUR",
+   "pdf_encryption": "no",
+   "ground_truth_class": "sec-xbrl"
+  },
+  {
+   "corpus_doc": "barclays_plc_ar_2025",
+   "path": "/corpus/pdfs/barclays_plc_ar_2025.pdf",
+   "sha256": "76aa5cb1984ae4675017e18e7c4084e8cf52b203b677a29385dd9eab38862ba2",
+   "pages": 494,
+   "issuer": "Barclays PLC",
+   "reporting_currency": "GBP",
+   "pdf_encryption": "no",
+   "ground_truth_class": "sec-xbrl"
+  },
+  {
+   "corpus_doc": "barclays_bank_plc_ar_2025",
+   "path": "/corpus/pdfs/barclays_bank_plc_ar_2025.pdf",
+   "sha256": "aa3bd80cda91e5b49561d8c2f598409a0a39f0657b8afc040fc7ed953380eacf",
+   "pages": 451,
+   "issuer": "Barclays Bank PLC",
+   "reporting_currency": "GBP",
+   "pdf_encryption": "no",
+   "ground_truth_class": "sec-xbrl"
+  },
+  {
+   "corpus_doc": "novo_ar_2025",
+   "path": "/corpus/pdfs/novo_ar_2025.pdf",
+   "sha256": "f5475f1e043eaa99526772c0e06677a74ab2c2abb8181755afbe02a10e395092",
+   "pages": 137,
+   "issuer": "Novo Nordisk A/S",
+   "reporting_currency": "DKK",
+   "pdf_encryption": "no",
+   "ground_truth_class": "sec-xbrl"
+  },
+  {
+   "corpus_doc": "obdc_10k_fy2025",
+   "path": "/corpus/pdfs/obdc_10k_fy2025.pdf",
+   "sha256": "67e55426cb6e4e430d447cfd07d94556e21a10df1e2de67f26082ecefc571cfb",
+   "pages": 338,
+   "issuer": "Blue Owl Capital Corporation",
+   "reporting_currency": "USD",
+   "pdf_encryption": "no",
+   "ground_truth_class": "sec-xbrl"
+  },
+  {
+   "corpus_doc": "owl_10k_fy2025",
+   "path": "/corpus/pdfs/owl_10k_fy2025.pdf",
+   "sha256": "5be01a07f0c30c300d4d8f68158c8b4858730eb788cb4fef62e3aba050977302",
+   "pages": 195,
+   "issuer": "Blue Owl Capital Inc.",
+   "reporting_currency": "USD",
+   "pdf_encryption": "yes (print:yes copy:yes change:no addNotes:yes algorithm:RC4)",
+   "ground_truth_class": "sec-xbrl"
+  },
+  {
+   "corpus_doc": "wmf_audit_fy2025",
+   "path": "/corpus/pdfs/wmf_audit_fy2025.pdf",
+   "sha256": "38b0cfc7e0fc95dc171a3d5c9d3e027ffcd798f9a3c910a370ae290d73aa9c9e",
+   "pages": 20,
+   "issuer": "Wikimedia Foundation, Inc.",
+   "reporting_currency": "USD",
+   "pdf_encryption": "yes (print:yes copy:no change:no addNotes:no algorithm:AES)",
+   "ground_truth_class": "irs-990-structured(propublica)"
+  },
+  {
+   "corpus_doc": "wmf_990_fy2011",
+   "path": "/corpus/pdfs/wmf_990_fy2011.pdf",
+   "sha256": "b09b58ec81244bf35f2853b1d37327abf8eebaaf25a3ff155a0a6599bf83f0c2",
+   "pages": 48,
+   "issuer": "Wikimedia Foundation, Inc.",
+   "reporting_currency": "USD",
+   "pdf_encryption": "no",
+   "ground_truth_class": "irs-990-structured(propublica)"
+  },
+  {
+   "corpus_doc": "wmf_990_fy2012",
+   "path": "/corpus/pdfs/wmf_990_fy2012.pdf",
+   "sha256": "4b02883951f09e37ad80489576f4d7cd0b48a7cb36d25844ec327f8a5c3c32e6",
+   "pages": 57,
+   "issuer": "Wikimedia Foundation, Inc.",
+   "reporting_currency": "USD",
+   "pdf_encryption": "no",
+   "ground_truth_class": "irs-990-structured(propublica)"
+  },
+  {
+   "corpus_doc": "packard_990pf_2023",
+   "path": "/corpus/pdfs/packard_990pf_2023.pdf",
+   "sha256": "8975f55541fe0b27e768395c4b453b9debbcca6e6e4eb30ce03f9a8adf817747",
+   "pages": 188,
+   "issuer": "The David and Lucile Packard Foundation",
+   "reporting_currency": "USD",
+   "pdf_encryption": "no",
+   "ground_truth_class": "irs-990-structured(propublica)"
+  },
+  {
+   "corpus_doc": "commonwealth_990pf_2023",
+   "path": "/corpus/pdfs/commonwealth_990pf_2023.pdf",
+   "sha256": "d2790f48935ee90b9cd510356c1ff029a6263565a42d6e200cb7c1026dcdffb9",
+   "pages": 115,
+   "issuer": "The Commonwealth Fund",
+   "reporting_currency": "USD",
+   "pdf_encryption": "no",
+   "ground_truth_class": "irs-990-structured(propublica)"
+  },
+  {
+   "corpus_doc": "friars_990pf_2023",
+   "path": "/corpus/pdfs/friars_990pf_2023.pdf",
+   "sha256": "11f48e2bc02dc0e94a21700d4b31e4f4cf855fd97ed812db8d7f9f0fa2c2615b",
+   "pages": 56,
+   "issuer": "The Friars Charitable Foundation",
+   "reporting_currency": "USD",
+   "pdf_encryption": "no",
+   "ground_truth_class": "irs-990-structured(propublica)"
+  },
+  {
+   "corpus_doc": "mts_202609",
+   "path": "/corpus/pdfs/mts_202609.pdf",
+   "sha256": "fcabeccdc7052960ffe8ec2c8a539aed9c1f49d47aedc2cbee39d50f0585e7db",
+   "pages": 39,
+   "issuer": "U.S. Department of the Treasury, Bureau of the Fiscal Service (reporting on the United States Government)",
+   "reporting_currency": "USD",
+   "pdf_encryption": "no",
+   "ground_truth_class": "treasury-fiscaldata-api"
+  },
+  {
+   "corpus_doc": "ibrd_fs_jun2025",
+   "path": "/corpus/pdfs/ibrd_fs_jun2025.pdf",
+   "sha256": "bcd55336b6f98b6e887a4d9392b53495057744c51a5e2052bf1aeb78df07dc38",
+   "pages": 150,
+   "issuer": "International Bank for Reconstruction and Development (World Bank)",
+   "reporting_currency": "USD",
+   "pdf_encryption": "no",
+   "ground_truth_class": "hand-read"
+  },
+  {
+   "corpus_doc": "h41_20261210",
+   "path": "/corpus/pdfs/h41_20261210.pdf",
+   "sha256": "0a32ed5dec1eb37656ec6344d704b713fcf0efa2ad4979ea0f80f4280abd5552",
+   "pages": 11,
+   "issuer": "Board of Governors of the Federal Reserve System (Federal Reserve Banks)",
+   "reporting_currency": "USD",
+   "pdf_encryption": "no",
+   "ground_truth_class": "hand-read"
+  },
+  {
+   "corpus_doc": "houston_acfr_fy2025",
+   "path": "/corpus/pdfs/houston_acfr_fy2025.pdf",
+   "sha256": "ccb9d8e6396c056cec07eb9506555e2d6898b62c1fcaed106d29d13193cdbb83",
+   "pages": 362,
+   "issuer": "City of Houston, Texas",
+   "reporting_currency": "USD",
+   "pdf_encryption": "yes (print:yes copy:no change:no addNotes:yes algorithm:AES-256)",
+   "ground_truth_class": "hand-read"
+  },
+  {
+   "corpus_doc": "houston_cus_acfr_fy2025",
+   "path": "/corpus/pdfs/houston_cus_acfr_fy2025.pdf",
+   "sha256": "e9d60b0b10af4fd1fda2ef760120d3c6bfe085a4d8e6d2e5383aac9cc4d8f375",
+   "pages": 142,
+   "issuer": "City of Houston Combined Utility System (Houston Public Works)",
+   "reporting_currency": "USD",
+   "pdf_encryption": "no",
+   "ground_truth_class": "hand-read"
+  },
+  {
+   "corpus_doc": "nbim_gpfg_ar_2025",
+   "path": "/corpus/pdfs/nbim_gpfg_ar_2025.pdf",
+   "sha256": "7046f4f631f03051c7c9ab13686a4b8f96791c69a03f4c925e77536c448deba4",
+   "pages": 139,
+   "issuer": "Norges Bank Investment Management - Government Pension Fund Global",
+   "reporting_currency": "NOK",
+   "pdf_encryption": "no",
+   "ground_truth_class": "hand-read"
+  },
+  {
+   "corpus_doc": "vrl_ar_2025_26",
+   "path": "/corpus/pdfs/vrl_ar_2025_26.pdf",
+   "sha256": "1d6769a4d7a53585a56034ae91f5074e7127c8af7e42c89558cceb7b895bdba6",
+   "pages": 228,
+   "issuer": "VRL Logistics Limited",
+   "reporting_currency": "INR",
+   "pdf_encryption": "no",
+   "ground_truth_class": "hand-read"
+  },
+  {
+   "corpus_doc": "derived_mixed_nvda_pr_q3fy27",
+   "path": "/corpus/pdfs/derived_mixed_nvda_pr_q3fy27.pdf",
+   "sha256": "c0a544065fcaca750ef6e3ef50226074451629a4c1675642eac191ca595bd28e",
+   "pages": 10,
+   "issuer": "NVIDIA Corporation",
+   "reporting_currency": "USD",
+   "pdf_encryption": "no",
+   "ground_truth_class": "sec-xbrl (inherited from nvda_pr_q3fy27)"
+  }
+ ]
+}

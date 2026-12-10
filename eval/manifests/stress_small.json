@@ -1,0 +1,76 @@
+{
+ "name": "stress_small",
+ "kind": "corpus",
+ "description": "Plumbing check on three small corpus documents. External stress corpus (git-ignored). The harness mounts data/stress_corpus at /corpus; the client checks every PDF against the SHA-256 below before ingesting.",
+ "corpus_root_on_host": "data/stress_corpus",
+ "corpus_root_in_container": "/corpus",
+ "corpus_manifest_sha256": "b49613d25b5f60adf09d1c60c1e29b58c81203633146a03f1b467a6629c0bb02",
+ "ingest": "one_request_per_file",
+ "entity_aliases": {
+  "barclays_bank_plc_ar_2025.pdf": [
+   "Barclays Bank Group"
+  ],
+  "h41_20261210.pdf": [
+   "Federal Reserve Banks",
+   "Board of Governors of the Federal Reserve System",
+   "Federal Reserve System"
+  ],
+  "houston_acfr_fy2025.pdf": [
+   "City of Houston"
+  ],
+  "houston_cus_acfr_fy2025.pdf": [
+   "Houston Combined Utility System",
+   "Combined Utility System",
+   "City of Houston Combined Utility System"
+  ],
+  "ibrd_fs_jun2025.pdf": [
+   "International Bank for Reconstruction and Development",
+   "IBRD",
+   "World Bank"
+  ],
+  "mts_202609.pdf": [
+   "U.S. Government",
+   "United States Government",
+   "US Government",
+   "Federal Government"
+  ],
+  "nbim_gpfg_ar_2025.pdf": [
+   "Government Pension Fund Global",
+   "Norges Bank Investment Management",
+   "GPFG"
+  ]
+ },
+ "entity_aliases_note": "Names the reporting entity is printed under in the document, added after reading the ledger's entity names; they name the same reporter as the corpus 'issuer' field. Deliberately not aliased: 'Barclays PLC' in the Barclays Bank PLC report, 'Brookfield Infrastructure Corporation' in the BIP 20-F, 'Blue Owl Capital Corporation' in the Blue Owl Capital Inc. 10-K (different legal entities).",
+ "documents": [
+  {
+   "corpus_doc": "nvda_pr_q3fy27",
+   "path": "/corpus/pdfs/nvda_pr_q3fy27.pdf",
+   "sha256": "9a18609509e46dd846f7e1f9bc18445807f332314ff28c1d27b329082dab3813",
+   "pages": 10,
+   "issuer": "NVIDIA Corporation",
+   "reporting_currency": "USD",
+   "pdf_encryption": "no",
+   "ground_truth_class": "sec-xbrl"
+  },
+  {
+   "corpus_doc": "wipro_q2fy27_pr",
+   "path": "/corpus/pdfs/wipro_q2fy27_pr.pdf",
+   "sha256": "a6a2b25062e476c97e8fc0170e4d9855ed5cfe032c1de6480682c29697b94ad4",
+   "pages": 16,
+   "issuer": "Wipro Limited",
+   "reporting_currency": "INR (plus USD convenience translation)",
+   "pdf_encryption": "no",
+   "ground_truth_class": "hand-read"
+  },
+  {
+   "corpus_doc": "h41_20261210",
+   "path": "/corpus/pdfs/h41_20261210.pdf",
+   "sha256": "0a32ed5dec1eb37656ec6344d704b713fcf0efa2ad4979ea0f80f4280abd5552",
+   "pages": 11,
+   "issuer": "Board of Governors of the Federal Reserve System (Federal Reserve Banks)",
+   "reporting_currency": "USD",
+   "pdf_encryption": "no",
+   "ground_truth_class": "hand-read"
+  }
+ ]
+}

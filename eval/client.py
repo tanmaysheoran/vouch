@@ -29,6 +29,7 @@ import asyncpg
 import httpx
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import corpus  # noqa: E402
 from fixtures import (  # noqa: E402
     all_fixtures,
     expected_rows,
@@ -675,6 +676,12 @@ def doc_stats(data: dict[str, Any]) -> dict[str, Any]:
             "prompt_tokens": sum(int(x["prompt_tokens"]) for x in xs),
             "completion_tokens": sum(int(x["completion_tokens"]) for x in xs),
             "replay_misses": sum(1 for x in xs if any("replay miss" in str(e) for e in x["validation_errors"])),
+            "raw_observations": sum(len((x["raw_json"] or {}).get("observations", [])) for x in xs),
+            "bundles_tables_but_no_observations": sum(
+                1 for x in xs if not (x["raw_json"] or {}).get("observations") and (x["raw_json"] or {}).get("tables")),
+            "bundles_empty": sum(
+                1 for x in xs if not (x["raw_json"] or {}).get("observations") and not (x["raw_json"] or {}).get("tables")),
+            "attempt_count": doc.get("attempt_count"),
             "observations": sum(1 for o in data["observations"] if o["doc"] == name),
             "rust": st.get("rust"),
             "python": py.get("summary"),
@@ -725,7 +732,10 @@ async def run(args: argparse.Namespace) -> None:
             fixture_list.append(fx)
             files_by_phase[fx.phase].append(generate_fixture_pdf(fx, out_dir / "pdfs"))
         else:
-            files_by_phase[int(d.get("phase", 1))].append(Path(d["path"]))
+            path = Path(d["path"])
+            if d.get("sha256") and corpus.sha256_file(path) != d["sha256"]:
+                raise SystemExit(f"SHA-256 mismatch for {path}: the corpus changed since the manifest was written")
+            files_by_phase[int(d.get("phase", 1))].append(path)
 
     pool = await asyncpg.create_pool(dsn=os.environ["DATABASE_URL"], min_size=1, max_size=4)
     t_start = time.monotonic()
@@ -733,7 +743,17 @@ async def run(args: argparse.Namespace) -> None:
     for phase in sorted(files_by_phase):
         files = files_by_phase[phase]
         print(f"Phase {phase}: ingesting {[p.name for p in files]}", flush=True)
-        resp = await ingest(args.api, files)
+        if manifest.get("ingest") == "one_request_per_file":
+            # still one backlog (all requests go out back to back), but neither the client nor
+            # the API holds every PDF in memory at once
+            doc_ids, batch_ids = [], []
+            for p in files:
+                r = await ingest(args.api, [p])
+                doc_ids += r["doc_ids"]
+                batch_ids.append(r["batch_id"])
+            resp = {"doc_ids": doc_ids, "batch_id": batch_ids}
+        else:
+            resp = await ingest(args.api, files)
         waited = await wait_for_documents(pool, resp["doc_ids"], args.timeout)
         phases.append({"phase": phase, "files": [p.name for p in files], "batch_id": resp["batch_id"], "wall_s": round(waited, 1)})
     wall = time.monotonic() - t_start
@@ -769,6 +789,20 @@ def report(manifest: dict[str, Any], fixture_list: list[Any], data: dict[str, An
     }
 
     details: dict[str, Any] = {}
+    corpus_docs = [d for d in manifest["documents"] if "corpus_doc" in d]
+    if corpus_docs:
+        root = Path(manifest["corpus_root_in_container"])
+        expected = []
+        for d in corpus_docs:
+            expected += corpus.load_expected(root, d["corpus_doc"], d["issuer"], Path(d["path"]).name)
+        bundles_by_doc = {}
+        for d in corpus_docs:
+            bpath = out_dir / "docs" / Path(d["path"]).name / "bundles.json"
+            bundles_by_doc[Path(d["path"]).name] = json.loads(bpath.read_text()) if bpath.exists() else []
+        scored = corpus.score_corpus(expected, data, bundles_by_doc, manifest.get("entity_aliases", {}))
+        outcomes = scored.pop("outcomes")
+        summary["corpus_recall"] = scored
+        details = {"expected": expected, "outcomes": outcomes}
     if fixture_list:
         expected = [r for fx in fixture_list for r in expected_rows(fx)]
         scored = score(expected, data["observations"])
@@ -823,6 +857,11 @@ def report(manifest: dict[str, Any], fixture_list: list[Any], data: dict[str, An
 
     write_json(out_dir / "summary.json", summary)
     write_json(out_dir / "details.json", details)
+    cr = summary.get("corpus_recall")
+    if cr:
+        a_ = cr["independent_sources"]
+        print(f"{manifest['name']}: recall={a_['recall']} ({a_['found']}/{a_['expected']} independent facts), "
+              f"with plausible metric={a_['recall_with_plausible_metric']}; statuses={a_['status_counts']}")
     acc = summary.get("accuracy")
     if acc:
         print(f"{manifest['name']}: P={acc['precision']} R={acc['recall']} F1={acc['f1']} exact={acc['exact']}/{acc['expected']} "

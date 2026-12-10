@@ -3,6 +3,7 @@
 
   run       bring up an isolated stack on a fresh database, ingest a manifest, score, export,
             tear down. Mock mode by default; --mode real needs an explicit flag (paid APIs).
+  corpus-manifest  write eval/manifests/stress*.json from data/stress_corpus (paths + SHA-256).
   rescore   recompute reports of a finished run from its raw_dump.json (no stack, no calls).
   compare   diff a result against a committed baseline; exit 1 on an F1 or exact-match drop.
   spread    aggregate several runs of the same suite (min / mean / max per metric).
@@ -34,7 +35,8 @@ STACKS = {
     "mock": {"project": "vouch_test", "file": "stacks/test.yml"},
     "real": {"project": "vouch_evalreal", "file": "stacks/eval-real.yml"},
 }
-SUITES = ["original", "new", "samples"]
+SUITES = ["original", "new", "samples", "stress", "stress_small"]
+CORPUS_DIR = REPO / "data" / "stress_corpus"
 REAL_FLAG = "--i-understand-this-calls-paid-apis"
 
 
@@ -209,6 +211,52 @@ def cmd_run(args: argparse.Namespace) -> None:
         raise SystemExit(1)
 
 
+def cmd_corpus_manifest(args: argparse.Namespace) -> None:
+    import hashlib
+
+    root = Path(args.corpus).resolve()
+    src = json.loads((root / "manifest.json").read_text())
+    docs = []
+    for d in src["documents"]:
+        pdf = root / d["file"]
+        sha = hashlib.sha256(pdf.read_bytes()).hexdigest()
+        if d.get("sha256") and d["sha256"] != sha:
+            raise SystemExit(f"{pdf}: SHA-256 differs from the corpus manifest")
+        docs.append({
+            "corpus_doc": Path(d["file"]).stem,
+            "path": f"/corpus/{d['file']}",
+            "sha256": sha,
+            "pages": d["pages"],
+            "issuer": d["issuer"],
+            "reporting_currency": d.get("reporting_currency"),
+            "pdf_encryption": d.get("pdf_encryption"),
+            "ground_truth_class": (d.get("ground_truth") or {}).get("class_"),
+        })
+    base = {
+        "kind": "corpus",
+        "description": "External stress corpus (git-ignored). The harness mounts data/stress_corpus at /corpus; "
+                       "the client checks every PDF against the SHA-256 below before ingesting.",
+        "corpus_root_on_host": "data/stress_corpus",
+        "corpus_root_in_container": "/corpus",
+        "corpus_manifest_sha256": hashlib.sha256((root / "manifest.json").read_bytes()).hexdigest(),
+        "ingest": "one_request_per_file",
+        "entity_aliases": {},
+    }
+    existing = REPO / "eval/manifests/stress.json"
+    if existing.exists():  # aliases are curated by hand; keep them
+        old = json.loads(existing.read_text())
+        base["entity_aliases"] = old.get("entity_aliases", {})
+        if "entity_aliases_note" in old:
+            base["entity_aliases_note"] = old["entity_aliases_note"]
+    out = {"name": "stress", **base, "documents": docs}
+    (REPO / "eval/manifests/stress.json").write_text(json.dumps(out, indent=1) + "\n")
+    small = {"name": "stress_small", **base,
+             "description": "Plumbing check on three small corpus documents. " + base["description"],
+             "documents": [d for d in docs if d["corpus_doc"] in ("nvda_pr_q3fy27", "h41_20261210", "wipro_q2fy27_pr")]}
+    (REPO / "eval/manifests/stress_small.json").write_text(json.dumps(small, indent=1) + "\n")
+    print(f"wrote eval/manifests/stress.json ({len(docs)} documents) and stress_small.json")
+
+
 def cmd_rescore(args: argparse.Namespace) -> None:
     for target in args.results:
         out_dir = Path(target).resolve()
@@ -216,7 +264,8 @@ def cmd_rescore(args: argparse.Namespace) -> None:
         run_id = out_dir.parent.name
         cassettes = out_dir.parent / "cassettes" / suite
         cmd = ["docker", "run", "--rm", "--network", "none", "--user", f"{os.getuid()}:{os.getgid()}",
-               "-v", f"{REPO / 'eval'}:/eval:ro", "-v", f"{out_dir.parent.parent}:/results"]
+               "-v", f"{REPO / 'eval'}:/eval:ro", "-v", f"{out_dir.parent.parent}:/results",
+               "-v", f"{CORPUS_DIR}:/corpus:ro"]
         extra = []
         if cassettes.is_dir():
             cmd += ["-v", f"{cassettes}:/cassettes:ro"]
@@ -430,6 +479,10 @@ def main() -> None:
     r.add_argument("--no-build", action="store_true")
     r.add_argument(REAL_FLAG, action="store_true", dest="i_understand_this_calls_paid_apis")
     r.set_defaults(func=cmd_run)
+
+    cm = sub.add_parser("corpus-manifest")
+    cm.add_argument("--corpus", default=str(CORPUS_DIR))
+    cm.set_defaults(func=cmd_corpus_manifest)
 
     rs = sub.add_parser("rescore")
     rs.add_argument("results", nargs="+", help="data/eval_runs/<run-id>/<suite>")

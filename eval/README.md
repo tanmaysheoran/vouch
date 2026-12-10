@@ -39,6 +39,37 @@ whose bundles do not depend on embeddings (every node of a small document is inc
 For `samples`, retrieval ranks nodes by embedding similarity, so replay there needs
 `--mode real --replay ...` (real embeddings, which cost a little; no LLM calls).
 
+## Stress corpus (real documents, recall only)
+
+`data/stress_corpus/` (git-ignored, assembled separately) holds 31 public PDFs and
+self-describing ground truth (`ground_truth/<doc>.facts.json`, values from SEC XBRL, IRS 990
+and Treasury data, plus a few hand-read rows). `corpus.py` scores a run against it:
+
+- Matching is on entity, period (instants: period end equal to the instant date) and
+  currency, then on the value as printed (e.g. 313,122 million for a source value of
+  313,121,685,246.84). Metric-name agreement is reported separately
+  (`recall_with_plausible_metric`) using a conservative word-overlap heuristic, because the
+  pipeline invents its own metric codes.
+- A value match on a number printed with fewer than three significant digits counts only if
+  the metric is also plausible (otherwise `short_value_unconfirmed`).
+- Same digits at another power of ten is a scale error; opposite sign is a sign error.
+- Every miss gets one cause from the exports (page never in a bundle; page in a bundle but
+  the number is not in the parsed text; in the text but the model returned nothing; returned
+  only inside a table; returned but lost in promotion or overwritten by another document).
+- No precision or F1: each document prints far more numbers than are expected, so an
+  unmatched ledger row is not an error. Precision on real documents comes from page audits.
+- Hand-read rows are reported apart from independently sourced rows.
+
+`manifests/stress.json` references each PDF by path and SHA-256 (the client refuses a
+changed file) and carries the few entity aliases used, with the reasons, in
+`entity_aliases_note`. Regenerate it with `python3 eval/harness.py corpus-manifest`
+(aliases are kept). `stress_small` is a three-document plumbing check.
+
+```bash
+make eval-real CONFIRM_REAL_API_SPEND=yes EVAL_SUITES=stress EVAL_ARGS="--record --timeout 10800"
+python3 eval/harness.py rescore data/eval_runs/<run-id>/stress   # re-score without a stack
+```
+
 ## Committed baselines
 
 - `baselines/mock/{original,new}/`: mock mode (identical across runs).
@@ -46,6 +77,10 @@ For `samples`, retrieval ranks nodes by embedding similarity, so replay there ne
   with `spread_{original,new}.json` (min / mean / max per metric) and, under
   `r*/cassettes/`, every recorded LLM response for those runs (synthetic text only, about
   0.7 MB in total) so they can be replayed without spend.
+- `baselines/real/stress/`: one real run of the 31-document stress corpus queued as one
+  backlog (summary with recall, per-document timings and coverage). Its exports
+  (`data/eval_runs/real-stress-r1/stress/docs/`, 35 MB) and recordings
+  (`data/eval_runs/real-stress-r1/cassettes/stress/`, 12 MB) stay local.
 - `baselines/real/samples/`: one real run of `sample_pdfs/` (speed, coverage, tokens).
   Its recordings (1.4 MB of text from the public reports) are not committed; they live in
   `data/eval_runs/real-samples-r1/cassettes/samples/` on the machine that made them.
