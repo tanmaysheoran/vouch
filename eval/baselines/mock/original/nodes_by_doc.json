@@ -1,0 +1,282 @@
+{
+ "apex_q1_q2_2025.pdf": {
+  "nodes": [
+   {
+    "page": 1,
+    "type": "prose_snippet",
+    "section_path": "Schedule of Disbursements",
+    "raw_content": "During Q1 2025, Apex Infra Fund II completed initial capital deployments across core infrastructure assets. Tranche A was drawn at $14.5 million for SolarGrid Holdings.",
+    "proxy_text": "During Q1 2025, Apex Infra Fund II completed initial capital deployments across core infrastructure assets. Tranche A was drawn at $14.5 million for SolarGrid Holdings.",
+    "extracted_numbers": [
+     1.0,
+     2025.0,
+     14.5
+    ],
+    "embedded": true
+   },
+   {
+    "page": 1,
+    "type": "section",
+    "section_path": "Apex Infra Fund II - Financial & Disbursement Report (Q1-Q2 2025)",
+    "raw_content": "Apex Infra Fund II - Financial & Disbursement Report (Q1-Q2 2025)",
+    "proxy_text": "",
+    "extracted_numbers": [],
+    "embedded": false
+   },
+   {
+    "page": 1,
+    "type": "section",
+    "section_path": "Consolidated Financial Summary (in $ millions)",
+    "raw_content": "Consolidated Financial Summary (in $ millions)",
+    "proxy_text": "",
+    "extracted_numbers": [],
+    "embedded": false
+   },
+   {
+    "page": 1,
+    "type": "section",
+    "section_path": "Schedule of Disbursements",
+    "raw_content": "Schedule of Disbursements",
+    "proxy_text": "",
+    "extracted_numbers": [],
+    "embedded": false
+   },
+   {
+    "page": 1,
+    "type": "table",
+    "section_path": "Consolidated Financial Summary (in $ millions)",
+    "raw_content": "| Metric | Q1 2025 | Q2 2025 |\n|:------------------|:-------|:-------|\n| Revenue | 100.0 | 120.0 |\n| Cost of Revenue | 40.0 | 48.0 |\n| Gross Profit | 60.0 | 72.0 |\n| Operating Expenses | 15.0 | 18.0 |\n| Operating Income | 45.0 | 54.0 |\n| Net Income | 30.0 | 36.0 |",
+    "proxy_text": "Section: Consolidated Financial Summary (in $ millions) | Table: Consolidated Financial Summary (in $ millions) | Columns: Metric | Q1 2025 | Q2 2025 / Revenue | 100.0 | 120.0 / Cost of Revenue | 40.0 | 48.0",
+    "extracted_numbers": [
+     1.0,
+     2025.0,
+     2.0,
+     2025.0,
+     100.0,
+     120.0,
+     40.0,
+     48.0,
+     60.0,
+     72.0,
+     15.0,
+     18.0,
+     45.0,
+     54.0,
+     30.0,
+     36.0
+    ],
+    "embedded": true
+   },
+   {
+    "page": 1,
+    "type": "table",
+    "section_path": "Schedule of Disbursements",
+    "raw_content": "| Recipient | Tranche | Period | Amount | Notes |\n|:------------------|:---------|:-------|:------|:-------|\n| SolarGrid Holdings | Tranche A | Q1 2025 | $14.5 | Note 14 |",
+    "proxy_text": "Section: Schedule of Disbursements | Table: During Q1 2025, Apex Infra Fund II completed initial capital deployments across core infrastructure assets. Tranche A was drawn at $14.5 million for SolarGrid Holdings. | Columns: Recipient | Tranche | Period | Amount | Notes / SolarGrid Holdings | Tranche A | Q1 2025 | $14.5 | Note 14",
+    "extracted_numbers": [
+     1.0,
+     2025.0,
+     14.5,
+     14.0
+    ],
+    "embedded": true
+   },
+   {
+    "page": 2,
+    "type": "prose_snippet",
+    "section_path": "Schedule of Disbursements",
+    "raw_content": "Schedule of Disbursements (Continued) | Recipient           | Tranche   | Period  | Amount | Notes | |:-------------------|:---------|:-------|:------|:-----| | MetroRail Partners  | Tranche B | Q2 2025 | $8.0   | -     | | Total Disbursements | All       | H1 2025 | $22.5  | -     |",
+    "proxy_text": "Schedule of Disbursements (Continued) | Recipient           | Tranche   | Period  | Amount | Notes | |:-------------------|:---------|:-------|:------|:-----| | MetroRail Partners  | Tranche B | Q2 2025 | $8.0   | -     | | Total Disbursements | All       | H1 2025 | $22.5  | -     |",
+    "extracted_numbers": [
+     2.0,
+     2025.0,
+     8.0,
+     1.0,
+     2025.0,
+     22.5
+    ],
+    "embedded": true
+   },
+   {
+    "page": 2,
+    "type": "table",
+    "section_path": "Schedule of Disbursements",
+    "raw_content": "| Schedule | of Disbursements |\n| (Continued) |  |  |\n|---|---|---|---|---|---|\n| \\| Recipient | \\| Tranche | \\| Period | \\| Amount | \\| Notes | \\ |\n|  | \\|:-------------------\\|:---------\\|:-------\\|:------\\|:-----\\ |\n| \\| MetroRail | Partners \\| Tranche | B \\| Q2 | 2025 \\| $8.0 | \\| - | \\ |\n| \\| Total | Disbursements \\| All | \\| H1 | 2025 \\| $22.5 | \\| - | \\ |",
+    "proxy_text": "Columns: Schedule | of Disbursements / (Continued) / \\ | Recipient | \\ | Tranche | \\ | Period | \\ | Amount | \\ | Notes | \\",
+    "extracted_numbers": [
+     2.0,
+     2025.0,
+     8.0,
+     1.0,
+     2025.0,
+     22.5
+    ],
+    "embedded": true
+   },
+   {
+    "page": 3,
+    "type": "footnote",
+    "section_path": "Explanatory Notes",
+    "raw_content": "Note 14: The $2.5 million advisory fee offset (2.5) applies to Tranche A disbursements in Q1 2025.",
+    "proxy_text": "Note 14: The $2.5 million advisory fee offset (2.5) applies to Tranche A disbursements in Q1 2025.",
+    "extracted_numbers": [
+     14.0,
+     2.5,
+     -2.5,
+     1.0,
+     2025.0
+    ],
+    "embedded": true
+   },
+   {
+    "page": 3,
+    "type": "section",
+    "section_path": "Explanatory Notes",
+    "raw_content": "Explanatory Notes",
+    "proxy_text": "",
+    "extracted_numbers": [],
+    "embedded": false
+   }
+  ],
+  "edges": [
+   "CONTAINS p1:section:Consolidated Financial Summary (in $ mil -> p1:table:| Metric | Q1 2025 | Q2 2025 | |:-------",
+   "CONTAINS p1:section:Schedule of Disbursements -> p1:prose_snippet:During Q1 2025, Apex Infra Fund II compl",
+   "CONTAINS p1:section:Schedule of Disbursements -> p1:table:| Recipient | Tranche | Period | Amount ",
+   "CONTAINS p1:section:Schedule of Disbursements -> p2:prose_snippet:Schedule of Disbursements (Continued) | ",
+   "CONTAINS p1:section:Schedule of Disbursements -> p2:table:| Schedule | of Disbursements | | (Conti",
+   "CONTAINS p3:section:Explanatory Notes -> p3:footnote:Note 14: The $2.5 million advisory fee o",
+   "CONTINUES_TABLE p1:table:| Recipient | Tranche | Period | Amount  -> p2:table:| Schedule | of Disbursements | | (Conti",
+   "REFERENCES_FOOTNOTE p1:table:| Recipient | Tranche | Period | Amount  -> p3:footnote:Note 14: The $2.5 million advisory fee o"
+  ]
+ },
+ "apex_q3_2025.pdf": {
+  "nodes": [
+   {
+    "page": 1,
+    "type": "section",
+    "section_path": "Apex Infrastructure Fd. 2 - Q3 2025 Quarterly Report",
+    "raw_content": "Apex Infrastructure Fd. 2 - Q3 2025 Quarterly Report",
+    "proxy_text": "",
+    "extracted_numbers": [],
+    "embedded": false
+   },
+   {
+    "page": 1,
+    "type": "section",
+    "section_path": "Consolidated Financial Summary (in $ millions)",
+    "raw_content": "Consolidated Financial Summary (in $ millions)",
+    "proxy_text": "",
+    "extracted_numbers": [],
+    "embedded": false
+   },
+   {
+    "page": 1,
+    "type": "table",
+    "section_path": "Consolidated Financial Summary (in $ millions)",
+    "raw_content": "| Metric | Q3 2025 |\n|:------------------|:-------|\n| Revenue | 140.0 |\n| Cost of Revenue | 56.0 |\n| Gross Profit | 84.0 |\n| Operating Expenses | 20.0 |\n| Operating Income | 64.0 |\n| Net Income | 42.0 |",
+    "proxy_text": "Section: Consolidated Financial Summary (in $ millions) | Table: Consolidated Financial Summary (in $ millions) | Columns: Metric | Q3 2025 / Revenue | 140.0 / Cost of Revenue | 56.0",
+    "extracted_numbers": [
+     3.0,
+     2025.0,
+     140.0,
+     56.0,
+     84.0,
+     20.0,
+     64.0,
+     42.0
+    ],
+    "embedded": true
+   },
+   {
+    "page": 2,
+    "type": "prose_snippet",
+    "section_path": "Consolidated Financial Summary (in $ millions)",
+    "raw_content": "Schedule of Disbursements | Recipient           | Tranche   | Period  | Amount | Notes | |:-------------------|:---------|:-------|:------|:-----| | SolarGrid Holdings  | Tranche C | Q3 2025 | $11.0  | -     | | Total Disbursements | All       | Q3 2025 | $11.0  | -     |",
+    "proxy_text": "Schedule of Disbursements | Recipient           | Tranche   | Period  | Amount | Notes | |:-------------------|:---------|:-------|:------|:-----| | SolarGrid Holdings  | Tranche C | Q3 2025 | $11.0  | -     | | Total Disbursements | All       | Q3 2025 | $11.0  | -     |",
+    "extracted_numbers": [
+     3.0,
+     2025.0,
+     11.0,
+     3.0,
+     2025.0,
+     11.0
+    ],
+    "embedded": true
+   },
+   {
+    "page": 2,
+    "type": "table",
+    "section_path": "Consolidated Financial Summary (in $ millions)",
+    "raw_content": "| Schedule | of Disbursements |\n|---|---|---|---|---|---|\n| \\| Recipient | \\| Tranche | \\| Period | \\| Amount | \\| Notes | \\ |\n|  | \\|:-------------------\\|:---------\\|:-------\\|:------\\|:-----\\ |\n| \\| SolarGrid | Holdings \\| Tranche | C \\| Q3 | 2025 \\| $11.0 | \\| - | \\ |\n| \\| Total | Disbursements \\| All | \\| Q3 | 2025 \\| $11.0 | \\| - | \\ |",
+    "proxy_text": "Columns: Schedule | of Disbursements / \\ | Recipient | \\ | Tranche | \\ | Period | \\ | Amount | \\ | Notes | \\ / \\ | :-------------------\\ | :---------\\ | :-------\\ | :------\\ | :-----\\",
+    "extracted_numbers": [
+     3.0,
+     2025.0,
+     11.0,
+     3.0,
+     2025.0,
+     11.0
+    ],
+    "embedded": true
+   }
+  ],
+  "edges": [
+   "CONTAINS p1:section:Consolidated Financial Summary (in $ mil -> p1:table:| Metric | Q3 2025 | |:-----------------",
+   "CONTAINS p1:section:Consolidated Financial Summary (in $ mil -> p2:prose_snippet:Schedule of Disbursements | Recipient | ",
+   "CONTAINS p1:section:Consolidated Financial Summary (in $ mil -> p2:table:| Schedule | of Disbursements | |---|---"
+  ]
+ },
+ "apex_q4_2025_expanded.pdf": {
+  "nodes": [
+   {
+    "page": 1,
+    "type": "prose_snippet",
+    "section_path": null,
+    "raw_content": "Apex Infra Fund II - Q4 2025 Expanded Financial Statements Consolidated Financial Summary (in $ millions) |:---------------------------|:-------| | Operating Expenses          | 22.0    | | Operating Income            | 74.0    | | Depreciation & Amortization | 10.0    | | Interest Expense            | 6.0     || Net Income | 54.0 |",
+    "proxy_text": "Apex Infra Fund II - Q4 2025 Expanded Financial Statements Consolidated Financial Summary (in $ millions) |:---------------------------|:-------| | Operating Expenses          | 22.0    | | Operating Income            | 74.0    | | Depreciation & Amortization | 10.0    | | Interest Expense            | 6.0     || Net Income | 54.0 |",
+    "extracted_numbers": [
+     4.0,
+     2025.0,
+     22.0,
+     74.0,
+     10.0,
+     6.0,
+     54.0
+    ],
+    "embedded": true
+   },
+   {
+    "page": 1,
+    "type": "table",
+    "section_path": null,
+    "raw_content": "| Apex Infra | Fund II - | Q4 2025 Expanded Financial Statements |\n|---|---|---|\n| **Consolidated** | **Financial** | **Summary (in $ millions)** |\n| \\| Metric | \\| Q4 | 2025 \\ |\n|  | \\|:---------------------------\\|:-------\\ |\n| \\| Revenue | \\| 160.0 | \\ |\n| \\| Cost of Revenue | \\| 64.0 | \\ |\n| \\| Gross Profit | \\| 96.0 | \\ |\n| \\| Operating Expenses | \\| 22.0 | \\ |\n| \\| Operating Income | \\| 74.0 | \\ |\n| \\| Depreciation & | Amortization \\| 10.0 | \\ |\n| \\| EBITDA | \\| 84.0 | \\ |\n| \\| Interest Expense | \\| 6.0 | \\ |\n| \\| Tax Expense | \\| 14.0 | \\ |\n| \\| Net Income | \\| 54.0 | \\ |\n| Metric | Q4 2025 |\n| Revenue | 160.0 |\n| Cost of Revenue | 64.0 |\n| Gross Profit | 96.0 |\n| EBITDA | 84.0 |\n| Tax Expense | 14.0 |",
+    "proxy_text": "Columns: Apex Infra | Fund II - | Q4 2025 Expanded Financial Statements / **Consolidated** | **Financial** | **Summary (in $ millions)** / \\ | Metric | \\ | Q4 | 2025 \\",
+    "extracted_numbers": [
+     4.0,
+     2025.0,
+     4.0,
+     2025.0,
+     160.0,
+     64.0,
+     96.0,
+     22.0,
+     74.0,
+     10.0,
+     84.0,
+     6.0,
+     14.0,
+     54.0,
+     4.0,
+     2025.0,
+     160.0,
+     64.0,
+     96.0,
+     84.0,
+     14.0
+    ],
+    "embedded": true
+   }
+  ],
+  "edges": []
+ }
+}

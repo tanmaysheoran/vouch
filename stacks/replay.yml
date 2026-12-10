@@ -1,0 +1,21 @@
+# Overlay that turns on LLM record/replay for api and python-worker (see
+# python-pipeline/extractor/llm_replay.py). Used by eval/harness.py --record/--replay;
+# VOUCH_LLM_REPLAY_DIR is a host directory.
+services:
+  api:
+    environment:
+      LLM_REPLAY_MODE: ${VOUCH_LLM_REPLAY_MODE:?set record or replay}
+      LLM_REPLAY_DIR: /cassettes
+    volumes:
+      - ${VOUCH_LLM_REPLAY_DIR:?host directory for recordings}:/cassettes
+  python-worker:
+    environment:
+      LLM_REPLAY_MODE: ${VOUCH_LLM_REPLAY_MODE:?set record or replay}
+      LLM_REPLAY_DIR: /cassettes
+    volumes:
+      - ${VOUCH_LLM_REPLAY_DIR:?host directory for recordings}:/cassettes
+  eval:
+    environment:
+      LLM_REPLAY_MODE: ${VOUCH_LLM_REPLAY_MODE:?set record or replay}
+    volumes:
+      - ${VOUCH_LLM_REPLAY_DIR:?host directory for recordings}:/cassettes:ro

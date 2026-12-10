@@ -1,0 +1,402 @@
+{
+ "northwind_fy2025_thousands.pdf": {
+  "nodes": [
+   {
+    "page": 1,
+    "type": "prose_snippet",
+    "section_path": null,
+    "raw_content": "Northwind Logistics Inc. - Annual Report 2025 All figures are for the fiscal years ended December 31, 2025 and 2024. Consolidated Statement of Operations | Line Item          | FY2025  | FY2024  | |:------------------|:-------|:-------| | Revenue            | 482,150 | 455,300 | | Cost of Revenue    | 301,420 | 290,110 | | Gross Profit       | 180,730 | 165,190 | | Operating Expenses | 95,400  | 91,250  | | Operating Income   | 85,330  | 73,940  | | Net Income         | 61,870  | 52,410  |",
+    "proxy_text": "Northwind Logistics Inc. - Annual Report 2025 All figures are for the fiscal years ended December 31, 2025 and 2024. Consolidated Statement of Operations | Line Item          | FY2025  | FY2024  | |:------------------|:-------|:-------| | Revenue            | 482,150 | 455,300 | | Cost of Revenue    | 301,420 | 290,110 | | Gross Profit       | 180,730 | 165,190 | | Operating Expenses | 95,400  | 91,250  | | Operating Income   | 85,330  | 73,940  | | Net Income         | 61,870  | 52,410  |",
+    "extracted_numbers": [
+     2025.0,
+     31.0,
+     2025.0,
+     2024.0,
+     2025.0,
+     2024.0,
+     482150.0,
+     455300.0,
+     301420.0,
+     290110.0,
+     180730.0,
+     165190.0,
+     95400.0,
+     91250.0,
+     85330.0,
+     73940.0,
+     61870.0,
+     52410.0
+    ],
+    "embedded": true
+   },
+   {
+    "page": 1,
+    "type": "table",
+    "section_path": null,
+    "raw_content": "| Northwind |  | Logistics | Inc. - Annual Report 2025 |\n|---|---|---|---|\n| All figures are | for the fiscal years | ended | December 31, 2025 and 2024. |\n| **Consolidated** | **Statement** | **of** | **Operations** |\n| (in thousands) |  |  |  |\n| \\| Line Item | \\| FY2025 | \\| FY2024 | \\ |\n|  | \\|:------------------\\|:-------\\|:-------\\ |\n| \\| Revenue | \\| 482,150 | \\| 455,300 | \\ |\n| \\| Cost of | Revenue \\| 301,420 | \\| 290,110 | \\ |\n| \\| Gross | Profit \\| 180,730 | \\| 165,190 | \\ |\n| \\| Operating | Expenses \\| 95,400 | \\| 91,250 | \\ |\n| \\| Operating | Income \\| 85,330 | \\| 73,940 | \\ |\n| \\| Net Income | \\| 61,870 | \\| 52,410 | \\ |",
+    "proxy_text": "Columns: Northwind | Logistics | Inc. - Annual Report 2025 / All figures are | for the fiscal years | ended | December 31, 2025 and 2024. / **Consolidated** | **Statement** | **of** | **Operations**",
+    "extracted_numbers": [
+     2025.0,
+     31.0,
+     2025.0,
+     2024.0,
+     2025.0,
+     2024.0,
+     482150.0,
+     455300.0,
+     301420.0,
+     290110.0,
+     180730.0,
+     165190.0,
+     95400.0,
+     91250.0,
+     85330.0,
+     73940.0,
+     61870.0,
+     52410.0
+    ],
+    "embedded": true
+   }
+  ],
+  "edges": []
+ },
+ "bharat_steel_q3_fy26_crores.pdf": {
+  "nodes": [
+   {
+    "page": 1,
+    "type": "section",
+    "section_path": "Bharat Steel Limited - Unaudited Financial Results for the Quarter Ended December 31, 2025",
+    "raw_content": "Bharat Steel Limited - Unaudited Financial Results for the Quarter Ended December 31, 2025",
+    "proxy_text": "",
+    "extracted_numbers": [],
+    "embedded": false
+   },
+   {
+    "page": 1,
+    "type": "section",
+    "section_path": "Statement of Standalone Financial Results",
+    "raw_content": "Statement of Standalone Financial Results",
+    "proxy_text": "",
+    "extracted_numbers": [],
+    "embedded": false
+   },
+   {
+    "page": 1,
+    "type": "table",
+    "section_path": "Statement of Standalone Financial Results",
+    "raw_content": "| Particulars | Q3 FY26 | Q3 FY25 | FY 2024-25 |\n|:-------------------------|:---------|:---------|:----------|\n| Revenue from Operations | 12,480.55 | 11,902.10 | 46,215.80 |\n| Total Expenses | 10,915.20 | 10,640.75 | 41,380.45 |\n| Profit Before Tax | 1,565.35 | 1,261.35 | 4,835.35 |\n| Tax Expense | 398.10 | 321.60 | 1,230.90 |\n| Net Profit | 1,167.25 | 939.75 | 3,604.45 |\n| Basic EPS (Rs. per share) | 23.45 | 18.90 | 72.10 |",
+    "proxy_text": "Section: Statement of Standalone Financial Results | Table: (₹ in crores, except per share data) | Columns: Particulars | Q3 FY26 | Q3 FY25 | FY 2024-25 / Revenue from Operations | 12,480.55 | 11,902.10 | 46,215.80 / Total Expenses | 10,915.20 | 10,640.75 | 41,380.45",
+    "extracted_numbers": [
+     3.0,
+     26.0,
+     3.0,
+     25.0,
+     2024.0,
+     -25.0,
+     12480.55,
+     11902.1,
+     46215.8,
+     10915.2,
+     10640.75,
+     41380.45,
+     1565.35,
+     1261.35,
+     4835.35,
+     398.1,
+     321.6,
+     1230.9,
+     1167.25,
+     939.75,
+     3604.45,
+     23.45,
+     18.9,
+     72.1
+    ],
+    "embedded": true
+   }
+  ],
+  "edges": [
+   "CONTAINS p1:section:Statement of Standalone Financial Result -> p1:table:| Particulars | Q3 FY26 | Q3 FY25 | FY 2"
+  ]
+ },
+ "crestline_q2_2025_negatives.pdf": {
+  "nodes": [
+   {
+    "page": 1,
+    "type": "prose_snippet",
+    "section_path": "Crestline Software Corp. - Q2 2025 Earnings Summary",
+    "raw_content": "Other income (expense), net was −6.1 million in Q2 2025, compared with 2.4 million in Q2 2024.",
+    "proxy_text": "Other income (expense), net was −6.1 million in Q2 2025, compared with 2.4 million in Q2 2024.",
+    "extracted_numbers": [
+     6.1,
+     2.0,
+     2025.0,
+     2.4,
+     2.0,
+     2024.0
+    ],
+    "embedded": true
+   },
+   {
+    "page": 1,
+    "type": "section",
+    "section_path": "Crestline Software Corp. - Q2 2025 Earnings Summary",
+    "raw_content": "Crestline Software Corp. - Q2 2025 Earnings Summary",
+    "proxy_text": "",
+    "extracted_numbers": [],
+    "embedded": false
+   },
+   {
+    "page": 1,
+    "type": "table",
+    "section_path": "Crestline Software Corp. - Q2 2025 Earnings Summary",
+    "raw_content": "| Metric | Q2 2025 | Q2 2024 |\n|:-----------------------|:-------|:-------|\n| Revenue | 812.4 | 745.9 |\n| Operating Income (Loss) | (42.7) | 18.3 |\n| Net Income (Loss) | (51.2) | 15.0 |\n| Gross Margin | 68.4% | 66.1% |\n| Diluted EPS | (0.38) | 0.11 |",
+    "proxy_text": "Section: Crestline Software Corp. - Q2 2025 Earnings Summary | Table: **Condensed Statement of Operations (in millions, except per-share data and percentages)** | Columns: Metric | Q2 2025 | Q2 2024 / Revenue | 812.4 | 745.9 / Operating Income (Loss) | (42.7) | 18.3",
+    "extracted_numbers": [
+     2.0,
+     2025.0,
+     2.0,
+     2024.0,
+     812.4,
+     745.9,
+     -42.7,
+     18.3,
+     -51.2,
+     15.0,
+     68.4,
+     66.1,
+     -0.38,
+     0.11
+    ],
+    "embedded": true
+   }
+  ],
+  "edges": [
+   "CONTAINS p1:section:Crestline Software Corp. - Q2 2025 Earni -> p1:prose_snippet:Other income (expense), net was −6.1 mil",
+   "CONTAINS p1:section:Crestline Software Corp. - Q2 2025 Earni -> p1:table:| Metric | Q2 2025 | Q2 2024 | |:-------"
+  ]
+ },
+ "harbor_fy2025_two_tables.pdf": {
+  "nodes": [
+   {
+    "page": 1,
+    "type": "section",
+    "section_path": "Balance Sheet as of December 31, 2025",
+    "raw_content": "Balance Sheet as of December 31, 2025",
+    "proxy_text": "",
+    "extracted_numbers": [],
+    "embedded": false
+   },
+   {
+    "page": 1,
+    "type": "section",
+    "section_path": "Cash Flow Summary for the Year Ended December 31, 2025",
+    "raw_content": "Cash Flow Summary for the Year Ended December 31, 2025",
+    "proxy_text": "",
+    "extracted_numbers": [],
+    "embedded": false
+   },
+   {
+    "page": 1,
+    "type": "section",
+    "section_path": "Harbor Freight Partners LP - Annual Financial Statements 2025 (in USD thousands)",
+    "raw_content": "Harbor Freight Partners LP - Annual Financial Statements 2025 (in USD thousands)",
+    "proxy_text": "",
+    "extracted_numbers": [],
+    "embedded": false
+   },
+   {
+    "page": 1,
+    "type": "table",
+    "section_path": "Balance Sheet as of December 31, 2025",
+    "raw_content": "| Item | Dec 31, 2025 |\n|:-----------------|:------------|\n| Total Assets | 1,284,600 |\n| Total Liabilities | 702,350 |\n| Total Equity | 582,250 |",
+    "proxy_text": "Section: Balance Sheet as of December 31, 2025 | Table: Balance Sheet as of December 31, 2025 | Columns: Item | Dec 31, 2025 / Total Assets | 1,284,600 / Total Liabilities | 702,350",
+    "extracted_numbers": [
+     31.0,
+     2025.0,
+     1284600.0,
+     702350.0,
+     582250.0
+    ],
+    "embedded": true
+   },
+   {
+    "page": 1,
+    "type": "table",
+    "section_path": "Cash Flow Summary for the Year Ended December 31, 2025",
+    "raw_content": "| Item | FY2025 |\n|:-------------------|:--------|\n| Operating Cash Flow | 143,900 |\n| Investing Cash Flow | (88,200) |\n| Financing Cash Flow | (31,450) |",
+    "proxy_text": "Section: Cash Flow Summary for the Year Ended December 31, 2025 | Table: Cash Flow Summary for the Year Ended December 31, 2025 | Columns: Item | FY2025 / Operating Cash Flow | 143,900 / Investing Cash Flow | (88,200)",
+    "extracted_numbers": [
+     2025.0,
+     143900.0,
+     -88200.0,
+     -31450.0
+    ],
+    "embedded": true
+   }
+  ],
+  "edges": [
+   "CONTAINS p1:section:Balance Sheet as of December 31, 2025 -> p1:table:| Item | Dec 31, 2025 | |:--------------",
+   "CONTAINS p1:section:Cash Flow Summary for the Year Ended Dec -> p1:table:| Item | FY2025 | |:-------------------|"
+  ]
+ },
+ "meridian_fy2025_continued.pdf": {
+  "nodes": [
+   {
+    "page": 1,
+    "type": "section",
+    "section_path": "Meridian Water Utility - Statement of Revenues and Expenses",
+    "raw_content": "Meridian Water Utility - Statement of Revenues and Expenses",
+    "proxy_text": "",
+    "extracted_numbers": [],
+    "embedded": false
+   },
+   {
+    "page": 1,
+    "type": "section",
+    "section_path": "Statement of Revenues and Expenses (in $ millions, fiscal years ended December 31)",
+    "raw_content": "Statement of Revenues and Expenses (in $ millions, fiscal years ended December 31)",
+    "proxy_text": "",
+    "extracted_numbers": [],
+    "embedded": false
+   },
+   {
+    "page": 1,
+    "type": "table",
+    "section_path": "Statement of Revenues and Expenses (in $ millions, fiscal years ended December 31)",
+    "raw_content": "| Line Item | FY2025 | FY2024 |\n|:--------------------------|:------|:------|\n| Water Sales Revenue | 210.4 | 198.6 |\n| Wastewater Fees | 95.3 | 90.1 |\n| Total Operating Revenues | 305.7 | 288.7 |\n| Operations and Maintenance | 142.8 | 135.2 |",
+    "proxy_text": "Section: Statement of Revenues and Expenses (in $ millions, fiscal years ended December 31) | Table: Statement of Revenues and Expenses (in $ millions, fiscal years ended December 31) | Columns: Line Item | FY2025 | FY2024 / Water Sales Revenue | 210.4 | 198.6 / Wastewater Fees | 95.3 | 90.1",
+    "extracted_numbers": [
+     2025.0,
+     2024.0,
+     210.4,
+     198.6,
+     95.3,
+     90.1,
+     305.7,
+     288.7,
+     142.8,
+     135.2
+    ],
+    "embedded": true
+   },
+   {
+    "page": 2,
+    "type": "prose_snippet",
+    "section_path": "Statement of Revenues and Expenses (in $ millions, fiscal years ended December 31)",
+    "raw_content": "\\| Depreciation & Amortization | 48.6 | 45.9 | | Interest Expense | 22.1 | 23.4 | | Total Expenses | 213.5 | 204.5 | | Net Income | 92.2 | 84.2 |",
+    "proxy_text": "\\| Depreciation & Amortization | 48.6 | 45.9 | | Interest Expense | 22.1 | 23.4 | | Total Expenses | 213.5 | 204.5 | | Net Income | 92.2 | 84.2 |",
+    "extracted_numbers": [
+     48.6,
+     45.9,
+     22.1,
+     23.4,
+     213.5,
+     204.5,
+     92.2,
+     84.2
+    ],
+    "embedded": true
+   },
+   {
+    "page": 2,
+    "type": "table",
+    "section_path": "Statement of Revenues and Expenses (in $ millions, fiscal years ended December 31)",
+    "raw_content": "| \\ |\n| Depreciation | & | Amortization | \\| 48.6 \\| 45.9 \\ |\n|---|---|---|---|---|\n| \\ |\n| Interest | Expense \\ |\n| 22.1 \\ |\n| 23.4 \\ |\n| \\| Total | Expenses | \\| 213.5 | \\ |\n| 204.5 \\ |\n| \\| Net | Income | \\| 92.2 \\ |\n| 84.2 \\ |",
+    "proxy_text": "Columns: \\ / Depreciation | & | Amortization | \\ | 48.6 \\ | 45.9 \\ / \\",
+    "extracted_numbers": [
+     48.6,
+     45.9,
+     22.1,
+     23.4,
+     213.5,
+     204.5,
+     92.2,
+     84.2
+    ],
+    "embedded": true
+   }
+  ],
+  "edges": [
+   "CONTAINS p1:section:Statement of Revenues and Expenses (in $ -> p1:table:| Line Item | FY2025 | FY2024 | |:------",
+   "CONTAINS p1:section:Statement of Revenues and Expenses (in $ -> p2:prose_snippet:\\| Depreciation & Amortization | 48.6 | ",
+   "CONTAINS p1:section:Statement of Revenues and Expenses (in $ -> p2:table:| \\ | | Depreciation | & | Amortization "
+  ]
+ },
+ "summit_fy2024_original.pdf": {
+  "nodes": [
+   {
+    "page": 1,
+    "type": "section",
+    "section_path": "Consolidated Income Statement (in $ millions)",
+    "raw_content": "Consolidated Income Statement (in $ millions)",
+    "proxy_text": "",
+    "extracted_numbers": [],
+    "embedded": false
+   },
+   {
+    "page": 1,
+    "type": "section",
+    "section_path": "Summit Retail Group - Annual Report 2024",
+    "raw_content": "Summit Retail Group - Annual Report 2024",
+    "proxy_text": "",
+    "extracted_numbers": [],
+    "embedded": false
+   },
+   {
+    "page": 1,
+    "type": "table",
+    "section_path": "Consolidated Income Statement (in $ millions)",
+    "raw_content": "| Metric | FY2024 |\n|:----------|:-------|\n| Revenue | 1,250.0 |\n| Net Income | 96.5 |",
+    "proxy_text": "Section: Consolidated Income Statement (in $ millions) | Table: Consolidated Income Statement (in $ millions) | Columns: Metric | FY2024 / Revenue | 1,250.0 / Net Income | 96.5",
+    "extracted_numbers": [
+     2024.0,
+     1250.0,
+     96.5
+    ],
+    "embedded": true
+   }
+  ],
+  "edges": [
+   "CONTAINS p1:section:Consolidated Income Statement (in $ mill -> p1:table:| Metric | FY2024 | |:----------|:------"
+  ]
+ },
+ "summit_fy2024_restated.pdf": {
+  "nodes": [
+   {
+    "page": 1,
+    "type": "section",
+    "section_path": "Consolidated Income Statement - As Restated (in $ millions)",
+    "raw_content": "Consolidated Income Statement - As Restated (in $ millions)",
+    "proxy_text": "",
+    "extracted_numbers": [],
+    "embedded": false
+   },
+   {
+    "page": 1,
+    "type": "section",
+    "section_path": "Summit Retail Group - Restated Annual Report 2024 (Amendment No. 1)",
+    "raw_content": "Summit Retail Group - Restated Annual Report 2024 (Amendment No. 1)",
+    "proxy_text": "",
+    "extracted_numbers": [],
+    "embedded": false
+   },
+   {
+    "page": 1,
+    "type": "table",
+    "section_path": "Consolidated Income Statement - As Restated (in $ millions)",
+    "raw_content": "| Metric | FY2024 |\n|:----------|:-------|\n| Revenue | 1,212.0 |\n| Net Income | 81.3 |",
+    "proxy_text": "Section: Consolidated Income Statement - As Restated (in $ millions) | Table: Consolidated Income Statement - As Restated (in $ millions) | Columns: Metric | FY2024 / Revenue | 1,212.0 / Net Income | 81.3",
+    "extracted_numbers": [
+     2024.0,
+     1212.0,
+     81.3
+    ],
+    "embedded": true
+   }
+  ],
+  "edges": [
+   "CONTAINS p1:section:Consolidated Income Statement - As Resta -> p1:table:| Metric | FY2024 | |:----------|:------"
+  ]
+ }
+}

@@ -1,0 +1,466 @@
+{
+ "suite": "original",
+ "mode": "mock",
+ "llm_replay": "off",
+ "wall_s": 7.3,
+ "phases": [
+  {
+   "phase": 1,
+   "files": [
+    "apex_q1_q2_2025.pdf",
+    "apex_q3_2025.pdf",
+    "apex_q4_2025_expanded.pdf"
+   ],
+   "batch_id": "86cf0dad-72ba-4530-a543-115f17458cc7",
+   "wall_s": 7.0
+  }
+ ],
+ "totals": {
+  "documents": 3,
+  "failed_documents": 0,
+  "bundles": 5,
+  "review": 1,
+  "review_rate": 0.2,
+  "fallback": 1,
+  "fallback_rate": 0.2,
+  "prompt_tokens": 480,
+  "completion_tokens": 320,
+  "replay_misses": 0,
+  "observations": 20,
+  "line_item_tables": 3,
+  "formulas_active": [
+   "gross_profit",
+   "operating_income"
+  ],
+  "formulas_total": 2,
+  "discovery_runs": 2,
+  "discovery_failures": 0
+ },
+ "documents": {
+  "apex_q1_q2_2025.pdf": {
+   "status": "mapped",
+   "error": null,
+   "pages": 3,
+   "bundles": 2,
+   "review": 0,
+   "fallback": 0,
+   "prompt_tokens": 240,
+   "completion_tokens": 160,
+   "replay_misses": 0,
+   "observations": 14,
+   "rust": {
+    "db_ms": 20,
+    "edges": 8,
+    "nodes": 10,
+    "pages": 3,
+    "embed_ms": 0,
+    "embedded": 6,
+    "parse_ms": 19,
+    "total_ms": 40,
+    "started_at": "2026-12-10T22:18:05.977456604+00:00",
+    "finished_at": "2026-12-10T22:18:06.017535537+00:00"
+   },
+   "python": {
+    "review": 0,
+    "status": "mapped",
+    "bundles": 2,
+    "total_ms": 265.4,
+    "fallbacks": 0,
+    "llm_calls": 2,
+    "llm_ms_max": 0.4,
+    "llm_ms_sum": 0.6,
+    "retrieval_ms": 171.7,
+    "to_mapped_ms": 256.8,
+    "sem_wait_ms_max": 0.0,
+    "sem_wait_ms_sum": 0.0,
+    "validate_ms_sum": 11.5,
+    "discovery_llm_ms": 0.0,
+    "discovery_backtest_ms": 4.2,
+    "discovery_lock_held_ms": 8.0,
+    "discovery_lock_wait_ms": 0.2,
+    "promote_lock_held_ms_sum": 28.6,
+    "promote_lock_wait_ms_max": 35.2,
+    "promote_lock_wait_ms_sum": 66.9
+   },
+   "python_detail": {
+    "claimed_at": "2026-12-10T22:18:12.599253+00:00",
+    "mapped_at": "2026-12-10T22:18:12.856036+00:00",
+    "finished_at": "2026-12-10T22:18:12.864622+00:00",
+    "retrieval_pool_wait_ms": 0.0,
+    "bundles_ms": 83.5,
+    "discovery": {
+     "llm_ms": 0.0,
+     "total_ms": 8.3,
+     "context_ms": 1.9,
+     "backtest_ms": 4.2,
+     "lock_held_ms": 8.0,
+     "lock_wait_ms": 0.2
+    }
+   },
+   "created_at": "2026-12-10 22:18:05.947366+00"
+  },
+  "apex_q3_2025.pdf": {
+   "status": "mapped",
+   "error": null,
+   "pages": 2,
+   "bundles": 2,
+   "review": 0,
+   "fallback": 0,
+   "prompt_tokens": 240,
+   "completion_tokens": 160,
+   "replay_misses": 0,
+   "observations": 6,
+   "rust": {
+    "db_ms": 7,
+    "edges": 3,
+    "nodes": 5,
+    "pages": 2,
+    "embed_ms": 0,
+    "embedded": 3,
+    "parse_ms": 19,
+    "total_ms": 27,
+    "started_at": "2026-12-10T22:18:05.977450647+00:00",
+    "finished_at": "2026-12-10T22:18:06.004880143+00:00"
+   },
+   "python": {
+    "review": 0,
+    "status": "mapped",
+    "bundles": 2,
+    "total_ms": 256.2,
+    "fallbacks": 0,
+    "llm_calls": 2,
+    "llm_ms_max": 0.4,
+    "llm_ms_sum": 0.5,
+    "retrieval_ms": 172.1,
+    "to_mapped_ms": 243.8,
+    "sem_wait_ms_max": 0.0,
+    "sem_wait_ms_sum": 0.0,
+    "validate_ms_sum": 9.4,
+    "discovery_llm_ms": 0.0,
+    "discovery_backtest_ms": 4.5,
+    "discovery_lock_held_ms": 11.9,
+    "discovery_lock_wait_ms": 0.2,
+    "promote_lock_held_ms_sum": 34.5,
+    "promote_lock_wait_ms_max": 45.6,
+    "promote_lock_wait_ms_sum": 46.8
+   },
+   "python_detail": {
+    "claimed_at": "2026-12-10T22:18:12.597616+00:00",
+    "mapped_at": "2026-12-10T22:18:12.841370+00:00",
+    "finished_at": "2026-12-10T22:18:12.853830+00:00",
+    "retrieval_pool_wait_ms": 0.0,
+    "bundles_ms": 70.4,
+    "discovery": {
+     "llm_ms": 0.0,
+     "total_ms": 12.1,
+     "context_ms": 3.1,
+     "backtest_ms": 4.5,
+     "lock_held_ms": 11.9,
+     "lock_wait_ms": 0.2
+    }
+   },
+   "created_at": "2026-12-10 22:18:05.9492+00"
+  },
+  "apex_q4_2025_expanded.pdf": {
+   "status": "mapped",
+   "error": null,
+   "pages": 1,
+   "bundles": 1,
+   "review": 1,
+   "fallback": 1,
+   "prompt_tokens": 0,
+   "completion_tokens": 0,
+   "replay_misses": 0,
+   "observations": 0,
+   "rust": {
+    "db_ms": 6,
+    "edges": 0,
+    "nodes": 2,
+    "pages": 1,
+    "embed_ms": 0,
+    "embedded": 2,
+    "parse_ms": 19,
+    "total_ms": 25,
+    "started_at": "2026-12-10T22:18:05.977431615+00:00",
+    "finished_at": "2026-12-10T22:18:06.003207932+00:00"
+   },
+   "python": {
+    "review": 1,
+    "status": "mapped",
+    "bundles": 1,
+    "total_ms": 195.8,
+    "fallbacks": 1,
+    "llm_calls": 2,
+    "llm_ms_max": 0.8,
+    "llm_ms_sum": 1.1,
+    "retrieval_ms": 170.8,
+    "to_mapped_ms": 195.2,
+    "sem_wait_ms_max": 0.0,
+    "sem_wait_ms_sum": 0.0,
+    "validate_ms_sum": 0,
+    "discovery_llm_ms": null,
+    "discovery_backtest_ms": null,
+    "discovery_lock_held_ms": null,
+    "discovery_lock_wait_ms": null,
+    "promote_lock_held_ms_sum": 0,
+    "promote_lock_wait_ms_max": 0,
+    "promote_lock_wait_ms_sum": 0
+   },
+   "python_detail": {
+    "claimed_at": "2026-12-10T22:18:12.595907+00:00",
+    "mapped_at": "2026-12-10T22:18:12.791079+00:00",
+    "finished_at": "2026-12-10T22:18:12.791745+00:00",
+    "retrieval_pool_wait_ms": 0.0,
+    "bundles_ms": 22.4,
+    "discovery": null
+   },
+   "created_at": "2026-12-10 22:18:05.950374+00"
+  }
+ },
+ "page_coverage": {
+  "apex_q1_q2_2025.pdf": {
+   "page_count": 3,
+   "pages_covered": 3,
+   "coverage": 1.0,
+   "numeric_table_pages": 2,
+   "numeric_table_pages_uncovered": 0
+  },
+  "apex_q3_2025.pdf": {
+   "page_count": 2,
+   "pages_covered": 2,
+   "coverage": 1.0,
+   "numeric_table_pages": 2,
+   "numeric_table_pages_uncovered": 0
+  },
+  "apex_q4_2025_expanded.pdf": {
+   "page_count": 1,
+   "pages_covered": 1,
+   "coverage": 1.0,
+   "numeric_table_pages": 1,
+   "numeric_table_pages_uncovered": 0
+  }
+ },
+ "embedding_parity": {
+  "checked": 11,
+  "min_cosine": 1.0,
+  "dims": 1536
+ },
+ "accuracy": {
+  "expected": 32,
+  "optional_expected": 2,
+  "ledger_rows": 20,
+  "tp": 20,
+  "fp": 0,
+  "fn": 12,
+  "precision": 1.0,
+  "recall": 0.625,
+  "f1": 0.7692,
+  "exact": 19,
+  "exact_rate": 0.5938,
+  "exact_rate_of_matched": 0.95,
+  "within_0_5pct": 19,
+  "within_0_5pct_rate": 0.5938,
+  "scale_errors": 1,
+  "sign_errors": 0,
+  "other_value_errors": 0,
+  "period_errors": 0,
+  "entity_errors": 0,
+  "currency_errors": 0,
+  "missing": 12,
+  "granularity_errors": 0,
+  "unit_scale_label_errors": 1,
+  "metric_code_exact": 20,
+  "duplicate_rows": 0,
+  "optional_matched": 0
+ },
+ "accuracy_by_doc": {
+  "apex_q1_q2_2025.pdf": {
+   "expected": 15,
+   "optional_expected": 1,
+   "ledger_rows": 14,
+   "tp": 14,
+   "fp": 0,
+   "fn": 1,
+   "precision": 1.0,
+   "recall": 0.9333,
+   "f1": 0.9655,
+   "exact": 13,
+   "exact_rate": 0.8667,
+   "exact_rate_of_matched": 0.9286,
+   "within_0_5pct": 13,
+   "within_0_5pct_rate": 0.8667,
+   "scale_errors": 1,
+   "sign_errors": 0,
+   "other_value_errors": 0,
+   "period_errors": 0,
+   "entity_errors": 0,
+   "currency_errors": 0,
+   "missing": 1,
+   "granularity_errors": 0,
+   "unit_scale_label_errors": 1,
+   "metric_code_exact": 14,
+   "duplicate_rows": 0,
+   "optional_matched": 0
+  },
+  "apex_q3_2025.pdf": {
+   "expected": 7,
+   "optional_expected": 1,
+   "ledger_rows": 6,
+   "tp": 6,
+   "fp": 0,
+   "fn": 1,
+   "precision": 1.0,
+   "recall": 0.8571,
+   "f1": 0.9231,
+   "exact": 6,
+   "exact_rate": 0.8571,
+   "exact_rate_of_matched": 1.0,
+   "within_0_5pct": 6,
+   "within_0_5pct_rate": 0.8571,
+   "scale_errors": 0,
+   "sign_errors": 0,
+   "other_value_errors": 0,
+   "period_errors": 0,
+   "entity_errors": 0,
+   "currency_errors": 0,
+   "missing": 1,
+   "granularity_errors": 0,
+   "unit_scale_label_errors": 0,
+   "metric_code_exact": 6,
+   "duplicate_rows": 0,
+   "optional_matched": 0
+  },
+  "apex_q4_2025_expanded.pdf": {
+   "expected": 10,
+   "optional_expected": 0,
+   "ledger_rows": 0,
+   "tp": 0,
+   "fp": 0,
+   "fn": 10,
+   "precision": 0.0,
+   "recall": 0.0,
+   "f1": 0.0,
+   "exact": 0,
+   "exact_rate": 0.0,
+   "exact_rate_of_matched": 0.0,
+   "within_0_5pct": 0,
+   "within_0_5pct_rate": 0.0,
+   "scale_errors": 0,
+   "sign_errors": 0,
+   "other_value_errors": 0,
+   "period_errors": 0,
+   "entity_errors": 0,
+   "currency_errors": 0,
+   "missing": 10,
+   "granularity_errors": 0,
+   "unit_scale_label_errors": 0,
+   "metric_code_exact": 0,
+   "duplicate_rows": 0,
+   "optional_matched": 0
+  }
+ },
+ "restatement": {},
+ "rust_checks": {
+  "apex_q1_q2_2025.pdf": {
+   "units_lines": [
+    {
+     "units_line": "(in $ millions)",
+     "in_any_node_field": true,
+     "in_node_text_or_section": true,
+     "only_in_table_proxy_text": false,
+     "phrase": "in $ millions",
+     "phrase_in_bundles": 1,
+     "bundles": 2
+    }
+   ],
+   "facts": 16,
+   "numbers_missing_from_node_text": [],
+   "numbers_not_in_a_table_node": [
+    "advisory fee offset (2.5)"
+   ],
+   "numbers_in_no_bundle_prompt": [],
+   "numbers_prompted_without_units_phrase": [
+    "SolarGrid Holdings / Tranche A / Q1 2025",
+    "MetroRail Partners / Tranche B / Q2 2025",
+    "Total Disbursements / All / H1 2025",
+    "advisory fee offset (2.5)"
+   ],
+   "table_nodes": 3,
+   "continues_table_edges": 1,
+   "node_types_by_page": {
+    "1": [
+     "prose_snippet",
+     "section",
+     "table"
+    ],
+    "2": [
+     "prose_snippet",
+     "table"
+    ],
+    "3": [
+     "footnote",
+     "section"
+    ]
+   },
+   "pages_without_nodes": []
+  },
+  "apex_q3_2025.pdf": {
+   "units_lines": [
+    {
+     "units_line": "(in $ millions)",
+     "in_any_node_field": true,
+     "in_node_text_or_section": true,
+     "only_in_table_proxy_text": false,
+     "phrase": "in $ millions",
+     "phrase_in_bundles": 2,
+     "bundles": 2
+    }
+   ],
+   "facts": 8,
+   "numbers_missing_from_node_text": [],
+   "numbers_not_in_a_table_node": [],
+   "numbers_in_no_bundle_prompt": [],
+   "numbers_prompted_without_units_phrase": [],
+   "table_nodes": 2,
+   "continues_table_edges": 0,
+   "node_types_by_page": {
+    "1": [
+     "section",
+     "table"
+    ],
+    "2": [
+     "prose_snippet",
+     "table"
+    ]
+   },
+   "pages_without_nodes": []
+  },
+  "apex_q4_2025_expanded.pdf": {
+   "units_lines": [
+    {
+     "units_line": "(in $ millions)",
+     "in_any_node_field": true,
+     "in_node_text_or_section": true,
+     "only_in_table_proxy_text": false,
+     "phrase": "in $ millions",
+     "phrase_in_bundles": 1,
+     "bundles": 1
+    }
+   ],
+   "facts": 10,
+   "numbers_missing_from_node_text": [],
+   "numbers_not_in_a_table_node": [],
+   "numbers_in_no_bundle_prompt": [],
+   "numbers_prompted_without_units_phrase": [],
+   "table_nodes": 1,
+   "continues_table_edges": 0,
+   "node_types_by_page": {
+    "1": [
+     "prose_snippet",
+     "table"
+    ]
+   },
+   "pages_without_nodes": []
+  }
+ }
+}

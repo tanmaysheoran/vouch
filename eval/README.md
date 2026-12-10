@@ -1,0 +1,95 @@
+# Evaluation harness
+
+Measures extraction accuracy and per-stage timing on an isolated stack with a fresh
+database per run. Nothing here touches the stack started by `docker compose up`.
+
+| Path | What it is |
+| --- | --- |
+| `fixtures.py` | Synthetic fixtures and their ground truth. Expected rows are parsed from the same markdown that generates each PDF. The three original fixtures come from `python-pipeline/tests/fixtures/generate_pdfs.py`. |
+| `manifests/*.json` | Suites: `original` (3 PDFs, 32 facts), `new` (7 PDFs, 68 facts; the restated Summit report is ingested in a second phase), `samples` (the real reports in `sample_pdfs/`, no expected values). |
+| `client.py` | Runs inside the stack: ingests through the API, waits for every document (including formula discovery), reads Postgres directly, scores, exports. |
+| `harness.py` | Host side: brings stacks up and down, plus `compare`, `spread`, `sample`, `pages`. Standard library only. |
+| `baselines/` | Committed result summaries (`mock/`, `real/`) and, for fixtures, the staging node dumps. |
+
+## Running
+
+```bash
+make eval                                   # mock mode, suites original + new (free, deterministic)
+python3 eval/harness.py run --suites original --runs 3
+
+# Compare a run with the committed baseline (exit 1 if F1 or exact-match rate drops)
+python3 eval/harness.py compare data/eval_runs/<run-id>/original eval/baselines/mock/original
+
+# Real LLM and embeddings, billed to the key in .env. Deliberately awkward to start:
+make eval-real CONFIRM_REAL_API_SPEND=yes EVAL_SUITES="original new" EVAL_ARGS="--runs 3 --record"
+make eval-real CONFIRM_REAL_API_SPEND=yes EVAL_SUITES=samples EVAL_ARGS="--record --timeout 5400"
+
+# Re-run against recorded responses instead of the model (no spend)
+python3 eval/harness.py run --mode mock --suites original --replay data/eval_runs/<run-id>/cassettes/original
+```
+
+The mock stack (`stacks/test.yml`) has no API keys and no internet. The real stack
+(`stacks/eval-real.yml`) reads only `AZURE_AI_API_KEY` and the concurrency settings from
+`.env`, takes providers and models from `config/models.yaml`, and publishes no ports.
+
+Replay never calls a model, so a recording made with the real model can be replayed in
+the mock stack: the client builds the same request it would have sent (system prompt,
+prompt text, page-image hashes, parameters) and looks it up. That works for the fixtures,
+whose bundles do not depend on embeddings (every node of a small document is included).
+For `samples`, retrieval ranks nodes by embedding similarity, so replay there needs
+`--mode real --replay ...` (real embeddings, which cost a little; no LLM calls).
+
+## What a run produces
+
+`data/eval_runs/<run-id>/<suite>/` (git-ignored):
+
+- `summary.json`: accuracy (precision / recall / F1 on the fact key entity + counterparty +
+  metric + period + currency; exact Decimal match and within 0.5 % on the normalized amount;
+  scale, sign, period, entity and currency error counts), review and fallback rates,
+  tokens, per-document Rust and Python stage timings, page coverage, the restatement
+  report, the Rust-side checks and (mock) the Rust/Python embedding parity check.
+- `details.json`: the outcome of every expected row and every unmatched ledger row.
+- `nodes_by_doc.json`: staging nodes and edges per fixture without ids, stable across runs.
+- `docs/<file>/`: the audit export described below.
+- `run_meta.json`: container exit codes, OOM kills, peak memory per container, commit.
+- `logs.txt`: service logs (real runs: the API key is scrubbed).
+- `cassettes/<suite>/` (with `--record`): one JSON per LLM call with the exact prompt text,
+  image hashes, the response and token usage.
+
+### Audit export (`docs/<file>/`)
+
+All amounts are strings read straight from Postgres.
+
+- `observations.json`: every promoted observation with entity, counterparty, metric name
+  and code, raw value, unit scale, multiplier, normalized value, currency, period start /
+  end / granularity / raw label, statement section, source page, raw display and footnote
+  refs, math and formula status, model, fallback flag, extraction id and bundle index.
+- `review.json`: extractions sent to review and not promoted, with validation errors and
+  the raw JSON the model returned.
+- `bundles.json`: per bundle the pages and node ids it covered, its extraction, and with
+  `--record` the exact prompt(s) sent (primary and fallback).
+- `pages.json`: pages in some bundle, pages in no bundle, pages with numeric table nodes.
+- `nodes.json`: the staging nodes dump for the document.
+
+## Audit worksheets
+
+```bash
+# 20 observations and 6 numeric-table pages (half in a bundle, half not), seed fixed
+python3 eval/harness.py sample --run data/eval_runs/<run-id>/samples --doc infosys-ar-26.pdf --n 20 --pages 6 --seed 1
+
+# Cut those pages out of the source PDF for a reader (PDF and 110-dpi PNGs)
+python3 eval/harness.py pages --pdf sample_pdfs/infosys-ar-26.pdf --pages 12,57,203 --out data/audit/infosys
+```
+
+`sample` writes `audit_sample_seed<N>.json` and `.md` next to the export and prints the
+page list to pass to `pages`.
+
+## Known limits
+
+- In mock mode the extractor only understands the original table shapes, so the `new`
+  suite measures plumbing (it scores 0). Its value is the Rust-side checks and real runs.
+- Replay misses are expected on an unchanged codebase in two places, and are counted in
+  `totals.replay_misses` and `discovery_failures`: small-document bundling depends on set
+  iteration over random node UUIDs, so which nodes share a bundle can change between
+  ingests; and formula discovery runs after each document, so its context depends on which
+  documents finished first.

@@ -71,3 +71,10 @@ make test
 # Remove anything left behind by an interrupted run
 make test-down
 ```
+
+## Evaluation
+
+`make eval` scores the pipeline against synthetic fixtures with known values in the same
+isolated mock stack, and records per-stage timings. A separate, explicitly opt-in target
+(`make eval-real CONFIRM_REAL_API_SPEND=yes`) runs the same harness against the real LLM
+and embeddings. See [eval/README.md](eval/README.md).

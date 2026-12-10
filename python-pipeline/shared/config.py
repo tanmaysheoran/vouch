@@ -22,6 +22,8 @@ class LLMConfig:
     max_concurrent_calls: int = 16
     max_concurrent_docs: int = 8
     max_tokens: int = 16384
+    replay_mode: str = "off"
+    replay_dir: str = "/cassettes"
 
 
 @dataclass
@@ -113,6 +115,8 @@ def load_config() -> AppConfig:
         max_concurrent_calls=max(1, max_conc),
         max_concurrent_docs=max(1, max_docs),
         max_tokens=int(llm_raw.get("max_tokens", 16384)),
+        replay_mode=(os.getenv("LLM_REPLAY_MODE") or "off").strip().lower(),
+        replay_dir=os.getenv("LLM_REPLAY_DIR") or "/cassettes",
     )
 
     emb_raw = raw.get("embeddings", {})

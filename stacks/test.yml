@@ -2,7 +2,8 @@
 #
 # Always run through the Makefile (make test / make eval), which uses its own project
 # name (vouch_test) and recreates the database on every run. This file deliberately
-# has no ${...} interpolation and passes no API keys, and its network is internal
+# has no ${...} interpolation (stacks/replay.yml is an optional overlay that adds
+# record/replay of LLM calls) and passes no API keys, and its network is internal
 # (no route to the internet), so no real LLM or embedding call can be made from it.
 # No host ports are published and no container names are fixed.
 
@@ -72,7 +73,12 @@ services:
       RUST_LOG: vouch_ingestor=info,pdf_oxide=error
     volumes:
       - ../config/models.yaml:/app/config/models.yaml:ro
-      - data:/data
+      # nocopy: services start together and would race to populate a new volume from the image
+      - type: volume
+        source: data
+        target: /data
+        volume:
+          nocopy: true
     command: ["vouch-ingestor", "daemon", "--watch-dir", "/data/inbox", "--workers", "4", "--poll-interval-ms", "500"]
     networks: [internal]
 
@@ -89,7 +95,12 @@ services:
     environment: *mock-env
     volumes:
       - ../config/models.yaml:/app/config/models.yaml:ro
-      - data:/data
+      # nocopy: services start together and would race to populate a new volume from the image
+      - type: volume
+        source: data
+        target: /data
+        volume:
+          nocopy: true
     command: ["uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8000"]
     healthcheck:
       test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)\""]
@@ -110,7 +121,12 @@ services:
     environment: *mock-env
     volumes:
       - ../config/models.yaml:/app/config/models.yaml:ro
-      - data:/data
+      # nocopy: services start together and would race to populate a new volume from the image
+      - type: volume
+        source: data
+        target: /data
+        volume:
+          nocopy: true
     command: ["python", "-m", "extractor.worker"]
     networks: [internal]
 
@@ -132,8 +148,31 @@ services:
       API_BASE_URL: http://api:8000
     volumes:
       - ../config/models.yaml:/app/config/models.yaml:ro
-      - data:/data
+      # nocopy: services start together and would race to populate a new volume from the image
+      - type: volume
+        source: data
+        target: /data
+        volume:
+          nocopy: true
     command: ["pytest", "-v", "--tb=short"]
+    networks: [internal]
+
+  eval:
+    image: vouch-test/python-test:latest
+    profiles: ["tools"]
+    depends_on:
+      api:
+        condition: service_healthy
+      rust-ingestor:
+        condition: service_started
+      python-worker:
+        condition: service_started
+    environment:
+      <<: *mock-env
+      API_BASE_URL: http://api:8000
+    volumes:
+      - ../eval:/eval:ro
+      - ../data/eval_runs:/results
     networks: [internal]
 
   rust-test:

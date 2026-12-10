@@ -1,0 +1,137 @@
+from __future__ import annotations
+
+import uuid
+
+import pytest
+
+from extractor.llm_client import ModelAgnosticLLMClient
+from extractor.llm_replay import LLMReplayedError, LLMReplayMissError
+from extractor.retrieval import ContextNode, ExtractionBundle
+from shared.config import LLMConfig
+
+TABLE_MD = """| Metric | Q1 2025 | Q2 2025 |
+| --- | --- | --- |
+| Revenue | 100.0 | 120.0 |
+| Cost of Revenue | 40.0 | 48.0 |
+| Gross Profit | 60.0 | 72.0 |"""
+
+
+def _bundle(revenue_q2: str = "120.0") -> ExtractionBundle:
+    doc_id = uuid.uuid4()
+    nodes = [
+        ContextNode(uuid.uuid4(), 1, "section", None, "Consolidated Financial Summary (in $ millions)", "", None),
+        ContextNode(
+            uuid.uuid4(),
+            1,
+            "table",
+            "Consolidated Financial Summary (in $ millions)",
+            TABLE_MD.replace("120.0", revenue_q2),
+            "Table",
+            None,
+        ),
+    ]
+    return ExtractionBundle(
+        doc_id=doc_id,
+        filename="replay_test.pdf",
+        bundle_index=0,
+        page_nums=[1],
+        primary_node_ids=[nodes[1].node_id],
+        nodes=nodes,
+        has_table=True,
+    )
+
+
+def _client(mode: str, directory) -> ModelAgnosticLLMClient:
+    return ModelAgnosticLLMClient(
+        LLMConfig(replay_mode=mode, replay_dir=str(directory)), mock_mode=True
+    )
+
+
+async def test_replay_serves_recorded_extraction_across_runs_and_fails_loudly_on_miss(tmp_path) -> None:
+    recorded, rec_usage = await _client("record", tmp_path).extract_bundle(_bundle())
+    files = list(tmp_path.glob("*.json"))
+    assert len(files) == 1
+    assert "| Revenue | 100.0 | 120.0 |" in files[0].read_text()
+
+    # A fresh ingest gets new node ids (and so a different node order); the key must not change
+    replayer = _client("replay", tmp_path)
+    replayed, usage = await replayer.extract_bundle(_bundle())
+    assert replayed == recorded
+    assert usage["model_used"] == f"replay/{rec_usage['model_used']}"
+    assert usage["prompt_tokens"] == rec_usage["prompt_tokens"]
+
+    with pytest.raises(LLMReplayMissError, match="replay miss"):
+        await replayer.extract_bundle(_bundle(revenue_q2="121.0"))
+    with pytest.raises(LLMReplayMissError):
+        await replayer.extract_bundle(_bundle(), model_tier="fallback")
+
+
+async def test_replay_maps_formula_ids_to_the_replaying_run(tmp_path) -> None:
+    def context(formula_id: str) -> dict:
+        return {
+            "metrics": [
+                {"canonical_code": c, "display_name": c, "category": "income_statement", "value_type": "currency"}
+                for c in ("interest_expense", "net_income", "operating_income", "tax_expense")
+            ],
+            "existing_formulas": [
+                {
+                    "formula_id": formula_id,
+                    "name": "Old Net Income",
+                    "target_metric_code": "net_income",
+                    "expression": "operating_income - tax_expense",
+                    "status": "active",
+                    "version": 1,
+                }
+            ],
+            "sample_observations": [],
+        }
+
+    run1_id, run2_id = str(uuid.uuid4()), str(uuid.uuid4())
+    recorded, _ = await _client("record", tmp_path).infer_formulas(context(run1_id))
+    assert recorded.formulas[0].refines_formula_id == run1_id
+    assert run1_id not in next(tmp_path.glob("*.json")).read_text().split('"response"')[1]
+
+    replayed, _ = await _client("replay", tmp_path).infer_formulas(context(run2_id))
+    assert replayed.formulas[0].refines_formula_id == run2_id
+
+
+async def test_replay_reraises_recorded_failures_with_the_same_message(tmp_path) -> None:
+    # The mock extractor raises on a cell it cannot parse as a number; the failure is recorded
+    bundle = _bundle(revenue_q2="12O.0")
+    with pytest.raises(Exception) as recorded_exc:
+        await _client("record", tmp_path).extract_bundle(bundle)
+    with pytest.raises(LLMReplayedError) as replayed_exc:
+        await _client("replay", tmp_path).extract_bundle(_bundle(revenue_q2="12O.0"))
+    assert str(replayed_exc.value) == str(recorded_exc.value)
+
+
+async def test_real_model_recording_replays_in_mock_mode_without_calling_a_model(tmp_path) -> None:
+    from types import SimpleNamespace
+
+    from extractor.schemas import ExtractedEntity, ExtractionBundleResult
+
+    canned = ExtractionBundleResult(entities=[ExtractedEntity(name="Recorded Corp", entity_type="company")])
+    calls: list[str] = []
+
+    async def fake_create_with_completion(**kwargs):
+        calls.append(kwargs["model"])
+        usage = SimpleNamespace(prompt_tokens=1234, completion_tokens=56)
+        return canned, SimpleNamespace(usage=usage)
+
+    recorder = ModelAgnosticLLMClient(
+        LLMConfig(replay_mode="record", replay_dir=str(tmp_path), api_key_env=None), mock_mode=False
+    )
+    recorder._client = SimpleNamespace(
+        chat=SimpleNamespace(completions=SimpleNamespace(create_with_completion=fake_create_with_completion))
+    )
+    await recorder.extract_bundle(_bundle())
+    assert calls == [LLMConfig().primary_model]
+
+    replayed, usage = await _client("replay", tmp_path).extract_bundle(_bundle())
+    assert replayed == canned
+    assert usage["prompt_tokens"] == 1234
+    assert calls == [LLMConfig().primary_model]
+
+
+def test_replay_is_off_by_default() -> None:
+    assert ModelAgnosticLLMClient(LLMConfig(), mock_mode=True)._replay is None

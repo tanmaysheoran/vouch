@@ -1,0 +1,152 @@
+# Opt-in evaluation stack that makes REAL, PAID LLM and embedding calls.
+#
+# Only start it through `make eval-real CONFIRM_REAL_API_SPEND=yes ...` (eval/harness.py
+# --mode real --i-understand-this-calls-paid-apis). It is isolated like stacks/test.yml
+# (project vouch_evalreal, own volumes, fresh database per run, no published ports, no
+# fixed container names) but configured like the owner's stack: LLM and embedding
+# provider/models from config/models.yaml (1536 dims) and the API key read from the
+# repository's .env, which the harness passes with --env-file. Only AZURE_AI_API_KEY
+# (the api_key_env in config/models.yaml) and the concurrency settings are taken from it.
+
+x-real-env: &real-env
+  DATABASE_URL: postgresql://vouch:vouch_eval@postgres:5432/vouch
+  VOUCH_CONFIG_PATH: /app/config/models.yaml
+  VOUCH_DATA_DIR: /data
+  MOCK_LLM_MODE: "false"
+  AZURE_AI_API_KEY: ${AZURE_AI_API_KEY:?AZURE_AI_API_KEY must be set in .env}
+  MAX_CONCURRENT_LLM_CALLS: ${MAX_CONCURRENT_LLM_CALLS:-16}
+  MAX_CONCURRENT_DOCS: ${MAX_CONCURRENT_DOCS:-8}
+
+name: vouch_evalreal
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: vouch
+      POSTGRES_PASSWORD: vouch_eval
+      POSTGRES_DB: vouch
+    command: ["postgres", "-c", "shared_buffers=256MB", "-c", "work_mem=16MB", "-c", "max_connections=150"]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ../db/init.sql:/docker-entrypoint-initdb.d/01_init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U vouch -d vouch"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  migrate:
+    image: vouch-test/python:latest
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://vouch:vouch_eval@postgres:5432/vouch
+      VOUCH_MIGRATIONS_DIR: /app/db/migrations
+    volumes:
+      - ../db/migrations:/app/db/migrations:ro
+    command: ["python", "-m", "shared.migrate"]
+
+  rust-ingestor:
+    image: vouch-test/rust-ingestor:latest
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      DATABASE_URL: postgres://vouch:vouch_eval@postgres:5432/vouch
+      VOUCH_CONFIG_PATH: /app/config/models.yaml
+      VOUCH_DATA_DIR: /data
+      AZURE_AI_API_KEY: ${AZURE_AI_API_KEY:?AZURE_AI_API_KEY must be set in .env}
+      RUST_INGESTOR_WORKERS: ${VOUCH_EVAL_RUST_WORKERS:-${RUST_INGESTOR_WORKERS:-8}}
+      RUST_LOG: vouch_ingestor=info,pdf_oxide=error
+    volumes:
+      - ../config/models.yaml:/app/config/models.yaml:ro
+      # nocopy: services start together and would race to populate a new volume from the image
+      - type: volume
+        source: data
+        target: /data
+        volume:
+          nocopy: true
+      - model_cache:/models
+    command:
+      - vouch-ingestor
+      - daemon
+      - --watch-dir
+      - /data/inbox
+      - --workers
+      - "${VOUCH_EVAL_RUST_WORKERS:-${RUST_INGESTOR_WORKERS:-8}}"
+      - --poll-interval-ms
+      - "1000"
+
+  api:
+    image: vouch-test/python:latest
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    environment: *real-env
+    volumes:
+      - ../config/models.yaml:/app/config/models.yaml:ro
+      # nocopy: services start together and would race to populate a new volume from the image
+      - type: volume
+        source: data
+        target: /data
+        volume:
+          nocopy: true
+      - model_cache:/models
+    command: ["uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8000"]
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)\""]
+      interval: 2s
+      timeout: 5s
+      retries: 60
+
+  python-worker:
+    image: vouch-test/python:latest
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+      api:
+        condition: service_healthy
+    environment: *real-env
+    volumes:
+      - ../config/models.yaml:/app/config/models.yaml:ro
+      # nocopy: services start together and would race to populate a new volume from the image
+      - type: volume
+        source: data
+        target: /data
+        volume:
+          nocopy: true
+      - model_cache:/models
+    command: ["python", "-m", "extractor.worker"]
+
+  eval:
+    image: vouch-test/python-test:latest
+    profiles: ["tools"]
+    depends_on:
+      api:
+        condition: service_healthy
+      rust-ingestor:
+        condition: service_started
+      python-worker:
+        condition: service_started
+    environment:
+      DATABASE_URL: postgresql://vouch:vouch_eval@postgres:5432/vouch
+      API_BASE_URL: http://api:8000
+      # used only by `client.py redact` to scrub the key from captured logs
+      REDACT_SECRET: ${AZURE_AI_API_KEY:?AZURE_AI_API_KEY must be set in .env}
+    volumes:
+      - ../eval:/eval:ro
+      - ../data/eval_runs:/results
+      - ../sample_pdfs:/samples:ro
+
+volumes:
+  pgdata:
+  data:
+  model_cache:

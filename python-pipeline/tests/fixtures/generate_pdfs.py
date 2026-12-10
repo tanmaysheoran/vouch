@@ -22,13 +22,10 @@ def _save_multipage_markdown_pdf(page_markdowns: list[str], out_path: Path) -> P
     return out_path
 
 
-def generate_synthetic_pdfs(output_dir: str | Path) -> list[Path]:
-    out = Path(output_dir)
-    out.mkdir(parents=True, exist_ok=True)
-
-    # PDF 1: Multi-page Q1 & Q2 2025 with distant Note 14 and continued disbursement table
-    pdf1_pages = [
-        """# Apex Infra Fund II - Financial & Disbursement Report (Q1-Q2 2025)
+# Page markdown is module-level so eval/fixtures.py can derive ground truth from the same text.
+# PDF 1: Multi-page Q1 & Q2 2025 with distant Note 14 and continued disbursement table
+PDF1_PAGES = [
+    """# Apex Infra Fund II - Financial & Disbursement Report (Q1-Q2 2025)
 
 This document contains confidential information intended solely for institutional partners. All rights reserved under applicable governing law.
 
@@ -51,22 +48,22 @@ During Q1 2025, Apex Infra Fund II completed initial capital deployments across 
 | --- | --- | --- | --- | --- |
 | SolarGrid Holdings | Tranche A | Q1 2025 | $14.5 | Note 14 |
 """,
-        """## Schedule of Disbursements (Continued)
+    """## Schedule of Disbursements (Continued)
 
 | Recipient | Tranche | Period | Amount | Notes |
 | --- | --- | --- | --- | --- |
 | MetroRail Partners | Tranche B | Q2 2025 | $8.0 | - |
 | Total Disbursements | All | H1 2025 | $22.5 | - |
 """,
-        """## Explanatory Notes
+    """## Explanatory Notes
 
 Note 14: The $2.5 million advisory fee offset (2.5) applies to Tranche A disbursements in Q1 2025.
 """,
-    ]
+]
 
-    # PDF 2: Alias "Apex Infrastructure Fd. 2" covering Q3 2025 (3rd sample for auto-promotion!)
-    pdf2_pages = [
-        """# Apex Infrastructure Fd. 2 - Q3 2025 Quarterly Report
+# PDF 2: Alias "Apex Infrastructure Fd. 2" covering Q3 2025 (3rd sample for auto-promotion!)
+PDF2_PAGES = [
+    """# Apex Infrastructure Fd. 2 - Q3 2025 Quarterly Report
 
 Standard legal disclaimer without numeric values for general distribution.
 
@@ -81,18 +78,18 @@ Standard legal disclaimer without numeric values for general distribution.
 | Operating Income | 64.0 |
 | Net Income | 42.0 |
 """,
-        """## Schedule of Disbursements
+    """## Schedule of Disbursements
 
 | Recipient | Tranche | Period | Amount | Notes |
 | --- | --- | --- | --- | --- |
 | SolarGrid Holdings | Tranche C | Q3 2025 | $11.0 | - |
 | Total Disbursements | All | Q3 2025 | $11.0 | - |
 """,
-    ]
+]
 
-    # PDF 3: Q4 2025 introducing newly discovered metrics (EBITDA, D&A, Interest, Tax)
-    pdf3_pages = [
-        """# Apex Infra Fund II - Q4 2025 Expanded Financial Statements
+# PDF 3: Q4 2025 introducing newly discovered metrics (EBITDA, D&A, Interest, Tax)
+PDF3_PAGES = [
+    """# Apex Infra Fund II - Q4 2025 Expanded Financial Statements
 
 ## Consolidated Financial Summary (in $ millions)
 
@@ -109,12 +106,22 @@ Standard legal disclaimer without numeric values for general distribution.
 | Tax Expense | 14.0 |
 | Net Income | 54.0 |
 """,
-    ]
+]
 
-    p1 = _save_multipage_markdown_pdf(pdf1_pages, out / "apex_q1_q2_2025.pdf")
-    p2 = _save_multipage_markdown_pdf(pdf2_pages, out / "apex_q3_2025.pdf")
-    p3 = _save_multipage_markdown_pdf(pdf3_pages, out / "apex_q4_2025_expanded.pdf")
-    return [p1, p2, p3]
+ORIGINAL_FIXTURES: dict[str, list[str]] = {
+    "apex_q1_q2_2025.pdf": PDF1_PAGES,
+    "apex_q3_2025.pdf": PDF2_PAGES,
+    "apex_q4_2025_expanded.pdf": PDF3_PAGES,
+}
+
+
+def generate_synthetic_pdfs(output_dir: str | Path) -> list[Path]:
+    out = Path(output_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    return [
+        _save_multipage_markdown_pdf(pages, out / name)
+        for name, pages in ORIGINAL_FIXTURES.items()
+]
 
 
 if __name__ == "__main__":

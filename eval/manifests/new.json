@@ -1,0 +1,13 @@
+{
+  "name": "new",
+  "description": "Additional synthetic fixtures (eval/fixtures.py). The restated Summit report is ingested in a second phase, after the original has finished.",
+  "documents": [
+    {"fixture": "northwind_fy2025_thousands.pdf"},
+    {"fixture": "bharat_steel_q3_fy26_crores.pdf"},
+    {"fixture": "crestline_q2_2025_negatives.pdf"},
+    {"fixture": "harbor_fy2025_two_tables.pdf"},
+    {"fixture": "meridian_fy2025_continued.pdf"},
+    {"fixture": "summit_fy2024_original.pdf"},
+    {"fixture": "summit_fy2024_restated.pdf"}
+  ]
+}

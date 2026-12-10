@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import hashlib
+import json
 import logging
 import os
 import re
@@ -15,6 +17,11 @@ import instructor
 import litellm
 
 from extractor.formula_engine.discovery import FormulaDiscoveryResponse, ProposedFormula
+from extractor.llm_replay import (
+    create_replay_store,
+    normalize_formula_context,
+    normalize_prompt_context,
+)
 from extractor.retrieval import ExtractionBundle
 from extractor.schemas import (
     ExtractedEntity,
@@ -141,6 +148,7 @@ class ModelAgnosticLLMClient:
         if not mock_mode:
             litellm.drop_params = True
         self._client = None if mock_mode else instructor.from_litellm(litellm.acompletion)
+        self._replay = create_replay_store(cfg.replay_mode, cfg.replay_dir)
 
     def _model_for_tier(self, tier: str) -> str:
         if tier == "triage":
@@ -159,8 +167,32 @@ class ModelAgnosticLLMClient:
         model_tier: str = "primary",
         error_feedback: list[str] | None = None,
     ) -> tuple[ExtractionBundleResult, dict[str, Any]]:
-        if self.mock_mode:
+        if self.mock_mode and self._replay is None:
             return _mock_extract_bundle(bundle, model_tier, error_feedback)
+        mock_key = (
+            {
+                "kind": "extract",
+                "model": f"mock/{model_tier}",
+                "tier": model_tier,
+                "prompt_context": normalize_prompt_context(bundle.render_prompt_context()),
+                "error_feedback": [normalize_prompt_context(e) for e in error_feedback or []],
+            }
+            if self.mock_mode
+            else None
+        )
+        if self.mock_mode and self._replay.mode == "record":
+            async def _mock_call() -> tuple[ExtractionBundleResult, dict[str, Any]]:
+                return _mock_extract_bundle(bundle, model_tier, error_feedback)
+
+            return await self._replay.call(
+                mock_key,
+                ExtractionBundleResult,
+                _mock_call,
+                _bundle_record_extra(bundle, bundle.render_prompt_context(), error_feedback, []),
+            )
+        # Below: a real request. In mock mode this is only reached when replaying, so the
+        # request is built (to compute its key) but never sent; real and mock recordings
+        # can both be replayed in the mock stack.
 
         model_name = self._model_for_tier(model_tier)
         system_prompt = (
@@ -191,7 +223,8 @@ class ModelAgnosticLLMClient:
             "8. If an excerpt contains no concrete financial figures (TOC, boilerplate), return empty lists.\n"
             "Always return your answer strictly by calling the provided ExtractionBundleResult tool; never reply in plain text."
         )
-        user_text = bundle.render_prompt_context(max_chars=bundle.max_chars)
+        prompt_context = bundle.render_prompt_context(max_chars=bundle.max_chars)
+        user_text = prompt_context
         if error_feedback:
             user_text += (
                 "\n\nPREVIOUS EXTRACTION FAILED VALIDATION WITH THESE ERRORS — FIX ACCURATELY:\n"
@@ -230,17 +263,50 @@ class ModelAgnosticLLMClient:
             if api_key:
                 kwargs["api_key"] = api_key
 
-        result, raw_completion = await self._client.chat.completions.create_with_completion(
-            **kwargs
+        async def _call() -> tuple[ExtractionBundleResult, dict[str, Any]]:
+            result, raw_completion = await self._client.chat.completions.create_with_completion(
+                **kwargs
+            )
+            return result, _extract_usage(raw_completion, model_name)
+
+        if self._replay is None:
+            return await _call()
+        image_hashes = [hashlib.sha256(b64.encode("ascii")).hexdigest() for _, b64 in images]
+        return await self._replay.call(
+            {
+                "kind": "extract",
+                "model": model_name,
+                "tier": model_tier,
+                "system_prompt": system_prompt,
+                "prompt_context": normalize_prompt_context(prompt_context),
+                "error_feedback": [normalize_prompt_context(e) for e in error_feedback or []],
+                "images": image_hashes,
+                "params": {
+                    k: kwargs[k]
+                    for k in ("max_retries", "max_tokens", "reasoning_effort", "api_base")
+                    if k in kwargs
+                },
+            },
+            ExtractionBundleResult,
+            _call,
+            _bundle_record_extra(bundle, user_text, error_feedback, image_hashes),
+            alternatives=[mock_key] if self.mock_mode else None,
         )
-        usage = _extract_usage(raw_completion, model_name)
-        return result, usage
 
     async def infer_formulas(
         self, context: dict[str, Any]
     ) -> tuple[FormulaDiscoveryResponse, dict[str, Any]]:
-        if self.mock_mode:
+        if self.mock_mode and self._replay is None:
             return _mock_infer_formulas(context)
+        norm_context, id_map = normalize_formula_context(context) if self._replay else ("", {})
+        mock_key = {"kind": "formula", "model": "mock/formula", "tier": "formula", "context": norm_context}
+        if self.mock_mode and self._replay.mode == "record":
+            async def _mock_call() -> tuple[FormulaDiscoveryResponse, dict[str, Any]]:
+                return _mock_infer_formulas(context)
+
+            return await self._replay.call(
+                mock_key, FormulaDiscoveryResponse, _mock_call, {"context": context}, id_map
+            )
 
         model_name = self._model_for_tier("formula")
         system_prompt = (
@@ -254,8 +320,6 @@ class ModelAgnosticLLMClient:
             "If newly discovered metrics allow refining an existing active formula, set refines_formula_id to that formula_id.\n"
             "Always return your answer strictly by calling the provided FormulaDiscoveryResponse tool; never reply in plain text."
         )
-        import json
-
         kwargs: dict[str, Any] = {
             "model": model_name,
             "response_model": FormulaDiscoveryResponse,
@@ -275,11 +339,51 @@ class ModelAgnosticLLMClient:
             if api_key:
                 kwargs["api_key"] = api_key
 
-        result, raw_completion = await self._client.chat.completions.create_with_completion(
-            **kwargs
+        async def _call() -> tuple[FormulaDiscoveryResponse, dict[str, Any]]:
+            result, raw_completion = await self._client.chat.completions.create_with_completion(
+                **kwargs
+            )
+            return result, _extract_usage(raw_completion, model_name)
+
+        if self._replay is None:
+            return await _call()
+        return await self._replay.call(
+            {
+                "kind": "formula",
+                "model": model_name,
+                "tier": "formula",
+                "system_prompt": system_prompt,
+                "context": norm_context,
+                "params": {
+                    k: kwargs[k]
+                    for k in ("max_retries", "max_tokens", "reasoning_effort", "api_base")
+                    if k in kwargs
+                },
+            },
+            FormulaDiscoveryResponse,
+            _call,
+            {"context": context},
+            id_map,
+            alternatives=[mock_key] if self.mock_mode else None,
         )
-        usage = _extract_usage(raw_completion, model_name)
-        return result, usage
+
+
+def _bundle_record_extra(
+    bundle: ExtractionBundle,
+    user_text: str,
+    error_feedback: list[str] | None,
+    image_hashes: list[str],
+) -> dict[str, Any]:
+    return {
+        "doc_id": str(bundle.doc_id),
+        "filename": bundle.filename,
+        "bundle_index": bundle.bundle_index,
+        "pages": list(bundle.page_nums),
+        "node_ids": [str(n.node_id) for n in bundle.nodes],
+        "error_feedback": list(error_feedback or []),
+        "image_sha256": image_hashes,
+        "prompt": user_text,
+    }
 
 
 def _extract_usage(completion: Any, model_name: str) -> dict[str, Any]:

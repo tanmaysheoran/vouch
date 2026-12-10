@@ -1,0 +1,11 @@
+{
+  "name": "samples",
+  "description": "The real reports in sample_pdfs/ (git-ignored), all queued together. No expected values: speed, coverage, review/fallback rates and tokens only.",
+  "documents": [
+    {"path": "/samples/adb-financial-report-2025.pdf"},
+    {"path": "/samples/calpers_acfr_2024.pdf"},
+    {"path": "/samples/infosys-ar-26.pdf"},
+    {"path": "/samples/mff-ar-2025-progress-report.pdf"},
+    {"path": "/samples/ril_integrated_ar_2025_26.pdf"}
+  ]
+}
