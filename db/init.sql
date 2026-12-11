@@ -336,6 +336,7 @@ CREATE TABLE IF NOT EXISTS core.metric_formulas (
     backtest_pass_count INT NOT NULL DEFAULT 0,
     backtest_pass_rate DOUBLE PRECISION NOT NULL DEFAULT 0.0,
     last_backtested_at TIMESTAMPTZ,
+    backtest_grain_version INT,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );

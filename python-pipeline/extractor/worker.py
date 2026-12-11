@@ -17,7 +17,8 @@ from uuid import UUID
 
 import asyncpg
 
-from extractor.formula_engine.discovery import discover_and_evolve_formulas
+from extractor.formula_engine.backtester import backtest_all_candidates
+from extractor.formula_engine.discovery import FORMULA_DISCOVERY_LOCK, discover_and_evolve_formulas
 from extractor.facts import (
     BuildContext,
     CandidateFact,
@@ -668,9 +669,30 @@ async def run_discovery_when_idle(pool: asyncpg.Pool, cfg: AppConfig, llm_client
     return newest
 
 
+async def prepare_formula_backtests(conn: asyncpg.Connection, cfg: AppConfig) -> datetime:
+    """Re-test invalidated promotions before claiming new work, without calling discovery."""
+    async with conn.transaction():
+        migrated_at = await conn.fetchval(
+            "SELECT applied_at FROM staging.schema_migrations WHERE version = '0010'"
+        )
+        if migrated_at is None:
+            raise RuntimeError("Formula backtest grain migration 0010 must run before the worker starts")
+        await conn.execute("SELECT pg_advisory_xact_lock($1)", FORMULA_DISCOVERY_LOCK)
+        stats = await backtest_all_candidates(
+            conn, min_samples=cfg.validation.formula_min_samples,
+            min_pass_rate=cfg.validation.formula_min_pass_rate, legacy_promotions_only=True,
+        )
+    if stats["checked"]:
+        logger.info("Re-tested formula promotions under the current observation grain: %s", stats)
+    # Historical data already present at the migration is not a new discovery backlog.
+    return migrated_at
+
+
 async def run_worker_loop() -> None:
     cfg = load_config()
     pool = await create_db_pool(cfg.database_url)
+    async with pool.acquire() as conn:
+        discovery_seen = await prepare_formula_backtests(conn, cfg)
     embedder = create_embedder(cfg.embeddings)
     llm_client = ModelAgnosticLLMClient(
         cfg.llm, mock_mode=cfg.mock_llm_mode, vision_cfg=cfg.vision
@@ -694,7 +716,6 @@ async def run_worker_loop() -> None:
     ordered_eval = cfg.llm.replay_mode in ("record", "replay")
     last_document: asyncio.Task[None] | None = None
     discovery_task: asyncio.Task[Any] | None = None
-    discovery_seen: Any = None
     try:
         while True:
             done_tasks = {t for t in active_tasks if t.done()}

@@ -8,7 +8,7 @@ from uuid import UUID
 
 import asyncpg
 
-from extractor.formula_engine.backtester import is_within_tolerance
+from extractor.formula_engine.backtester import BACKTEST_GRAIN_VERSION, is_within_tolerance
 from extractor.formula_engine.evaluator import FormulaEvaluationError, SafeFormulaEvaluator
 from extractor.formula_engine.observations import ObservationSlice, observation_groups
 
@@ -60,7 +60,13 @@ async def validate_slice_against_active_formulas(
         """
         SELECT *
         FROM core.metric_formulas
-        WHERE status IN ('active', 'overridden')
+        WHERE (
+            status = 'overridden'
+            OR (status = 'active' AND (
+                origin IN ('human_defined', 'seed_accounting')
+                OR (origin = 'ai_inferred' AND backtest_grain_version = $4)
+            ))
+        )
           AND period_alignment = 'same_period'
           AND (
               scope_type = 'global'
@@ -72,6 +78,7 @@ async def validate_slice_against_active_formulas(
         entity_type,
         entity_name,
         str(entity_id) if entity_id else "",
+        BACKTEST_GRAIN_VERSION,
     )
 
     if not formulas:

@@ -11,6 +11,8 @@ import asyncpg
 from extractor.formula_engine.evaluator import FormulaEvaluationError, SafeFormulaEvaluator
 from extractor.formula_engine.observations import ObservationSlice, observation_groups, observation_slice
 
+BACKTEST_GRAIN_VERSION = 1
+
 
 def is_within_tolerance(
     expected: Decimal,
@@ -107,8 +109,15 @@ async def backtest_formula(
     min_samples: int = 3,
     min_pass_rate: float = 0.95,
 ) -> dict[str, Any]:
+    async with conn.transaction():
+        return await _backtest_formula(conn, formula_id, min_samples, min_pass_rate)
+
+
+async def _backtest_formula(
+    conn: asyncpg.Connection, formula_id: UUID, min_samples: int, min_pass_rate: float,
+) -> dict[str, Any]:
     formula = await conn.fetchrow(
-        "SELECT * FROM core.metric_formulas WHERE formula_id = $1",
+        "SELECT * FROM core.metric_formulas WHERE formula_id = $1 FOR UPDATE",
         formula_id,
     )
     if not formula:
@@ -174,6 +183,7 @@ async def backtest_formula(
             backtest_sample_count = $3,
             backtest_pass_count = $4,
             backtest_pass_rate = $5,
+            backtest_grain_version = $6,
             last_backtested_at = now(),
             updated_at = now()
         WHERE formula_id = $1
@@ -183,15 +193,16 @@ async def backtest_formula(
         sample_count,
         pass_count,
         pass_rate,
+        BACKTEST_GRAIN_VERSION,
     )
 
-    # Supersede older non-overridden formula when refined version auto-promotes
+    # An automatic refinement cannot displace human or seed formulas.
     if new_status == "active" and supersedes_id is not None:
         res = await conn.execute(
             """
             UPDATE core.metric_formulas
             SET status = 'deprecated', updated_at = now()
-            WHERE formula_id = $1 AND status = 'active'
+            WHERE formula_id = $1 AND status = 'active' AND origin = 'ai_inferred'
             """,
             supersedes_id,
         )
@@ -213,9 +224,17 @@ async def backtest_all_candidates(
     conn: asyncpg.Connection,
     min_samples: int = 3,
     min_pass_rate: float = 0.95,
+    *,
+    legacy_promotions_only: bool = False,
 ) -> dict[str, int]:
     candidates = await conn.fetch(
-        "SELECT formula_id FROM core.metric_formulas WHERE status = 'candidate' ORDER BY created_at ASC"
+        """
+        SELECT formula_id FROM core.metric_formulas
+        WHERE status = 'candidate'
+          AND (NOT $1 OR (origin = 'ai_inferred' AND backtest_grain_version = 0))
+        ORDER BY created_at, formula_id
+        """,
+        legacy_promotions_only,
     )
     promoted = 0
     superseded = 0

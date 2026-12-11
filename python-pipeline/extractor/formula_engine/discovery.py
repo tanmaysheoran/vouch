@@ -15,6 +15,7 @@ from extractor.formula_engine.evaluator import FormulaEvaluationError, FormulaSy
 from extractor.formula_engine.observations import SLICE_COLUMNS, observation_groups, observation_slice
 
 logger = logging.getLogger(__name__)
+FORMULA_DISCOVERY_LOCK = 42002
 MAX_CONTEXT_METRICS = 180
 MAX_CONTEXT_FORMULAS = 40
 MAX_SAMPLE_SLICES = 24
@@ -223,7 +224,7 @@ async def discover_and_evolve_formulas(
     timings: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     t_wait = time.perf_counter()
-    await conn.execute("SELECT pg_advisory_lock(42002)")
+    await conn.execute("SELECT pg_advisory_lock($1)", FORMULA_DISCOVERY_LOCK)
     t_locked = time.perf_counter()
     try:
         return await _discover_and_evolve_formulas_locked(
@@ -236,7 +237,7 @@ async def discover_and_evolve_formulas(
             timings=timings,
         )
     finally:
-        await conn.execute("SELECT pg_advisory_unlock(42002)")
+        await conn.execute("SELECT pg_advisory_unlock($1)", FORMULA_DISCOVERY_LOCK)
         if timings is not None:
             timings["lock_wait_ms"] = _ms(t_locked - t_wait)
             timings["lock_held_ms"] = _ms(time.perf_counter() - t_locked)
