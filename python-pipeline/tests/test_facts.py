@@ -122,6 +122,51 @@ def test_multi_fund_table_builds_one_fact_per_cell_with_distinct_keys() -> None:
     assert all(f.checks["table_total"] == "passed" for f in facts)
 
 
+def test_columns_that_differ_only_by_header_get_the_header_in_their_identity() -> None:
+    cols = [TableColumn(key=k, header=h, **FY24) for k, h in
+            [("a", "(a) Revenue and expenses per books"), ("b", "(b) Net investment income"),
+             ("c", "(c) Adjusted net income")]]
+    table = ExtractedLineItemTable(
+        entity_name="Packard Foundation", table_title="Part I Analysis of Revenue and Expenses",
+        currency="USD", unit_scale="units", source_page=1, columns=cols,
+        rows=[TableRow(label="Interest on savings", value_type="amount",
+                       cells={"a": "1,200", "b": "1,150", "c": "1,100"})],
+    )
+    facts, issues = build_facts(ExtractionBundleResult(tables=[table]))
+    assert issues == []
+    assert [f.dimensions["column"] for f in facts] == [c.header for c in cols]
+    doc, ent = uuid.uuid4(), uuid.uuid4()
+    assert len({fact_key(doc, ent, None, f) for f in facts}) == 3
+
+
+def test_change_column_labelled_with_a_single_period_is_not_stored() -> None:
+    table = ExtractedLineItemTable(
+        entity_name="CalPERS", table_title="Changes in Fiduciary Net Position (Dollars in Thousands)",
+        currency="USD", unit_scale="thousands", source_page=34,
+        columns=[TableColumn(key="j24", header="2024", breakdown="JRF", **FY24),
+                 TableColumn(key="jchg", header="Increase/(Decrease)", breakdown="JRF", **FY24),
+                 TableColumn(key="l24", header="2024", breakdown="LRF", **FY24)],
+        rows=[TableRow(label="Employer Contributions", value_type="amount",
+                       cells={"j24": "212,532", "jchg": "3,747", "l24": "—"})],
+    )
+    facts, issues = build_facts(ExtractionBundleResult(tables=[table]))
+    # the remaining 2024 column keeps the identity it would have without the change column
+    assert [(f.value_raw, f.dimensions["column"]) for f in facts] == [(Decimal("212532"), "JRF")]
+    assert len(issues) == 1 and "Increase/(Decrease)" in issues[0]
+
+
+def test_headers_that_only_restate_the_period_do_not_join_the_identity() -> None:
+    table = ExtractedLineItemTable(
+        entity_name="Acme", table_title="Segment results", currency="USD", unit_scale="millions", source_page=5,
+        columns=[TableColumn(key="a", header="Net sales 2024", **FY24),
+                 TableColumn(key="b", header="Operating income", **FY24),
+                 TableColumn(key="c", header="Fiscal year ended June 30, 2024", breakdown="Total", **FY24)],
+        rows=[TableRow(label="Industrial", value_type="amount", cells={"a": "100", "b": "20", "c": "120"})],
+    )
+    facts, _ = build_facts(ExtractionBundleResult(tables=[table]))
+    assert [f.dimensions.get("column") for f in facts] == ["Net sales 2024", "Operating income", "Total"]
+
+
 def test_table_total_that_does_not_tie_fails_the_cells_involved() -> None:
     table = _calpers_like_table()
     table.rows[-1].cells["fv"] = "175,000,000"

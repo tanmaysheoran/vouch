@@ -209,6 +209,59 @@ def _code(raw: str | None, fallback: str) -> str:
     return cleaned or "custom_metric"
 
 
+_CHANGE_HEADER_RE = re.compile(
+    r"increase\s*/?\s*\(?\s*decrease|decrease\s*/?\s*\(?\s*increase|\by-?o-?y\b|^\W*change\s+from\b"
+    r"|^\W*(?:%\s*)?(?:change|variance|growth)s?\W*(?:%|\(%\))?\W*$",
+    re.I,
+)
+
+
+def _column_identity(table: Any) -> tuple[dict[str, str | None], set[str]]:
+    """The `column` dimension per column key, and the columns not to store.
+
+    A column is identified by its period, breakdown, entity, scope and value type. When two
+    columns of one table agree on all of those (990-PF columns (a)-(d), "Net sales | Operating
+    income", "Organic sales | Acquisitions"), their headers are what tells them apart, so the
+    header joins the identity. A column whose header says it is a change between periods but
+    which the model labelled with a single period is not a value for that period: it is
+    reported as an issue instead of being stored under the period's identity."""
+    dims: dict[str, str | None] = {c.key: c.breakdown for c in table.columns}
+    groups: dict[tuple, list[Any]] = {}
+    for c in table.columns:
+        if c.value_type in NOT_NUMERIC_TYPES:
+            continue
+        ident = (c.period_start, c.period_end, c.period_granularity, c.breakdown, c.entity_name, c.scope, c.value_type)
+        groups.setdefault(ident, []).append(c)
+    changes: set[str] = set()
+    for members in groups.values():
+        if len(members) < 2:
+            continue
+        changed = [c for c in members if _CHANGE_HEADER_RE.search(c.header or "")]
+        changes.update(c.key for c in changed)
+        rest = [c for c in members if c not in changed]
+        if len(rest) < 2:
+            continue
+        for c in rest:
+            if _header_residue(c.header, c.breakdown):
+                header = c.header.strip()
+                dims[c.key] = f"{c.breakdown} · {header}" if c.breakdown else header
+    return dims, changes
+
+
+_PERIOD_WORD_RE = re.compile(
+    r"^(?:fy|fiscal|year|years|ended|ending|as|at|of|the|for|q[1-4]|h[12]|\d+|"
+    r"jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec|january|february|march|april|june|july|"
+    r"august|september|october|november|december)$"
+)
+
+
+def _header_residue(header: str | None, breakdown: str | None) -> str:
+    """What a column header says beyond its breakdown and its period."""
+    skip = set(normalize_label(breakdown).split())
+    words = [w for w in normalize_label(header).split() if w not in skip and not _PERIOD_WORD_RE.match(w)]
+    return " ".join(words)
+
+
 def _scale_and_currency(value_type: str, row_scale: str | None, col_or_table_scale: str,
                         row_currency: str | None, table_currency: str | None) -> tuple[str, str | None]:
     if value_type in NON_SCALED_TYPES:
@@ -232,10 +285,14 @@ def build_facts(result: ExtractionBundleResult) -> tuple[list[CandidateFact], li
         unknown_keys = {k for r in table.rows for k in r.cells} - set(cols)
         if unknown_keys:
             issues.append(f"table {t_idx} '{table.table_title}': cells reference undefined columns {sorted(unknown_keys)}")
+        column_dim, change_columns = _column_identity(table)
+        for key in sorted(change_columns):
+            issues.append(f"table {t_idx} '{table.table_title}' column '{cols[key].header}': a change between "
+                          f"periods labelled with a single period; not stored")
         for r_idx, row in enumerate(table.rows):
             for key, text in row.cells.items():
                 col = cols.get(key)
-                if col is None:
+                if col is None or key in change_columns:
                     continue
                 value_type = col.value_type or row.value_type
                 if value_type in NOT_NUMERIC_TYPES:
@@ -256,8 +313,8 @@ def build_facts(result: ExtractionBundleResult) -> tuple[list[CandidateFact], li
                     value_type = "percent"
                     scale, currency = "units", None
                 dims = {}
-                if col.breakdown:
-                    dims["column"] = col.breakdown
+                if column_dim.get(key):
+                    dims["column"] = column_dim[key]
                 if row.breakdown:
                     dims["row"] = row.breakdown
                 if row.group:
