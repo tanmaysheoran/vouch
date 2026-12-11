@@ -643,3 +643,20 @@ def test_currency_is_checked_against_the_page_and_inherited_from_the_document() 
     assert (got["inherit"].currency, got["inherit"].checks["currency"]) == ("INR", "inherited_from_document_page_3")
     assert (got["none"].currency, got["none"].checks["currency"]) == (None, "not_stated")
     assert got["dollar"].checks["currency"] == "stated_on_page"
+
+
+def test_prose_figures_keep_the_sign_they_are_printed_with() -> None:
+    text = ("Cost of revenue was ₹ 6,22,640 million. Net cash used in investing activities was ¥3,094 billion. "
+            "The advisory fee offset (2.5) applies.")
+    facts = build_facts(ExtractionBundleResult(observations=[
+        _obs(metric_name="Cost of revenue", value_raw=Decimal("-622640"), raw_display="₹ 6,22,640 million",
+             unit_scale="millions", currency="INR"),
+        _obs(metric_name="Net cash used in investing activities", value_raw=Decimal("3094"),
+             raw_display="¥3,094 billion", unit_scale="billions", currency="JPY"),
+        _obs(metric_name="Advisory fee offset", value_raw=Decimal("-2.5"), raw_display="(2.5)", unit_scale="millions"),
+    ])).facts
+    check_facts(facts, [_node(5, text)], [5])
+    cost, investing, offset = facts
+    assert cost.value_raw == Decimal("622640") and cost.checks["sign"] == "corrected_to_printed" and cost.passed
+    assert investing.value_raw == Decimal("3094") and investing.checks["sign"] == "direction_in_words"
+    assert offset.value_raw == Decimal("-2.5") and offset.checks["sign"] == "as_printed"

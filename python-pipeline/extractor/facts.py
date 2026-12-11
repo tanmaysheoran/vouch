@@ -1207,6 +1207,29 @@ def check_currency(f: CandidateFact, page_text: str, doc_currency: tuple[str, in
         f.checks["currency"] = "not_stated"
 
 
+_DIRECTION_WORDS_RE = re.compile(
+    r"\b(?:used in|used for|outflows?|paid|payments?|repurchases?|purchases? of|decreases?|declines?|loss(?:es)?|"
+    r"deficits?|write-?downs?|impairments?|net cash used)\b", re.I)
+
+
+def _settle_printed_sign(f: CandidateFact, quoted: list[ParsedNumber]) -> None:
+    """Prose figures follow the convention tables follow: the sign printed. A value made
+    negative although its quote is printed unsigned is set back to the printed sign
+    (checks.sign = corrected_to_printed). A figure whose direction is given only in words
+    ('net cash used in investing activities was 3,094') has a sign a statement would print but
+    the prose does not: it keeps the printed sign and is not verified (checks.sign =
+    direction_in_words)."""
+    printed_negative = any(q.value < 0 for q in quoted if q.magnitude == abs(f.value_raw))
+    if f.value_raw < 0 and not printed_negative:
+        f.value_raw = -f.value_raw
+        f.value_normalized = -f.value_normalized
+        f.checks["sign"] = "corrected_to_printed"
+    if not printed_negative and _DIRECTION_WORDS_RE.search(f"{f.metric_name} {f.raw_display}"):
+        f.checks["sign"] = "direction_in_words"
+    else:
+        f.checks.setdefault("sign", "as_printed")
+
+
 def check_facts(facts: list[CandidateFact], nodes: list[Any], bundle_pages: list[int],
                 page_nodes: list[Any] | None = None, pdf_text: dict[int, str] | None = None,
                 doc_currency: tuple[str, int] | None = None) -> None:
@@ -1260,6 +1283,7 @@ def check_facts(facts: list[CandidateFact], nodes: list[Any], bundle_pages: list
                     f.fail("quote", f"unit_scale {f.unit_scale} disagrees with the quote {f.raw_display!r}")
                 else:
                     f.checks["quote"] = "passed"
+                _settle_printed_sign(f, same)
             printed = [q.magnitude for q in quoted] or [abs(f.value_raw)]
             target = abs(f.value_raw) if abs(f.value_raw) in printed else printed[0]
             label = label_words(f.metric_name)
