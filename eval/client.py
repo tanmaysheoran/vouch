@@ -216,8 +216,8 @@ async def collect(pool: asyncpg.Pool) -> dict[str, Any]:
     )
     formulas = await pool.fetch(
         """
-        SELECT name, target_metric_code, expression, status, version, backtest_sample_count,
-               backtest_pass_count, backtest_pass_rate
+        SELECT name, target_metric_code, expression, scope_type, scope_value, period_alignment,
+               status, version, origin, backtest_sample_count, backtest_pass_count, backtest_pass_rate
         FROM core.metric_formulas ORDER BY target_metric_code, version
         """
     )

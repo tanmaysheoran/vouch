@@ -338,11 +338,11 @@ def cmd_compare(args: argparse.Namespace) -> None:
 
 LEDGER_FIELDS = ("doc", "entity", "counterparty", "metric_code", "metric_name", "line_label", "value_raw", "unit_scale",
                  "value_normalized", "currency", "period_start", "period_end", "period_granularity", "source_page",
-                 "scope", "scope_name", "unit", "value_type", "origin", "needs_review", "verification_level")
+                 "scope", "scope_name", "unit", "value_type", "origin", "needs_review", "verification_level",
+                 "math_verified", "formula_check_status", "scale_multiplier", "period_label_raw")
 
 
-def _ledger(path: Path) -> list[tuple]:
-    data = json.loads((path / "raw_dump.json").read_text())
+def _ledger(data: dict) -> list[tuple]:
     rows = []
     for o in data["observations"]:
         dims = {k: v for k, v in (o.get("dimensions") or {}).items()}
@@ -354,14 +354,18 @@ def _ledger(path: Path) -> list[tuple]:
 
 
 def cmd_ledger_diff(args: argparse.Namespace) -> None:
-    """Compares the stored ledgers of two runs row by row (every stored field except ids and
-    timestamps). With the same recorded LLM responses, two code versions that must not change
-    accuracy have to produce an empty diff."""
+    """Compare semantic observations and formulas across two runs."""
     from collections import Counter
-    a, b = Counter(_ledger(Path(args.a))), Counter(_ledger(Path(args.b)))
+    data_a, data_b = (json.loads((Path(path) / "raw_dump.json").read_text()) for path in (args.a, args.b))
+    a, b = Counter(_ledger(data_a)), Counter(_ledger(data_b))
     only_a, only_b = a - b, b - a
+    fa, fb = (Counter(json.dumps(f, sort_keys=True) for f in d["formulas"]) for d in (data_a, data_b))
+    formulas_a, formulas_b = fa - fb, fb - fa
     report = {"rows_a": sum(a.values()), "rows_b": sum(b.values()), "only_in_a": sum(only_a.values()),
-              "only_in_b": sum(only_b.values()), "identical": not only_a and not only_b,
+              "only_in_b": sum(only_b.values()), "formulas_a": sum(fa.values()), "formulas_b": sum(fb.values()),
+              "identical": not any((only_a, only_b, formulas_a, formulas_b)),
+              "formulas_only_in_a": [json.loads(f) for f in list(formulas_a)[:5]],
+              "formulas_only_in_b": [json.loads(f) for f in list(formulas_b)[:5]],
               "examples_only_in_a": [dict(zip(LEDGER_FIELDS + ("dimensions", "checks", "review_reasons"), r))
                                      for r in list(only_a)[:5]],
               "examples_only_in_b": [dict(zip(LEDGER_FIELDS + ("dimensions", "checks", "review_reasons"), r))
@@ -369,7 +373,8 @@ def cmd_ledger_diff(args: argparse.Namespace) -> None:
     text = json.dumps(report, indent=1)
     if args.out:
         Path(args.out).write_text(text + "\n")
-    print(text if not report["identical"] else json.dumps({k: report[k] for k in ("rows_a", "rows_b", "identical")}))
+    print(text if not report["identical"] else json.dumps(
+        {k: report[k] for k in ("rows_a", "rows_b", "formulas_a", "formulas_b", "identical")}))
 
 
 def cmd_spread(args: argparse.Namespace) -> None:

@@ -40,7 +40,7 @@ were added are not complete recordings. Record/replay lets extraction calls over
 promotes documents in input order because metric and entity resolution share the ledger.
 Use ordinary runs for throughput comparisons without that ordering.
 
-To compare semantic observations across two replays, run
+To compare semantic observations and formulas across two replays, run
 `python3 eval/harness.py ledger-diff <run-a>/<suite> <run-b>/<suite>`.
 Check the summary for failed documents, embedding/extraction/discovery replay misses,
 and successful discovery runs.
