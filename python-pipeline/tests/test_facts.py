@@ -723,3 +723,18 @@ def test_every_row_says_whose_figure_it_is_and_in_what_unit() -> None:
         Decimal("26800000.0"), "tonnes", None, "stated")
     emp = by[(13, "Employees")]
     assert (emp.value_normalized, emp.unit) == (Decimal("4100"), "employees")  # the table's scale is not a count's
+
+
+def test_cells_that_print_their_own_scale_word_are_read() -> None:
+    fy = dict(period_kind="for_period", **FY24)
+    table = ExtractedLineItemTable(
+        statement_type="other", scope="consolidated", entity_name="Reliance Industries Limited",
+        table_title="Value Added Statement", currency="INR", unit_scale="units", source_page=3,
+        columns=[TableColumn(key="c1", header="2024", **fy)],
+        rows=[TableRow(label="Contribution to National Exchequer", value_type="amount", cells={"c1": "₹2,16,472 Crore"}),
+              TableRow(label="US$ equivalent", value_type="amount", cells={"c1": "$25.3 bn"})],
+    )
+    built = build_facts(ExtractionBundleResult(tables=[table]))
+    got = {f.line_label: (f.value_raw, f.unit_scale, f.value_normalized) for f in built.facts}
+    assert got["Contribution to National Exchequer"] == (Decimal("216472"), "crores", Decimal("2164720000000"))
+    assert got["US$ equivalent"][1:] == ("billions", Decimal("25300000000.0"))

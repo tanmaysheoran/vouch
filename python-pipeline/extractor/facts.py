@@ -57,7 +57,8 @@ _CELL_UNITS = {"bps": "bps", "bp": "bps", "years": "years", "year": "years", "yr
                "months": "months", "days": "days", "x": "times", "times": "times"}
 _CELL_RE = re.compile(
     rf"^\s*[{_CURRENCY_SYMBOLS}]?\s*(?P<open>\()?\s*(?P<sign1>[{_MINUS}+])?\s*[{_CURRENCY_SYMBOLS}]?\s*(?P<sign2>[{_MINUS}+])?\s*"
-    rf"(?P<num>{_NUM})\s*(?P<pct>%)?\s*(?P<unit>(?:bps|bp|years?|yrs|months|days|x|times)\b)?\s*(?P<close>\))?\s*"
+    rf"(?P<num>{_NUM})\s*(?P<pct>%)?\s*(?P<unit>(?:bps|bp|years?|yrs|months|days|x|times)\b)?"
+    rf"\s*(?P<scale>(?:thousands?|millions?|mn|mln|billions?|bn|trillions?|tn|lakhs?|lacs?|crores?|cr)\b\.?)?\s*(?P<close>\))?\s*"
     rf"(?P<marker>(?:\(\w{{1,2}}\)|[*†‡§]+|\[\d+\]))?\s*$",
     re.I,
 )
@@ -140,8 +141,9 @@ def _match_cell(t: str) -> ParsedNumber | None:
     negative = bool(m.group("open")) or any(c in _MINUS for c in sign)
     unit = _CELL_UNITS.get((m.group("unit") or "").lower())
     marker = (m.group("marker") or "").strip("()[] ") or None
+    scale = _SCALE_WORDS.get((m.group("scale") or "").lower().rstrip("."))
     return ParsedNumber(value=-mag if negative else mag, magnitude=mag, percent=bool(m.group("pct")),
-                        unit=unit, grouped="," in m.group("num"), marker=marker)
+                        unit=unit, grouped="," in m.group("num"), marker=marker, scale=scale)
 
 
 def read_cell(text: str | None) -> CellReading:
@@ -532,6 +534,8 @@ def build_facts(result: ExtractionBundleResult, context: BuildContext | None = N
                 row_scale = row.unit_scale
                 if value_type == "quantity" and not row_scale and (table.unit or col.unit) and not table.currency:
                     row_scale = table.unit_scale  # a table of quantities states their scale on the table
+                if parsed.scale and value_type not in NON_SCALED_TYPES:
+                    row_scale = parsed.scale  # '₹2,16,472 Crore': the cell prints its own scale
                 scale, currency = _scale_and_currency(value_type, row_scale, table.unit_scale,
                                                       row.currency, table.currency)
                 if parsed.percent and value_type not in ("percent", "ratio"):
