@@ -319,13 +319,16 @@ async def resolve_metric_definition(
     if existing:
         return existing["metric_id"], existing["canonical_code"], False
 
-    # Check aliases array
-    alias_row = await conn.fetchrow(
-        "SELECT metric_id, canonical_code FROM core.metric_definitions WHERE $1 = ANY(aliases)",
-        metric_name.strip().lower(),
-    )
-    if alias_row:
-        return alias_row["metric_id"], alias_row["canonical_code"], False
+    # A name another document used for another code is not looked up: which code would win
+    # depended on which document happened to be stored first. The code given is the code.
+    if not (suggested_code or "").strip():
+        alias_row = await conn.fetchrow(
+            "SELECT metric_id, canonical_code FROM core.metric_definitions WHERE $1 = ANY(aliases) "
+            "ORDER BY created_at, metric_id LIMIT 1",
+            metric_name.strip().lower(),
+        )
+        if alias_row:
+            return alias_row["metric_id"], alias_row["canonical_code"], False
 
     if vec is None:
         vec = (await embedder.embed([f"{metric_name} {code} {category}"]))[0]
