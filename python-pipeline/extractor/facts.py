@@ -256,6 +256,7 @@ class CandidateFact:
     statement_section: str | None = None
     footnote_refs: list[str] = field(default_factory=list)
     table_title: str | None = None
+    column_header: str | None = None
     table_index: int | None = None
     row_index: int | None = None
     column_key: str | None = None
@@ -488,6 +489,7 @@ def build_facts(result: ExtractionBundleResult, context: BuildContext | None = N
                                         f"'{col.header}': no period stated for this cell; not stored"))
                     continue
                 p_start, p_end, gran, period_source = period
+                header_check = _period_header_check(table, row, change.current if change else col, period_source)
                 scale, currency = _scale_and_currency(value_type, row.unit_scale, table.unit_scale,
                                                       row.currency, table.currency)
                 if parsed.percent and value_type not in ("percent", "ratio"):
@@ -536,12 +538,15 @@ def build_facts(result: ExtractionBundleResult, context: BuildContext | None = N
                     table_index=t_idx,
                     row_index=r_idx,
                     column_key=key,
-                    checks={"quote": "from_cell", "period_source": period_source,
+                    checks={"quote": "from_cell", "period_source": period_source, "period_header": header_check[0],
                             **({"cell": reading.note} if reading.note else {})},
                     unit=parsed.unit,
                 ))
+                facts[-1].column_header = col.header
                 if parsed.marker:
                     facts[-1].footnote_refs.append(parsed.marker)
+                if header_check[0] == "failed":
+                    facts[-1].fail("period_header", header_check[1])
         if skipped:
             notes.append(Issue("text_or_date_cells", f"table {t_idx} '{table.table_title}': left out "
                                + ", ".join(f"{n} {k} cells" for k, n in sorted(skipped.items()))))
@@ -671,6 +676,79 @@ def _cell_period(table: Any, row: Any, col: Any, inherited: dict[str, tuple[Any,
         if getattr(table, "statement_type", None) == "balance_sheet" or getattr(col, "period_kind", None) == "as_at":
             return end, end, "point_in_time", source + ":as_at"
     return start, end, gran, source
+
+
+_YEAR_RANGE_RE = re.compile(r"\b((?:19|20)\d{2})\s*[-–/]\s*(\d{2}|(?:19|20)\d{2})\b")
+_FY_RE = re.compile(r"\b(?:FY|F\.Y\.|fiscal(?:\s+year)?)\s*'?((?:19|20)?\d{2})\b", re.I)
+_YEAR_RE = re.compile(r"(?<![\d,.])((?:19|20)\d{2})(?![\d,.])")
+
+
+def period_evidence(text: str | None) -> tuple[set[date], set[int], bool]:
+    """What a header says about a period: the full dates it prints, the years it names (a
+    range '2024-25' or 'FY 2025-26' names its end year), and whether it uses fiscal-year words
+    (some issuers name a fiscal year after the calendar year it starts in)."""
+    t = text or ""
+    dates: set[date] = set()
+    for rx, order in ((_DATE_DMY_RE, "dmy"), (_DATE_MDY_RE, "mdy")):
+        for m in rx.finditer(t):
+            mon = _MONTHS.get((m.group(2) if order == "dmy" else m.group(1))[:3].lower())
+            day = int(m.group(1) if order == "dmy" else m.group(2))
+            if mon:
+                try:
+                    dates.add(date(int(m.group(3)), mon, day))
+                except ValueError:
+                    pass
+    for m in _DATE_ISO_RE.finditer(t):
+        try:
+            dates.add(date(int(m.group(1)), int(m.group(2)), int(m.group(3))))
+        except ValueError:
+            pass
+    years: set[int] = set()
+    rest = t
+    for m in _YEAR_RANGE_RE.finditer(t):
+        a, b = int(m.group(1)), m.group(2)
+        end = int(b) if len(b) == 4 else (a // 100) * 100 + int(b)
+        if 0 < end - a <= 1:
+            years.add(end)
+            rest = rest.replace(m.group(0), " ")
+    fiscal = False
+    for m in _FY_RE.finditer(rest):
+        y = m.group(1)
+        years.add(int(y) if len(y) == 4 else 2000 + int(y))
+        fiscal = True
+    years.update(int(y) for y in _YEAR_RE.findall(rest))
+    years.update(d.year for d in dates)
+    return dates, years, fiscal
+
+
+def _period_header_check(table: Any, row: Any, col: Any, period_source: str) -> tuple[str, str]:
+    """Does the period given to a cell agree with the header it sits under? A header that names
+    2024 cannot carry a period ending in 2025; a header that prints a date must carry that date.
+    Checked against the column's (or a schedule row's) own period, before balance rows are made
+    instants. Returns (passed | failed | not_stated, message)."""
+    if period_source.startswith("row"):
+        texts = [row.label] + [t for k, t in row.cells.items() if read_cell(t).number is None]
+        end = row.period_end
+    else:
+        texts = [col.header]
+        end = col.period_end
+        if end is None and period_source.startswith("inherited"):
+            return "not_stated", ""
+    if end is None:
+        return "not_stated", ""
+    dates, years, fiscal = period_evidence(" ".join(t or "" for t in texts))
+    if not dates and not years:
+        return "not_stated", ""
+    if dates:
+        if end in dates:
+            return "passed", ""
+        return "failed", (f"column '{col.header}' prints {', '.join(sorted(d.isoformat() for d in dates))} but its "
+                          f"period ends {end.isoformat()}")
+    allowed = years | ({y + 1 for y in years} if fiscal else set())
+    if end.year in allowed:
+        return "passed", ""
+    return "failed", (f"column '{col.header}' names {', '.join(str(y) for y in sorted(years))} but its period ends "
+                      f"{end.isoformat()}")
 
 
 _MONTHS = {m: i for i, m in enumerate(

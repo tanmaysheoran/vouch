@@ -474,3 +474,31 @@ def test_balances_are_instants_and_continued_tables_inherit_their_periods() -> N
     assert [f.source_page for f in built.facts if f.line_label == "Tranche 2" and f.source_page != 12] == [14]
     assert [str(i) for i in built.issues] == ["table 4 'Tranche details' row 'Tranche 2' column 'Amount': "
                                               "no period stated for this cell; not stored"]
+
+
+@pytest.mark.parametrize(
+    "header,end,expected",
+    [
+        ("March 31, 2024", date(2025, 3, 31), "failed"),  # Toyota prints the older year first
+        ("March 31, 2025", date(2025, 3, 31), "passed"),
+        ("As at 31st March, 2026", date(2026, 3, 31), "passed"),
+        ("2024", date(2024, 6, 30), "passed"),
+        ("2024", date(2025, 6, 30), "failed"),
+        ("FY 2025-26", date(2026, 3, 31), "passed"),
+        ("FY2024", date(2025, 3, 31), "passed"),  # fiscal year named after its start year
+        ("Q2 2025", date(2025, 6, 30), "passed"),
+        ("Amount", date(2025, 6, 30), "not_stated"),
+        ("Fair Value", date(2024, 6, 30), "not_stated"),
+    ],
+)
+def test_column_period_must_agree_with_its_header(header, end, expected) -> None:
+    col = TableColumn(key="c1", header=header, period_start=end.replace(day=1), period_end=end,
+                      period_granularity="point_in_time")
+    table = ExtractedLineItemTable(statement_type="other", entity_name="X", table_title="T", currency="JPY",
+                                   unit_scale="millions", source_page=1, columns=[col],
+                                   rows=[TableRow(label="Cash", value_type="amount", cells={"c1": "6,892,817"})])
+    f = build_facts(ExtractionBundleResult(tables=[table])).facts[0]
+    assert f.checks["period_header"] == expected
+    assert f.passed == (expected != "failed")
+    if expected == "failed":
+        assert f.failure_classes == ["period_header"]
