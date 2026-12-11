@@ -54,9 +54,24 @@ _QUOTE_TOKEN_RE = re.compile(
     rf"(?P<open>\()?\s*(?P<sign>[{_MINUS}+])?\s*[{_CURRENCY_SYMBOLS}]?\s*(?:[A-Z]{{3}}\s*)?"
     rf"(?P<num>{_NUM})\s*(?P<pct>%)?\s*(?P<scale>[A-Za-z]{{1,9}}\b)?\s*(?P<close>\))?"
 )
+_CELL_UNITS = {"bps": "bps", "bp": "bps", "years": "years", "year": "years", "yrs": "years",
+               "months": "months", "days": "days", "x": "times", "times": "times"}
 _CELL_RE = re.compile(
     rf"^\s*[{_CURRENCY_SYMBOLS}]?\s*(?P<open>\()?\s*(?P<sign1>[{_MINUS}+])?\s*[{_CURRENCY_SYMBOLS}]?\s*(?P<sign2>[{_MINUS}+])?\s*"
-    rf"(?P<num>{_NUM})\s*(?P<pct>%)?\s*(?P<close>\))?\s*(?P<marker>(?:\(\w{{1,2}}\)|[*†‡§]+|\[\d+\]))?\s*$"
+    rf"(?P<num>{_NUM})\s*(?P<pct>%)?\s*(?P<unit>(?:bps|bp|years?|yrs|months|days|x|times)\b)?\s*(?P<close>\))?\s*"
+    rf"(?P<marker>(?:\(\w{{1,2}}\)|[*†‡§]+|\[\d+\]))?\s*$",
+    re.I,
+)
+# A footnote reference printed as a digit right after the number, as text extraction delivers
+# it: '115,4301' is 115,430 with note 1 (the last group of a grouped number has three digits).
+_GLUED_MARKER_RE = re.compile(
+    rf"^(?P<pre>\s*[{_CURRENCY_SYMBOLS}]?\s*\(?\s*[{_MINUS}+]?\s*[{_CURRENCY_SYMBOLS}]?\s*)"
+    rf"(?P<num>\d{{1,3}}(?:,\d{{2,3}})*,\d{{3}})(?P<glued>\d{{1,2}})(?P<post>\s*%?\s*\)?\s*)$"
+)
+_SUPERSCRIPTS = "⁰¹²³⁴⁵⁶⁷⁸⁹ᵃᵇᶜᵈᵉᶠᵍʰⁱʲᵏˡᵐⁿᵒᵖʳˢᵗᵘᵛʷˣʸᶻ"
+_DATE_CELL_RE = re.compile(
+    r"^\s*(?:\d{1,2}[-/. ](?:\d{1,2}|[A-Za-z]{3,9})[-/. ]\d{2,4}|[A-Za-z]{3,9}\.?\s+\d{1,2},?\s+\d{4}"
+    r"|\d{4}-\d{2}-\d{2}|[A-Za-z]{3,9}[- ]\d{2,4})\s*$"
 )
 _NIL_CELL_RE = re.compile(rf"^\s*[{_MINUS}]?\s*$|^\s*(n/?a|nil|none|nm|—|–)\s*$", re.I)
 _PAGE_NUMBER_RE = re.compile(rf"(?<![\d.]){_NUM}(?![\d])")
@@ -71,6 +86,21 @@ class ParsedNumber:
     magnitude: Decimal
     percent: bool = False
     scale: str | None = None  # unit scale named in the text next to the number
+    unit: str | None = None  # a unit printed in the cell ('bps', 'years')
+    grouped: bool = False  # printed with thousands separators
+    marker: str | None = None  # footnote marker printed with the number
+
+
+@dataclass
+class CellReading:
+    """What a table cell says. Exactly one of number / skip / reject is set: a number, a cell
+    left out on purpose (blank, dash, text, date), or a cell with digits that could not be read
+    as one number with confidence (kept as rejected with the reason)."""
+
+    number: ParsedNumber | None = None
+    skip: str | None = None
+    reject: str | None = None
+    note: str | None = None  # how the reading was obtained, when not plain
 
 
 def _to_decimal(num: str) -> Decimal | None:
@@ -100,25 +130,72 @@ def parse_quote(text: str | None) -> list[ParsedNumber]:
     return out
 
 
-def parse_cell(text: str | None) -> ParsedNumber | None:
-    """A table cell holding exactly one number (with optional currency symbol, parentheses,
-    sign, percent and footnote marker); None for blanks, dashes, words, dates, ratings."""
-    if text is None:
-        return None
-    t = unicodedata.normalize("NFKC", text).replace("\u2212", "-").strip()
-    if not t or _NIL_CELL_RE.match(t):
-        return None
+def _match_cell(t: str) -> ParsedNumber | None:
     m = _CELL_RE.match(t)
-    if not m:
-        return None
-    if bool(m.group("open")) != bool(m.group("close")):
+    if not m or bool(m.group("open")) != bool(m.group("close")):
         return None
     mag = _to_decimal(m.group("num"))
     if mag is None:
         return None
     sign = (m.group("sign1") or "") + (m.group("sign2") or "")
     negative = bool(m.group("open")) or any(c in _MINUS for c in sign)
-    return ParsedNumber(value=-mag if negative else mag, magnitude=mag, percent=bool(m.group("pct")))
+    unit = _CELL_UNITS.get((m.group("unit") or "").lower())
+    marker = (m.group("marker") or "").strip("()[] ") or None
+    return ParsedNumber(value=-mag if negative else mag, magnitude=mag, percent=bool(m.group("pct")),
+                        unit=unit, grouped="," in m.group("num"), marker=marker)
+
+
+def read_cell(text: str | None) -> CellReading:
+    """Reads a table cell holding one number: currency symbol, parentheses, sign, percent, a
+    unit such as 'bps', and footnote markers, including markers that text extraction runs into
+    the digits ('$0²' or '$02' is 0 with note 2; '115,4301' is 115,430 with note 1)."""
+    if text is None:
+        return CellReading(skip="blank")
+    markers = [c for c in text if c in _SUPERSCRIPTS]
+    raw = "".join(c for c in text if c not in _SUPERSCRIPTS)
+    t = unicodedata.normalize("NFKC", raw).replace("\u2212", "-").strip()
+    if not t or _NIL_CELL_RE.match(t):
+        return CellReading(skip="blank")
+    sup = unicodedata.normalize("NFKC", "".join(markers)) or None
+    p = _match_cell(t)
+    if p is not None:
+        num = re.sub(r"[^\d.,]", "", _CELL_RE.match(t).group("num"))
+        if len(num) > 1 and num.startswith("0") and not num.startswith("0.") and "," not in num:
+            # '$02': a zero with its footnote number run into it
+            return CellReading(number=ParsedNumber(value=Decimal(0), magnitude=Decimal(0), percent=p.percent,
+                                                   marker=num[1:]), note="footnote_marker_split")
+        if sup:
+            p.marker = sup
+        return CellReading(number=p, note="footnote_marker_split" if sup else None)
+    g = _GLUED_MARKER_RE.match(t)
+    if g:
+        p = _match_cell(g.group("pre") + g.group("num") + g.group("post"))
+        if p is not None:
+            p.marker = g.group("glued")
+            return CellReading(number=p, note="footnote_marker_split")
+    if not re.search(r"\d", t):
+        return CellReading(skip="text")
+    if _DATE_CELL_RE.match(t):
+        return CellReading(skip="date")
+    return CellReading(reject="cell holds digits that are not one number: " + repr(text))
+
+
+def parse_cell(text: str | None) -> ParsedNumber | None:
+    """The number in a table cell, or None (see read_cell)."""
+    return read_cell(text).number
+
+
+def _ungrouped_in_grouped_column(readings: list[ParsedNumber]) -> set[int]:
+    """Indices of cells printed without thousands separators in a column whose other large
+    numbers all have them: '1154301' among '95,669' and '102,624' is more likely a number with a
+    footnote marker run into it than a number ten times larger."""
+    large = [(i, p) for i, p in enumerate(readings) if p.magnitude >= 1000]
+    grouped = [i for i, p in large if p.grouped]
+    plain = [i for i, p in large if not p.grouped and p.magnitude == p.magnitude.to_integral_value()
+             and p.magnitude >= 10000]
+    if len(grouped) >= 2 and plain and all(p.grouped or i in plain for i, p in large):
+        return set(plain)
+    return set()
 
 
 def normalize_label(text: str | None) -> str:
@@ -175,6 +252,7 @@ class CandidateFact:
     counterparty_type: str | None = None
     dimensions: dict[str, str] = field(default_factory=dict)
     scope: str | None = None
+    unit: str | None = None
     statement_section: str | None = None
     footnote_refs: list[str] = field(default_factory=list)
     table_title: str | None = None
@@ -316,9 +394,12 @@ def build_facts(result: ExtractionBundleResult) -> BuildResult:
     facts: list[CandidateFact] = []
     issues: list[Issue] = []
     notes: list[Issue] = []
+    rejected_cells: list[dict[str, Any]] = []
 
     for t_idx, table in enumerate(result.tables):
         cols = {c.key: c for c in table.columns}
+        readings = _read_table_cells(table)
+        skipped: dict[str, int] = {}
         unknown_keys = {k for r in table.rows for k in r.cells} - set(cols)
         if unknown_keys:
             issues.append(Issue("undefined_columns", f"table {t_idx} '{table.table_title}': cells reference undefined columns {sorted(unknown_keys)}"))
@@ -333,10 +414,20 @@ def build_facts(result: ExtractionBundleResult) -> BuildResult:
                     continue
                 value_type = col.value_type or row.value_type
                 if value_type in NOT_NUMERIC_TYPES:
+                    skipped[value_type] = skipped.get(value_type, 0) + 1
                     continue
-                parsed = parse_cell(text)
-                if parsed is None:
+                reading = readings[(r_idx, key)]
+                if reading.reject:
+                    rejected_cells.append({
+                        "table_title": table.table_title, "line_label": row.label, "column_header": col.header,
+                        "cell_text": text, "source_page": row.source_page or table.source_page, "reason": reading.reject,
+                    })
                     continue
+                if reading.number is None:
+                    if reading.skip in ("text", "date"):
+                        skipped[reading.skip] = skipped.get(reading.skip, 0) + 1
+                    continue
+                parsed = reading.number
                 p_start = row.period_start or col.period_start
                 p_end = row.period_end or col.period_end
                 gran = row.period_granularity or col.period_granularity
@@ -348,6 +439,10 @@ def build_facts(result: ExtractionBundleResult) -> BuildResult:
                                                       row.currency, table.currency)
                 if parsed.percent and value_type not in ("percent", "ratio"):
                     value_type = "percent"
+                    scale, currency = "units", None
+                elif parsed.unit:
+                    # '1.2x', '(40 bps)', '5.7 years': the cell names its unit; never scaled, no currency
+                    value_type = "ratio" if parsed.unit in ("times", "bps") else "count"
                     scale, currency = "units", None
                 dims = {}
                 if column_dim.get(key):
@@ -385,8 +480,14 @@ def build_facts(result: ExtractionBundleResult) -> BuildResult:
                     table_index=t_idx,
                     row_index=r_idx,
                     column_key=key,
-                    checks={"quote": "from_cell"},
+                    checks={"quote": "from_cell", **({"cell": reading.note} if reading.note else {})},
+                    unit=parsed.unit,
                 ))
+                if parsed.marker:
+                    facts[-1].footnote_refs.append(parsed.marker)
+        if skipped:
+            notes.append(Issue("text_or_date_cells", f"table {t_idx} '{table.table_title}': left out "
+                               + ", ".join(f"{n} {k} cells" for k, n in sorted(skipped.items()))))
 
     for obs in result.observations:
         if obs.value_type in NOT_NUMERIC_TYPES:
@@ -426,7 +527,21 @@ def build_facts(result: ExtractionBundleResult) -> BuildResult:
     for f in facts:
         f.checks.setdefault("currency", "not_applicable" if f.value_type in NO_CURRENCY_TYPES
                             else ("stated" if f.currency else "not_stated"))
-    return BuildResult(facts=facts, issues=issues, notes=notes)
+    return BuildResult(facts=facts, issues=issues, notes=notes, rejected_cells=rejected_cells)
+
+
+def _read_table_cells(table: Any) -> dict[tuple[int, str], CellReading]:
+    """Every cell's reading, with the column as evidence for numbers whose footnote marker was
+    run into the digits."""
+    readings = {(r_idx, key): read_cell(text) for r_idx, row in enumerate(table.rows) for key, text in row.cells.items()}
+    for key in {k for row in table.rows for k in row.cells}:
+        cells = [(pos, rd.number) for pos, rd in readings.items() if pos[1] == key and rd.number is not None]
+        for i in _ungrouped_in_grouped_column([p for _, p in cells]):
+            pos, p = cells[i]
+            readings[pos] = CellReading(reject=f"{table.rows[pos[0]].cells[key]!r} is printed without thousands "
+                                               f"separators in a column of grouped numbers (a footnote marker run "
+                                               f"into the digits?)")
+    return readings
 
 
 def _entity_type_for(result: ExtractionBundleResult, name: str) -> str:

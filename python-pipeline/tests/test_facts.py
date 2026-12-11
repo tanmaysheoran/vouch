@@ -71,7 +71,7 @@ def test_parse_cell_numbers(cell, value) -> None:
     assert parse_cell(cell).value == value
 
 
-@pytest.mark.parametrize("cell", ["—", "-", "", "n/a", "For Attention", "March 31, 2025", "\\| 160.0", "A+", "1.2x"])
+@pytest.mark.parametrize("cell", ["—", "-", "", "n/a", "For Attention", "March 31, 2025", "\\| 160.0", "A+", "1.2y"])
 def test_parse_cell_rejects_non_numbers(cell) -> None:
     assert parse_cell(cell) is None
 
@@ -339,3 +339,37 @@ def test_same_label_in_tables_for_different_funds_gets_different_keys() -> None:
                                                           table("Changes in Net Position - JRF", "37,668")])).facts
     doc, ent = uuid.uuid4(), uuid.uuid4()
     assert fact_key(doc, ent, None, facts[0]) != fact_key(doc, ent, None, facts[1])
+
+
+@pytest.mark.parametrize(
+    "cell,value,marker",
+    [
+        ("$0\u00b2", Decimal("0"), "2"),        # superscript kept as a character
+        ("$02", Decimal("0"), "2"),             # superscript flattened into the digits
+        ("$115,4301", Decimal("115430"), "1"),  # last group of a grouped number has three digits
+        ("(1,234)\u00b9", Decimal("-1234"), "1"),
+        ("4,056 (2)", Decimal("4056"), "2"),
+        ("1,23,456", Decimal("123456"), None),
+        ("(40 bps)", Decimal("-40"), None),
+    ],
+)
+def test_footnote_markers_run_into_numbers_are_split_off(cell, value, marker) -> None:
+    from extractor.facts import read_cell
+
+    r = read_cell(cell)
+    assert r.number is not None and r.number.value == value and r.number.marker == marker
+
+
+def test_cells_that_cannot_be_read_are_rejected_with_a_reason_not_dropped() -> None:
+    table = ExtractedLineItemTable(
+        entity_name="CalPERS", table_title="LRF 10-Year Review", currency="USD", unit_scale="thousands",
+        source_page=173, columns=[TableColumn(key="c1", header="2018", **FY24)],
+        rows=[TableRow(label=label, value_type="amount", cells={"c1": cell}) for label, cell in [
+            ("Beginning of Year", "$95,669"), ("End of Year", "$102,624"), ("Benefits", "$115,430"),
+            ("Glued", "1154301"), ("Rating", "1.00000 On Track"), ("Dash", "—"), ("Date", "30-Jan-2017")]],
+    )
+    built = build_facts(ExtractionBundleResult(tables=[table]))
+    assert sorted(f.line_label for f in built.facts) == ["Beginning of Year", "Benefits", "End of Year"]
+    assert sorted(c["line_label"] for c in built.rejected_cells) == ["Glued", "Rating"]
+    assert all(c["reason"] for c in built.rejected_cells)
+    assert any("1 date cells" in str(n) for n in built.notes)
