@@ -290,14 +290,17 @@ def test_page_checks_and_image_only_pages_are_skipped_not_passed() -> None:
         _node(115, "Scanned page 115", node_type="scanned_page"),
     ]
     facts = build_facts(ExtractionBundleResult(observations=[
-        _obs(value_raw=Decimal("1234"), raw_display="1,234", unit_scale="units", source_page=1),
-        _obs(value_raw=Decimal("1234"), raw_display="1,234", unit_scale="units", source_page=114),
+        _obs(metric_name="Total assets", value_raw=Decimal("1234"), raw_display="1,234", unit_scale="units", source_page=1),
+        _obs(metric_name="Total assets", value_raw=Decimal("1234"), raw_display="1,234", unit_scale="units", source_page=114),
         _obs(value_raw=Decimal("999"), raw_display="999", unit_scale="units", source_page=114),
         _obs(value_raw=Decimal("777"), raw_display="777", unit_scale="units", source_page=115),
+        _obs(value_raw=Decimal("1"), raw_display="1", unit_scale="units", source_page=3),
     ])).facts
     check_facts(facts, nodes, [114, 115])
-    cover, good, missing, scanned = facts
-    assert cover.checks["page"] == "failed" and not cover.passed
+    cover, good, missing, scanned, elsewhere = facts
+    # cited a page outside the bundle, but printed with its label on a bundle page: citation corrected
+    assert cover.checks["page"] == "corrected_from_1" and cover.source_page == 114 and cover.passed
+    assert elsewhere.checks["page"] == "failed" and not elsewhere.passed
     assert good.checks["on_page"] == "passed" and good.passed
     assert missing.checks["on_page"] == "failed" and not missing.passed
     assert scanned.checks["on_page"] == "skipped_image_source" and scanned.passed
@@ -316,8 +319,8 @@ def test_on_page_uses_the_whole_page_text_when_the_table_sits_in_another_bundle(
     bundle_nodes = [_node(1, "During Q1 2025 the fund deployed capital.")]
     page_nodes = [_node(1, "| Revenue | 100.0 | 120.0 |", node_type="table")]
     facts = build_facts(ExtractionBundleResult(observations=[
-        _obs(value_raw=Decimal("100.0"), raw_display="100.0", unit_scale="millions", source_page=1),
-        _obs(value_raw=Decimal("100.0"), raw_display="100.0", unit_scale="millions", source_page=4),
+        _obs(metric_name="Revenue", value_raw=Decimal("100.0"), raw_display="100.0", unit_scale="millions", source_page=1),
+        _obs(metric_name="Net income", value_raw=Decimal("100.0"), raw_display="100.0", unit_scale="millions", source_page=4),
     ])).facts
     check_facts(facts, bundle_nodes, [1], page_nodes=page_nodes)
     assert facts[0].checks["on_page"] == "passed"
@@ -328,7 +331,8 @@ def test_on_page_falls_back_to_the_pdf_text_layer_when_the_parser_dropped_the_nu
     # 990-PF style: the parser kept the line labels but not the amounts printed beside them
     nodes = [_node(1, "**4 Dividends and interest from securities**")]
     facts = build_facts(ExtractionBundleResult(observations=[
-        _obs(value_raw=Decimal("367013209"), raw_display="367,013,209", unit_scale="units", source_page=1),
+        _obs(metric_name="Dividends and interest from securities", value_raw=Decimal("367013209"),
+             raw_display="367,013,209", unit_scale="units", source_page=1),
         _obs(value_raw=Decimal("5555"), raw_display="5,555", unit_scale="units", source_page=1),
     ])).facts
     check_facts(facts, nodes, [1], pdf_text={1: "4 Dividends and interest from securities  367,013,209"})
@@ -340,8 +344,9 @@ def test_on_page_falls_back_to_the_pdf_text_layer_when_the_parser_dropped_the_nu
 
 def test_on_page_reads_numbers_in_columns_separated_by_single_spaces() -> None:
     facts = build_facts(ExtractionBundleResult(observations=[
-        _obs(value_raw=Decimal("998"), raw_display="998", unit_scale="millions", source_page=2),
-        _obs(value_raw=Decimal("1234567"), raw_display="1 234 567", unit_scale="units", source_page=2),
+        _obs(metric_name="Due from banks", value_raw=Decimal("998"), raw_display="998", unit_scale="millions", source_page=2),
+        _obs(metric_name="Due from banks", value_raw=Decimal("1234567"), raw_display="1 234 567", unit_scale="units",
+             source_page=2),
     ])).facts
     check_facts(facts, [_node(2, "Due from banks 2,235 998 857 and 1 234 567")], [2])
     assert [f.checks["on_page"] for f in facts] == ["passed", "passed"]
@@ -502,3 +507,58 @@ def test_column_period_must_agree_with_its_header(header, end, expected) -> None
     assert f.passed == (expected != "failed")
     if expected == "failed":
         assert f.failure_classes == ["period_header"]
+
+
+def _cells(page: int, *rows: tuple[str, str]) -> list:
+    table = ExtractedLineItemTable(
+        statement_type="other", entity_name="X", table_title="T", currency="USD", unit_scale="thousands",
+        source_page=page, columns=[TableColumn(key="c1", header="2024", **FY24)],
+        rows=[TableRow(label=label, value_type="amount", cells={"c1": cell}) for label, cell in rows],
+    )
+    return build_facts(ExtractionBundleResult(tables=[table])).facts
+
+
+def test_on_page_needs_the_label_next_to_the_number() -> None:
+    page = (
+        "STATEMENT OF ACTIVITIES\n"
+        "   EXPENSES\n"
+        "     Technical assistance—net (Notes E and G)            (1,991)       (4,136)\n"
+        "         Total                                           (2,135)       (4,260)\n"
+        "   CONTRIBUTIONS AND REVENUE IN EXCESS OF\n"
+        "     (LESS THAN) EXPENSES                                 1,173        (3,651)\n"
+        "INCREASE (DECREASE) IN NET ASSETS                         1,234        (3,689)\n"
+        "NET ASSETS AT BEGINNING OF YEAR                           1,205         4,894\n"
+        "Discount rate (1)\n"
+        "                                        6.5      6.5\n"
+        "Retirement, Death & Survivor\n"
+        "  Benefits                                $7,436     $7,088\n"
+        "Investment Income/(Loss)                    4,904        601\n"
+        "243\n"
+    )
+    facts = _cells(250,
+                   ("NET ASSETS AT BEGINNING OF YEAR", "(4,136)"),       # value from another row
+                   ("INCREASE (DECREASE) IN NET ASSETS", "(3,689)"),
+                   ("CONTRIBUTIONS AND REVENUE IN EXCESS OF (LESS THAN) EXPENSES", "1,173"),  # wrapped label
+                   ("Discount rate", "6.5"),                             # numbers on the line below the label
+                   ("Retirement, Death & Survivor", "$7,436"),           # label wrapped onto the numbers' line
+                   ("Investment Income/", "4,904"),                      # label cut at a line break
+                   ("Page", "243"))
+    check_facts(facts, [_node(250, page, node_type="table")], [250])
+    got = {f.raw_display: f for f in facts}
+    assert got["(4,136)"].checks["on_page"] == "number_only" and got["(4,136)"].passed
+    assert got["(3,689)"].checks["on_page"] == "passed"
+    assert got["1,173"].checks["on_page"] == "passed"
+    assert got["6.5"].checks["on_page"] == "passed"
+    assert got["$7,436"].checks["on_page"] == "passed"
+    assert got["$7,436"].line_label == "Retirement, Death & Survivor Benefits"
+    assert got["4,904"].line_label == "Investment Income/(Loss)" and got["4,904"].checks["label"] == "completed_from_page"
+    assert got["243"].checks["on_page"] == "failed" and got["243"].failure_classes == ["page_folio"]
+
+
+def test_a_number_cited_one_page_off_is_moved_to_the_page_that_prints_it_with_its_label() -> None:
+    p341 = "Weighted average duration of defined benefit obligation   5.7 years   12 years"
+    p342 = "Sensitivity                         Gratuity    Pension\nCompensation sensitivity        70       12"
+    facts = _cells(341, ("Compensation sensitivity", "12"))
+    check_facts(facts, [_node(341, p341), _node(342, p342, node_type="table")], [341, 342])
+    assert facts[0].source_page == 342 and facts[0].checks["page"] == "corrected_from_341"
+    assert facts[0].checks["on_page"] == "passed"

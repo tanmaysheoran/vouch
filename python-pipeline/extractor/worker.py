@@ -93,10 +93,11 @@ class AttemptEvaluation:
 
 @functools.lru_cache(maxsize=512)
 def _pdf_page_text(pdf_path: str, page: int) -> str:
-    """The PDF's own text layer for one page ('' if the file or the tool is unavailable)."""
+    """The PDF's own text layer for one page in layout mode, so a row's label and its numbers
+    stay on one line ('' if the file or the tool is unavailable)."""
     try:
         proc = subprocess.run(
-            ["pdftotext", "-f", str(page), "-l", str(page), pdf_path, "-"],
+            ["pdftotext", "-layout", "-f", str(page), "-l", str(page), pdf_path, "-"],
             capture_output=True, text=True, timeout=30, check=False,
         )
     except (OSError, subprocess.TimeoutExpired):

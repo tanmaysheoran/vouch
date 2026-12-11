@@ -814,29 +814,71 @@ def _entity_type_for(result: ExtractionBundleResult, name: str) -> str:
 # -----------------------------------------------------------------------------
 
 @dataclass
+class PageLine:
+    text: str
+    numbers: set[Decimal]
+    words: set[str]
+
+
+@dataclass
 class PageText:
-    """Parsed text available to the model, per page of the bundle."""
+    """The text of the pages a bundle's facts cite, as lines: the parsed nodes' lines and the
+    PDF text layer's lines are separate sequences, so 'adjacent line' means adjacent in one."""
 
-    numbers: dict[int, set[Decimal]]
+    lines: dict[int, list[list[PageLine]]]
     image_only: set[int]  # pages whose only text sources are images (scanned page / figure)
-    pages: set[int]
+    pages: set[int]  # the bundle's pages
+
+    @property
+    def numbers(self) -> dict[int, set[Decimal]]:
+        return {p: {n for seq in seqs for ln in seq for n in ln.numbers} for p, seqs in self.lines.items()}
 
 
-def page_text_from_nodes(nodes: Iterable[Any], bundle_pages: Iterable[int]) -> PageText:
-    numbers: dict[int, set[Decimal]] = {}
+_STOP_WORDS = {"the", "of", "and", "for", "to", "in", "on", "from", "by", "at", "a", "an", "or", "as", "with",
+               "its", "per", "is", "are", "was", "were", "be", "this", "that", "than", "into", "under", "over"}
+
+
+def _stem(w: str) -> str:
+    if len(w) > 4 and w.endswith("ies"):
+        return w[:-3] + "y"
+    if len(w) > 3 and w.endswith("s") and not w.endswith("ss"):
+        return w[:-1]
+    return w
+
+
+def label_words(text: str | None) -> set[str]:
+    return {_stem(w) for w in normalize_label(text).split()
+            if w not in _STOP_WORDS and not w.replace(".", "").isdigit() and len(w) > 1}
+
+
+def _page_line(text: str) -> PageLine:
+    return PageLine(text=text, numbers=numbers_in_text(text), words=label_words(text))
+
+
+def _lines_of(text: str | None) -> list[PageLine]:
+    return [_page_line(t) for t in (text or "").splitlines() if t.strip()]
+
+
+def page_text_from_nodes(nodes: Iterable[Any], bundle_pages: Iterable[int],
+                         pdf_text: dict[int, str] | None = None) -> PageText:
+    lines: dict[int, list[list[PageLine]]] = {}
     text_pages: set[int] = set()
     image_pages: set[int] = set()
     pages = set(bundle_pages)
     for n in nodes:
-        pages.add(n.page_num)
         if n.node_type in ("scanned_page", "image_figure"):
             image_pages.add(n.page_num)
             if n.node_type == "scanned_page":
                 continue
         if n.node_type != "image_figure":
             text_pages.add(n.page_num)
-        numbers.setdefault(n.page_num, set()).update(numbers_in_text(n.raw_content))
-    return PageText(numbers=numbers, image_only=image_pages - text_pages, pages=pages)
+        lines.setdefault(n.page_num, []).append(_lines_of(unicodedata.normalize("NFKC", n.raw_content or "")))
+    for page, text in (pdf_text or {}).items():
+        seq = _lines_of(unicodedata.normalize("NFKC", text))
+        if seq:
+            lines.setdefault(page, []).append(seq)
+            text_pages.add(page)
+    return PageText(lines=lines, image_only=image_pages - text_pages, pages=pages)
 
 
 def numbers_in_text(text: str | None) -> set[Decimal]:
@@ -850,29 +892,132 @@ def numbers_in_text(text: str | None) -> set[Decimal]:
     return found
 
 
+_DANGLING_LABEL_RE = re.compile(r"(?:[/&,\-–(]|\b(?:and|of|or|in|for|to|the|from|by|on|net))\s*$", re.I)
+_LEADING_TEXT_RE = re.compile(r"^\s*([^\d$₹€£¥]*?[A-Za-z][^\d$₹€£¥]*?)(?=\s{2,}|\s*[$₹€£¥]|\s*\(?\d|$)")
+
+
+@dataclass
+class Located:
+    how: str  # label | number_only | folio | absent
+    completion: str | None = None  # text that continues a truncated label on the page
+    source: str | None = None
+
+
+def _locate(target: Decimal, label: set[str], page_seqs: list[list[PageLine]], prose: bool,
+            pdf_seq_start: int) -> Located:
+    """Where `target` is printed on a page relative to the words of its label.
+
+    label        on the same line as enough of the label's words (half of them, at least one);
+                 for a table row, a line holding only the number may take its label from the
+                 line above (a label printed over the numbers' line), and a label wrapped onto the
+                 numbers' line ('Retirement, Death & Survivor' / 'Benefits  7,436') is accepted
+                 when the line above holds the label; prose may wrap onto the next line
+    folio        only as a bare number in the first or last lines (a printed page number)
+    number_only  printed on the page, but not next to its label
+    absent       not printed on the page"""
+    need = max(1, -(-len(label) // 2))
+    seen = False
+    bare_edges = True
+    for s_idx, seq in enumerate(page_seqs):
+        source = "pdf_text_layer" if s_idx >= pdf_seq_start else "parsed_text"
+        for i, line in enumerate(seq):
+            if target not in line.numbers:
+                continue
+            seen = True
+            stripped = re.sub(r"(?i)\bpage\b", "", line.text).strip(" |-")
+            if not (re.fullmatch(r"[\d.,]+", stripped) and (i < 3 or i >= len(seq) - 3)):
+                bare_edges = False
+            if not label:
+                continue
+            window = set(line.words)
+            prev = seq[i - 1] if i > 0 else None
+            if prose:
+                window |= prev.words if prev else set()
+                window |= seq[i + 1].words if i + 1 < len(seq) else set()
+            elif prev is not None and not (line.words - label):
+                window |= prev.words
+                if i > 1 and not prev.numbers and not (prev.words - label):
+                    window |= seq[i - 2].words
+            if len(label & window) >= need:
+                return Located("label", source=source)
+            if not prose and prev is not None and not prev.numbers and len(label & prev.words) >= need:
+                lead = _LEADING_TEXT_RE.match(line.text)
+                if lead and 0 < len(lead.group(1).split()) <= 4:
+                    return Located("label", completion=lead.group(1).strip(), source=source)
+    if not seen:
+        return Located("absent")
+    if label and not bare_edges:
+        return Located("number_only")
+    return Located("folio" if bare_edges else "number_only")
+
+
+def _complete_label(label: str, page_seqs: list[list[PageLine]]) -> str | None:
+    """The rest of a label the model cut off at a line break ('Investment Income/' ->
+    'Investment Income/(Loss)'), read from the page: the text after it on its line, or the
+    leading words of the next line."""
+    if not _DANGLING_LABEL_RE.search(label):
+        return None
+    key = normalize_label(label)
+    if not key:
+        return None
+    for seq in page_seqs:
+        for i, line in enumerate(seq):
+            norm = normalize_label(line.text)
+            if not norm.startswith(key) and f" {key}" not in f" {norm}":
+                continue
+            raw = unicodedata.normalize("NFKC", line.text)
+            pos = raw.lower().find(label.strip().lower())
+            if pos >= 0:
+                rest = _LEADING_TEXT_RE.match(raw[pos + len(label.strip()):] or "")
+                if rest and rest.group(1).strip():
+                    return rest.group(1).strip()
+            if i + 1 < len(seq):
+                nxt = _LEADING_TEXT_RE.match(seq[i + 1].text)
+                if nxt and 0 < len(nxt.group(1).split()) <= 4:
+                    return nxt.group(1).strip()
+    return None
+
+
 def _image_source_on(page: int, page_text: PageText, nodes_by_page_types: dict[int, set[str]]) -> bool:
     return page in page_text.image_only or "image_figure" in nodes_by_page_types.get(page, set())
 
 
 def check_facts(facts: list[CandidateFact], nodes: list[Any], bundle_pages: list[int],
                 page_nodes: list[Any] | None = None, pdf_text: dict[int, str] | None = None) -> None:
-    """`nodes` are the bundle's nodes (which pages the model was shown); `page_nodes`, if given,
-    are all parsed nodes of the cited pages in the document, used for the on-page check. A page
-    can be in a bundle through some of its nodes while its table sits in another bundle; the
-    model may still read the table from the page image, so the whole page's text is the fair test.
+    """Checks every fact against the text of its page.
 
-    `pdf_text` is the PDF's own text layer per cited page. The parser drops numbers from some
-    pages (form fields, parts of tables) while the model reads them from the page image; a number
-    missing from the parsed text but printed in the text layer of that page is on the page."""
-    pdf_numbers = {p: numbers_in_text(t) for p, t in (pdf_text or {}).items()}
+    `nodes` are the bundle's nodes (which pages the model was shown); `page_nodes` are all parsed
+    nodes of the pages facts cite (the model may read a table from the page image although its
+    text sits in another bundle); `pdf_text` is the PDF's own text layer (layout mode) for those
+    pages, because the parser drops numbers from some pages.
+
+    on_page is passed only when the number is printed on its page next to its label (see
+    _locate): digits that merely occur somewhere on the page prove nothing ('12' matched '12
+    years'; a value one row up passed). A number printed on the page but not by its label is
+    stored as not verified (on_page = number_only), never rejected: where the parser has shredded
+    the page into label-less fragments that is the right outcome, and the count measures it. A
+    fact whose number and label are on another page of the bundle gets that page as its citation
+    (checks.page = corrected_from_N). A number on no page of the bundle, or only as the printed
+    page number, is a failed check."""
     bundle_page_set = set(bundle_pages) | {n.page_num for n in nodes}
     seen = {n.node_id for n in nodes}
     text_nodes = list(nodes) + [n for n in page_nodes or [] if n.node_id not in seen]
     page_text = page_text_from_nodes(text_nodes, bundle_page_set)
+    pdf_start: dict[int, int] = {p: len(seqs) for p, seqs in page_text.lines.items()}
+    for page, text in (pdf_text or {}).items():
+        seq = _lines_of(unicodedata.normalize("NFKC", text))
+        if seq:
+            pdf_start.setdefault(page, 0)
+            page_text.lines.setdefault(page, []).append(seq)
+            page_text.image_only.discard(page)
     page_text.pages = bundle_page_set
     types_by_page: dict[int, set[str]] = {}
     for n in text_nodes:
         types_by_page.setdefault(n.page_num, set()).add(n.node_type)
+
+    def locate(f: CandidateFact, page: int, target: Decimal, label: set[str]) -> Located:
+        return _locate(target, label, page_text.lines.get(page, []), f.origin == "observation",
+                       pdf_start.get(page, 0))
 
     for f in facts:
         # quote agrees with value (free-standing observations; table cells are parsed from the quote)
@@ -891,23 +1036,42 @@ def check_facts(facts: list[CandidateFact], nodes: list[Any], bundle_pages: list
                     f.checks["quote"] = "passed"
             printed = [q.magnitude for q in quoted] or [abs(f.value_raw)]
             target = abs(f.value_raw) if abs(f.value_raw) in printed else printed[0]
+            label = label_words(f.metric_name)
         else:
             target = abs(f.value_raw)
+            label = label_words(f.line_label) or label_words(f.dimensions.get("group"))
 
-        # cited page belongs to the bundle
-        if f.source_page not in page_text.pages:
+        cited = f.source_page
+        here = locate(f, cited, target, label) if cited in page_text.pages else Located("absent")
+        if here.how != "label":
+            # the number and its label on another page of the bundle: that is where it is printed
+            others = [(p, locate(f, p, target, label)) for p in sorted(page_text.pages) if p != cited]
+            moved = [(p, loc) for p, loc in others if loc.how == "label"]
+            if len(moved) == 1:
+                f.source_page, here = moved[0]
+                f.checks["page"] = f"corrected_from_{cited}"
+        if cited not in page_text.pages and f.source_page == cited:
             f.checks["page"] = "failed"
             f.checks["on_page"] = "not_run"
-            f.fail("page_not_in_bundle", f"cited page {f.source_page} is not one of the bundle's pages {sorted(page_text.pages)}")
+            f.fail("page_not_in_bundle", f"cited page {cited} is not one of the bundle's pages {sorted(page_text.pages)}")
             continue
-        f.checks["page"] = "passed"
+        f.checks.setdefault("page", "passed")
 
-        # printed number occurs in the parsed text of that page
-        if target in page_text.numbers.get(f.source_page, set()):
+        if here.how == "label":
             f.checks["on_page"] = "passed"
-        elif target in pdf_numbers.get(f.source_page, set()):
-            f.checks["on_page"] = "passed"
-            f.checks["on_page_source"] = "pdf_text_layer"
+            f.checks["on_page_source"] = here.source
+            if f.origin == "table_cell":
+                completion = here.completion or _complete_label(f.line_label, page_text.lines.get(f.source_page, []))
+                if completion and normalize_label(completion) not in normalize_label(f.line_label):
+                    joiner = "" if f.line_label.rstrip().endswith(("/", "-", "(")) else " "
+                    f.line_label = f.line_label.rstrip() + joiner + completion
+                    f.metric_name = f.line_label
+                    f.checks["label"] = "completed_from_page"
+        elif here.how == "number_only":
+            f.checks["on_page"] = "number_only"
+        elif here.how == "folio":
+            f.checks["on_page"] = "failed"
+            f.fail("page_folio", f"{f.raw_display!r} occurs on page {f.source_page} only as the printed page number")
         elif _image_source_on(f.source_page, page_text, types_by_page):
             f.checks["on_page"] = "skipped_image_source"
         else:
