@@ -61,7 +61,7 @@ async def test_fact_keys_keep_distinct_facts_apart_dedupe_repeats_and_flag_confl
         again = [_fact(f.line_label, str(f.value_raw), entity=entity, column=f.dimensions["column"],
                        display=f"quoted again {f.value_raw}") for f in first]
         r2 = await promote_bundle_to_core(conn, embedder, doc_id, [(f, rx2) for f in again])
-        assert r2["promoted_observations"] == 0 and r2["duplicate_observations"] == 8
+        assert r2["promoted_observations"] == 0 and r2["same_cell_readings"] == 8
 
         # The same fact with a different value: a second row, both marked as a conflict
         clash = _fact("Private Equity", "65000000", entity=entity, column="Fair Value")
@@ -111,4 +111,29 @@ async def test_rows_read_back_with_their_own_label_not_the_first_name_of_their_c
         rows, _ = await fetch_mapped_observations(conn, metric_code=f"disputed_tax_{tag}")
         assert sorted(r["metric_name"] for r in rows) == ["Income Tax", "Sales Tax", "Service Tax"]
         assert {r["metric_group"] for r in rows} == {"Income Tax"}  # the code's first name, shown as the group only
+        await conn.execute("DELETE FROM staging.documents WHERE doc_id = $1", doc_id)
+
+
+async def test_two_readings_of_one_printed_cell_are_one_row(db_pool, app_config) -> None:
+    tag = uuid.uuid4().hex[:8]
+    entity = f"ADB {tag}"
+    embedder = DeterministicMockEmbedder("mock", app_config.embeddings.dimensions)
+    async with db_pool.acquire() as conn:
+        doc_id, rx = await _doc_and_extraction(conn, tag)
+        first = _fact("Loans outstanding", "163607", entity=entity, page=14)
+        first.column_header, first.table_title = "2025", "Table 3: Selected Financial Data"
+        # an overlapping bundle reads the same cell with another title, scope, period type and no currency
+        second = _fact("Loans outstanding", "163607", entity=entity, page=14)
+        second.column_header, second.table_title, second.scope = "2025", "Selected Financial Data", "consolidated"
+        second.period_start, second.granularity, second.currency = date(2024, 1, 1), "year", None
+        r = await promote_bundle_to_core(conn, embedder, doc_id, [(first, rx), (second, rx)])
+        assert r["promoted_observations"] == 1 and r["same_cell_readings"] == 1
+        # a third reading that names another currency is still one row, flagged
+        third = _fact("Loans outstanding", "163607", entity=entity, page=14)
+        third.column_header, third.currency = "2025", "EUR"
+        r = await promote_bundle_to_core(conn, embedder, doc_id, [(third, rx)])
+        assert r["promoted_observations"] == 0
+        rows = await conn.fetch("SELECT needs_review, review_reasons FROM core.metric_observations WHERE source_doc_id = $1",
+                                doc_id)
+        assert [(r["needs_review"], list(r["review_reasons"])) for r in rows] == [(True, ["readings_disagree"])]
         await conn.execute("DELETE FROM staging.documents WHERE doc_id = $1", doc_id)

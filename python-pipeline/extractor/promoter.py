@@ -9,7 +9,7 @@ from uuid import UUID
 
 import asyncpg
 
-from extractor.facts import CandidateFact, fact_key, table_key
+from extractor.facts import CandidateFact, fact_key, printed_key, table_key
 from extractor.formula_engine.validator import (
     FormulaValidationReport,
     persist_formula_evaluations,
@@ -131,6 +131,11 @@ async def promote_bundle_to_core(
     """Resolves entities/metrics and stores checked facts (each with the extraction it came from)
     and their tables in core.*, under one advisory lock.
 
+    Before a fact is inserted, its printed key (facts.printed_key: page, row, column, period end,
+    value) is looked up: a cell already stored from another reading (an overlapping bundle) is not
+    stored again, and the stored row is flagged readings_disagree if the two readings give it a
+    different entity, currency, scope or value type.
+
     A fact is identified by fact_key (see facts.fact_key). The unique index is on
     (fact_key, value_normalized): the same fact with the same value is stored once, and the
     first row is kept whole, so no row ever mixes fields from two extractions. The same
@@ -140,6 +145,7 @@ async def promote_bundle_to_core(
     newly_discovered_metrics: list[str] = []
     inserted = 0
     duplicates = 0
+    same_cells = 0
     promoted_tables = 0
     entity_cache: dict[tuple[str, str], UUID] = {}
     metric_cache: dict[tuple[str, str], tuple[UUID, str]] = {}
@@ -194,6 +200,37 @@ async def promote_bundle_to_core(
                 fact.metric_name or fact.line_label, fact.metric_code, fact.category, fact.value_type
             )
             key = fact_key(doc_id, entity_id, counterparty_id, fact)
+            pkey = printed_key(doc_id, fact)
+            same_cell = await conn.fetchrow(
+                """
+                SELECT observation_id, entity_id, currency, scope, value_type
+                FROM core.metric_observations
+                WHERE source_doc_id = $1 AND printed_key = $2
+                LIMIT 1
+                """,
+                doc_id,
+                pkey,
+            )
+            if same_cell is not None:
+                # another reading of a cell already stored: one row; say so if the readings disagree
+                same_cells += 1
+                disagree = (same_cell["entity_id"] != entity_id
+                            or (same_cell["currency"] and fact.currency and same_cell["currency"] != fact.currency)
+                            or (same_cell["scope"] and fact.scope and same_cell["scope"] != fact.scope)
+                            or same_cell["value_type"] != fact.value_type)
+                if disagree:
+                    await conn.execute(
+                        """
+                        UPDATE core.metric_observations
+                        SET needs_review = TRUE,
+                            review_reasons = CASE WHEN 'readings_disagree' = ANY(review_reasons) THEN review_reasons
+                                                  ELSE array_append(review_reasons, 'readings_disagree') END,
+                            updated_at = now()
+                        WHERE observation_id = $1
+                        """,
+                        same_cell["observation_id"],
+                    )
+                continue
             touched_keys.append(key)
             checks = dict(fact.checks)
             formula_status = {"passed": "passed", "failed": "failed"}.get(checks.get("formula", ""), "not_applicable")
@@ -207,11 +244,11 @@ async def promote_bundle_to_core(
                     source_extraction_id, source_doc_id, source_page,
                     math_verified, formula_check_status,
                     fact_key, line_label, dimensions, scope, value_type, origin, checks,
-                    needs_review, review_reasons, display_label
+                    needs_review, review_reasons, display_label, printed_key
                 )
                 VALUES (
                     $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14::jsonb,
-                    $15, $16, $17, $18, $19, $20, $21, $22::jsonb, $23, $24, $25, $26::jsonb, $27, $28, $29
+                    $15, $16, $17, $18, $19, $20, $21, $22::jsonb, $23, $24, $25, $26::jsonb, $27, $28, $29, $30
                 )
                 ON CONFLICT (fact_key, value_normalized) DO NOTHING
                 RETURNING observation_id
@@ -229,7 +266,8 @@ async def promote_bundle_to_core(
                 fact.granularity,
                 fact.period_label,
                 fact.statement_section,
-                json.dumps({"footnote_refs": fact.footnote_refs, "raw_display": fact.raw_display}),
+                json.dumps({"footnote_refs": fact.footnote_refs, "raw_display": fact.raw_display,
+                            "column_header": fact.column_header}),
                 extraction_id,
                 doc_id,
                 fact.source_page,
@@ -245,6 +283,7 @@ async def promote_bundle_to_core(
                 bool(fact.review_reasons),
                 list(fact.review_reasons),
                 fact.display_label or fact.line_label,
+                pkey,
             )
             if obs_id is None:
                 duplicates += 1
@@ -365,6 +404,7 @@ async def promote_bundle_to_core(
     return {
         "promoted_observations": inserted,
         "duplicate_observations": duplicates,
+        "same_cell_readings": same_cells,
         "conflict_rows": conflicts,
         "promoted_tables": promoted_tables,
         "newly_discovered_metrics": newly_discovered_metrics,

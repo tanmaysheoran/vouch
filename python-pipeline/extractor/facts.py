@@ -294,15 +294,41 @@ class CandidateFact:
             "dimensions": {k: normalize_label(v) for k, v in sorted(self.dimensions.items()) if v},
             "scope": self.scope or "",
             "period": [self.period_start.isoformat(), self.period_end.isoformat(), self.granularity],
-            "currency": (self.currency or "").upper(),
             "value_type": self.value_type,
+            "unit": self.unit or "",
         }
+
+    def printed_parts(self) -> dict[str, Any]:
+        """Where the number is printed: page, row (label and heading), column (header and
+        breakdown), period end and value. Two readings of the same cell agree on these even when
+        they disagree on the table's title, the scope, the currency or whether the period is a
+        span or an instant; such a pair is one cell, stored once."""
+        parts: dict[str, Any] = {
+            "page": self.source_page,
+            "label": normalize_label(self.line_label),
+            "group": normalize_label(self.dimensions.get("group")),
+            "row": normalize_label(self.dimensions.get("row")),
+            "header": normalize_label(self.column_header),
+            "column": normalize_label(self.dimensions.get("column")),
+            "compared_with": self.dimensions.get("compared_with") or "",
+            "period_end": self.period_end.isoformat(),
+            "value": str(self.value_normalized.normalize()),
+            "counterparty": normalize_label(self.counterparty_name),
+        }
+        if self.origin == "observation":
+            parts["period_start"] = self.period_start.isoformat()
+        return parts
 
 
 def fact_key(doc_id: UUID, entity_id: UUID, counterparty_id: UUID | None, fact: CandidateFact) -> str:
     parts = {"doc": str(doc_id), "entity": str(entity_id), "counterparty": str(counterparty_id or ""),
              **fact.identity_parts()}
-    return "v1:" + hashlib.sha256(json.dumps(parts, sort_keys=True).encode("utf-8")).hexdigest()
+    return "v2:" + hashlib.sha256(json.dumps(parts, sort_keys=True).encode("utf-8")).hexdigest()
+
+
+def printed_key(doc_id: UUID, fact: CandidateFact) -> str:
+    parts = {"doc": str(doc_id), **fact.printed_parts()}
+    return "p1:" + hashlib.sha256(json.dumps(parts, sort_keys=True).encode("utf-8")).hexdigest()
 
 
 def table_key(doc_id: UUID, table: Any) -> str:

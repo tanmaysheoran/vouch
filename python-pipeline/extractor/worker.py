@@ -367,6 +367,7 @@ async def process_single_bundle(
         promote_tm["total_ms"] = _ms(time.perf_counter() - t0)
         tm["facts_inserted"] = promo["promoted_observations"]
         tm["facts_duplicate"] = promo["duplicate_observations"]
+        tm["same_cell_readings"] = promo["same_cell_readings"]
         tm["conflict_rows"] = promo["conflict_rows"]
         tm["total_ms"] = _ms(time.perf_counter() - t_bundle)
         return {
@@ -521,6 +522,7 @@ def _summarize_timings(tm: dict[str, Any]) -> dict[str, Any]:
         "retry_causes": _sum_dicts(b.get("retry_causes") or {} for b in bundles),
         "notes": _sum_dicts(b.get("notes") or {} for b in bundles),
         "conflict_rows": sum(b.get("conflict_rows", 0) for b in bundles),
+        "same_cell_readings": sum(b.get("same_cell_readings", 0) for b in bundles),
         "retrieval_ms": tm.get("retrieval_ms"),
         "sem_wait_ms_sum": round(sum(c.get("sem_wait_ms", 0) for c in calls), 1),
         "sem_wait_ms_max": max((c.get("sem_wait_ms", 0) for c in calls), default=0),

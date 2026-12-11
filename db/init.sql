@@ -239,7 +239,8 @@ CREATE TABLE IF NOT EXISTS core.metric_observations (
     checks JSONB NOT NULL DEFAULT '{}'::jsonb,
     needs_review BOOLEAN NOT NULL DEFAULT FALSE,
     review_reasons TEXT[] NOT NULL DEFAULT '{}',
-    display_label TEXT
+    display_label TEXT,
+    printed_key TEXT
 );
 
 CREATE UNIQUE INDEX IF NOT EXISTS idx_core_metric_obs_fact_value
@@ -247,6 +248,9 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_core_metric_obs_fact_value
 
 CREATE INDEX IF NOT EXISTS idx_core_metric_obs_doc
     ON core.metric_observations (source_doc_id);
+
+CREATE INDEX IF NOT EXISTS idx_core_metric_obs_printed
+    ON core.metric_observations (source_doc_id, printed_key);
 
 CREATE INDEX IF NOT EXISTS idx_core_metric_obs_entity_period
     ON core.metric_observations (entity_id, period_start, period_end, period_granularity);
