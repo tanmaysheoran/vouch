@@ -118,6 +118,20 @@ async def wait_for_documents(pool: asyncpg.Pool, doc_ids: list[str], timeout_s: 
         await asyncio.sleep(1.0)
 
 
+async def wait_for_discovery(pool: asyncpg.Pool, since: Any, timeout_s: float = 900.0) -> float:
+    """Formula discovery runs once the worker is idle; wait for the run that covers this phase
+    (a discovery run recorded after `since` whose timings are written)."""
+    t0 = time.monotonic()
+    while time.monotonic() - t0 < timeout_s:
+        done = await pool.fetchval(
+            "SELECT count(*) FROM staging.formula_discovery_runs WHERE created_at > $1 AND timings <> '{}'::jsonb", since)
+        if done:
+            return time.monotonic() - t0
+        await asyncio.sleep(1.0)
+    print(f"no formula discovery run finished within {timeout_s}s; continuing", flush=True)
+    return time.monotonic() - t0
+
+
 # -----------------------------------------------------------------------------
 # Collect from the database
 # -----------------------------------------------------------------------------
@@ -194,7 +208,8 @@ async def collect(pool: asyncpg.Pool) -> dict[str, Any]:
     discovery_runs = await pool.fetch(
         """
         SELECT trigger_reason, new_metrics_detected, candidates_proposed, formulas_promoted,
-               formulas_superseded, model_used, status, error_log, created_at::text
+               formulas_superseded, model_used, status, error_log, created_at::text,
+               prompt_tokens, completion_tokens, timings::text AS timings
         FROM staging.formula_discovery_runs ORDER BY created_at
         """
     )
@@ -803,7 +818,11 @@ def totals(stats: dict[str, Any], data: dict[str, Any]) -> dict[str, Any]:
         "formulas_active": sorted({f["target_metric_code"] for f in data["formulas"] if f["status"] == "active"}),
         "formulas_total": len(data["formulas"]),
         "discovery_runs": len(data["discovery_runs"]),
-        "discovery_failures": sum(1 for r in data["discovery_runs"] if r["status"] != "completed"),
+        "discovery_failures": sum(1 for r in data["discovery_runs"] if r["status"] == "failed"),
+        "discovery_prompt_tokens": sum(int(r.get("prompt_tokens") or 0) for r in data["discovery_runs"]),
+        "discovery_completion_tokens": sum(int(r.get("completion_tokens") or 0) for r in data["discovery_runs"]),
+        "discovery_s": round(sum(json.loads(r.get("timings") or "{}").get("total_ms", 0)
+                                 for r in data["discovery_runs"]) / 1000, 1),
     }
 
 
@@ -849,7 +868,10 @@ async def run(args: argparse.Namespace) -> None:
         else:
             resp = await ingest(args.api, files)
         waited = await wait_for_documents(pool, resp["doc_ids"], args.timeout)
-        phases.append({"phase": phase, "files": [p.name for p in files], "batch_id": resp["batch_id"], "wall_s": round(waited, 1)})
+        mapped_at = await pool.fetchval("SELECT max(updated_at) FROM staging.documents")
+        disc_wait = await wait_for_discovery(pool, mapped_at)
+        phases.append({"phase": phase, "files": [p.name for p in files], "batch_id": resp["batch_id"],
+                       "wall_s": round(waited, 1), "discovery_wait_s": round(disc_wait, 1)})
     wall = time.monotonic() - t_start
 
     data = await collect(pool)

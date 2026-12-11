@@ -239,6 +239,8 @@ async def process_single_bundle(
     semaphore: asyncio.Semaphore,
     bundle: ExtractionBundle,
     timings: dict[str, Any] | None = None,
+    promote_after: asyncio.Event | None = None,
+    promoted: asyncio.Event | None = None,
 ) -> dict[str, Any]:
     """Extract, check, escalate once with the specific failures, then store what passed.
 
@@ -314,6 +316,22 @@ async def process_single_bundle(
     tm["prompt_tokens"] = sum(int(u.get("prompt_tokens", 0) or 0) for _, _, u, _, _ in attempts)
     tm["completion_tokens"] = sum(int(u.get("completion_tokens", 0) or 0) for _, _, u, _, _ in attempts)
 
+    # A document's bundles are stored in bundle order (their model calls still run at once), so
+    # which of two readings of one printed cell is kept does not depend on which call finished first.
+    if promote_after is not None:
+        t0 = time.perf_counter()
+        await promote_after.wait()
+        tm["promote_order_wait_ms"] = _ms(time.perf_counter() - t0)
+    try:
+        return await _record_and_promote(pool, embedder, bundle, attempts, final_eval, rejected, final_issues,
+                                         needs_review, fallback_used, tm, t_bundle)
+    finally:
+        if promoted is not None:
+            promoted.set()
+
+
+async def _record_and_promote(pool, embedder, bundle, attempts, final_eval, rejected, final_issues,
+                              needs_review, fallback_used, tm, t_bundle) -> dict[str, Any]:
     t0 = time.perf_counter()
     async with pool.acquire() as conn:
         t1 = time.perf_counter()
@@ -424,10 +442,12 @@ async def process_document(
         tm["retrieval_ms"] = _ms(time.perf_counter() - t1)
 
         bundle_tms = [{} for _ in bundles]
+        gates = [asyncio.Event() for _ in bundles]
         t0 = time.perf_counter()
         results = await asyncio.gather(
             *[
-                process_single_bundle(pool, cfg, embedder, llm_client, semaphore, b, bundle_tms[i])
+                process_single_bundle(pool, cfg, embedder, llm_client, semaphore, b, bundle_tms[i],
+                                      promote_after=gates[i - 1] if i else None, promoted=gates[i])
                 for i, b in enumerate(bundles)
             ]
         )
@@ -458,22 +478,7 @@ async def process_document(
             tm["to_mapped_ms"] = _ms(time.perf_counter() - t_start)
             tm["mapped_at"] = _utc_now_iso()
 
-            if total_obs > 0 and (
-                cfg.validation.auto_discover_on_new_metrics or all_new_metrics
-            ):
-                disc_tm: dict[str, Any] = {}
-                tm["discovery"] = disc_tm
-                t0 = time.perf_counter()
-                await discover_and_evolve_formulas(
-                    conn=conn,
-                    llm_client=llm_client,
-                    trigger_reason="new_metrics" if all_new_metrics else "new_observations",
-                    new_metrics_detected=all_new_metrics,
-                    min_samples=cfg.validation.formula_min_samples,
-                    min_pass_rate=cfg.validation.formula_min_pass_rate,
-                    timings=disc_tm,
-                )
-                disc_tm["total_ms"] = _ms(time.perf_counter() - t0)
+            # formula discovery no longer runs here: see run_discovery_when_idle
 
         logger.info(
             "Mapped %s (doc_id=%s, bundles=%d, observations=%d, new_metrics=%s)",
@@ -604,6 +609,45 @@ async def claim_parsed_documents(
         )
 
 
+async def run_discovery_when_idle(pool: asyncpg.Pool, cfg: AppConfig, llm_client: ModelAgnosticLLMClient,
+                                  last_seen: Any) -> Any:
+    """Formula discovery, once, when the ledger has rows newer than the last discovery and no
+    document is waiting or in flight. It used to run after every document inside that document's
+    worker slot, with a context that depended on which documents happened to have finished.
+    Returns the newest observation time it covered."""
+    async with pool.acquire() as conn:
+        busy = await conn.fetchval(
+            "SELECT count(*) FROM staging.documents WHERE status IN ('pending', 'ingesting', 'parsed', 'extracting')"
+        )
+        newest = await conn.fetchval("SELECT max(created_at) FROM core.metric_observations")
+        if busy or newest is None or (last_seen is not None and newest <= last_seen):
+            return last_seen
+        new_metrics = [r["canonical_code"] for r in await conn.fetch(
+            "SELECT canonical_code FROM core.metric_definitions WHERE created_at > COALESCE($1, '-infinity'::timestamptz) "
+            "ORDER BY canonical_code", last_seen)]
+        tm: dict[str, Any] = {}
+        t0 = time.perf_counter()
+        await discover_and_evolve_formulas(
+            conn=conn,
+            llm_client=llm_client,
+            trigger_reason="new_metrics" if new_metrics else "new_observations",
+            new_metrics_detected=new_metrics[:200],
+            min_samples=cfg.validation.formula_min_samples,
+            min_pass_rate=cfg.validation.formula_min_pass_rate,
+            timings=tm,
+        )
+        tm["total_ms"] = _ms(time.perf_counter() - t0)
+        await conn.execute(
+            """
+            UPDATE staging.formula_discovery_runs SET timings = $1::jsonb
+            WHERE run_id = (SELECT run_id FROM staging.formula_discovery_runs ORDER BY created_at DESC LIMIT 1)
+            """,
+            json.dumps(tm),
+        )
+        logger.info("Formula discovery (idle): %s", tm)
+    return newest
+
+
 async def run_worker_loop() -> None:
     cfg = load_config()
     pool = await create_db_pool(cfg.database_url)
@@ -627,6 +671,8 @@ async def run_worker_loop() -> None:
 
     tick = 0
     active_tasks: set[asyncio.Task[None]] = set()
+    discovery_task: asyncio.Task[Any] | None = None
+    discovery_seen: Any = None
     try:
         while True:
             done_tasks = {t for t in active_tasks if t.done()}
@@ -647,6 +693,15 @@ async def run_worker_loop() -> None:
                         """
                     )
             tick += 1
+
+            if discovery_task is not None and discovery_task.done():
+                try:
+                    discovery_seen = discovery_task.result()
+                except Exception as exc:
+                    logger.exception("Formula discovery failed: %s", exc)
+                discovery_task = None
+            if not active_tasks and discovery_task is None and tick % 2 == 0:
+                discovery_task = asyncio.create_task(run_discovery_when_idle(pool, cfg, llm_client, discovery_seen))
 
             available = max_docs - len(active_tasks)
             if available > 0:

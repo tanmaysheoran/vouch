@@ -164,7 +164,10 @@ CREATE TABLE IF NOT EXISTS staging.formula_discovery_runs (
     cost_usd NUMERIC(12, 6) NOT NULL DEFAULT 0,
     status TEXT NOT NULL DEFAULT 'completed',
     error_log TEXT,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    prompt_tokens INT NOT NULL DEFAULT 0,
+    completion_tokens INT NOT NULL DEFAULT 0,
+    timings JSONB NOT NULL DEFAULT '{}'::jsonb
 );
 
 -- =============================================================================
@@ -180,8 +183,12 @@ CREATE TABLE IF NOT EXISTS core.entities (
     identifiers JSONB NOT NULL DEFAULT '{}'::jsonb,
     metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    normalized_name TEXT
 );
+
+CREATE INDEX IF NOT EXISTS idx_core_entities_normalized_name
+    ON core.entities (normalized_name);
 
 CREATE TABLE IF NOT EXISTS core.metric_definitions (
     metric_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),

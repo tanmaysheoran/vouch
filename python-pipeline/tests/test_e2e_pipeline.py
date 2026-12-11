@@ -76,11 +76,16 @@ async def test_end_to_end_docker_pipeline(api_base_url: str, db_pool, tmp_path) 
             )
             assert any(float(r["value_raw"]) == -2.5 for r in neg_rows)
 
-        # 4. Verify auto-discovered & auto-promoted formulas (>=3 quarters -> active!)
-        f_resp = await client.get("/api/v1/formulas?status=active")
-        assert f_resp.status_code == 200
-        active_formulas = f_resp.json()["items"]
-        target_codes = {f["target_metric_code"] for f in active_formulas}
+        # 4. Verify auto-discovered & auto-promoted formulas (>=3 quarters -> active!); discovery
+        # runs once the worker is idle, after the documents are mapped
+        target_codes: set[str] = set()
+        while time.monotonic() < deadline:
+            f_resp = await client.get("/api/v1/formulas?status=active")
+            assert f_resp.status_code == 200
+            target_codes = {f["target_metric_code"] for f in f_resp.json()["items"]}
+            if {"gross_profit", "operating_income"} <= target_codes:
+                break
+            await asyncio.sleep(1.5)
         assert "gross_profit" in target_codes
         assert "operating_income" in target_codes
 

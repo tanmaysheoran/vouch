@@ -28,7 +28,9 @@ async def _load_scoped_observations(
     conn: asyncpg.Connection,
     scope_type: str,
     scope_value: str | None,
+    metric_codes: list[str] | None = None,
 ) -> list[asyncpg.Record]:
+    """Observations a back-test needs: only the metrics the formula uses (not the whole ledger)."""
     query = """
         SELECT
             o.observation_id,
@@ -54,7 +56,10 @@ async def _load_scoped_observations(
         params.append(scope_value)
         query += f" AND (e.canonical_name = ${len(params)} OR e.entity_id::text = ${len(params)})"
 
-    query += " ORDER BY o.entity_id, o.period_end ASC"
+    if metric_codes is not None:
+        params.append(sorted(set(metric_codes)))
+        query += f" AND m.canonical_code = ANY(${len(params)}::text[])"
+    query += " ORDER BY o.entity_id, o.period_end ASC, o.observation_id"
     return await conn.fetch(query, *params)
 
 
@@ -82,7 +87,8 @@ async def backtest_formula(
     current_status: str = formula["status"]
     supersedes_id: UUID | None = formula["supersedes_formula_id"]
 
-    rows = await _load_scoped_observations(conn, scope_type, scope_value)
+    needed = [target_code] + [c[:-5] if c.endswith("_prev") else c for c in input_codes]
+    rows = await _load_scoped_observations(conn, scope_type, scope_value, needed)
 
     sample_count = 0
     pass_count = 0

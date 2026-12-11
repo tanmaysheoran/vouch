@@ -13,6 +13,8 @@ from extractor.formula_engine.backtester import backtest_all_candidates, backtes
 from extractor.formula_engine.evaluator import FormulaSyntaxError, SafeFormulaEvaluator
 
 logger = logging.getLogger(__name__)
+MAX_CONTEXT_METRICS = 300
+MAX_CONTEXT_FORMULAS = 100
 
 
 class ProposedFormula(BaseModel):
@@ -45,7 +47,7 @@ async def _build_discovery_context(conn: asyncpg.Connection) -> dict[str, Any]:
         SELECT formula_id::text, name, target_metric_code, expression, status, version
         FROM core.metric_formulas
         WHERE status IN ('active', 'overridden', 'candidate')
-        ORDER BY created_at DESC
+        ORDER BY created_at DESC, formula_id
         """
     )
     obs_rows = await conn.fetch(
@@ -63,7 +65,7 @@ async def _build_discovery_context(conn: asyncpg.Connection) -> dict[str, Any]:
         JOIN core.entities e ON e.entity_id = o.entity_id
         JOIN core.metric_definitions m ON m.metric_id = o.metric_id
         WHERE o.counterparty_entity_id IS NULL
-        ORDER BY o.period_end DESC, e.canonical_name
+        ORDER BY o.period_end DESC, e.canonical_name, m.canonical_code, o.observation_id
         LIMIT 500
         """
     )
@@ -79,7 +81,7 @@ async def _build_discovery_context(conn: asyncpg.Connection) -> dict[str, Any]:
         )
         slices.setdefault(key, {})[r["canonical_code"]] = float(r["value_normalized"])
 
-    ordered_slices = sorted(slices.items(), key=lambda kv: len(kv[1]), reverse=True)
+    ordered_slices = sorted(slices.items(), key=lambda kv: (-len(kv[1]), kv[0]))
     sample_matrix = [
         {
             "entity": k[0],
@@ -103,9 +105,14 @@ async def _build_discovery_context(conn: asyncpg.Connection) -> dict[str, Any]:
         for k, v in ordered_slices[:25]
     ]
 
+    # Bounded: the metrics the sample shows and the existing formulas use, not every code in the
+    # ledger (the full list grew with the ledger and was most of discovery's prompt).
+    shown = {c for s_ in sample_matrix for c in s_["metrics"]}
+    formula_codes = {f["target_metric_code"] for f in existing_formulas}
+    wanted = shown | formula_codes
     return {
-        "metrics": [dict(m) for m in metrics],
-        "existing_formulas": [dict(f) for f in existing_formulas],
+        "metrics": [dict(m) for m in metrics if m["canonical_code"] in wanted][:MAX_CONTEXT_METRICS],
+        "existing_formulas": [dict(f) for f in existing_formulas][:MAX_CONTEXT_FORMULAS],
         "sample_observations": sample_matrix,
     }
 
@@ -167,6 +174,11 @@ async def _discover_and_evolve_formulas_locked(
             conn, min_samples=min_samples, min_pass_rate=min_pass_rate
         )
         timings["backtest_ms"] = round(timings["backtest_ms"] + _ms(time.perf_counter() - t0), 1)
+        await conn.execute(
+            "INSERT INTO staging.formula_discovery_runs (trigger_reason, new_metrics_detected, status) "
+            "VALUES ($1, $2, 'skipped')",
+            trigger_reason, new_metrics,
+        )
         return {
             "candidates_proposed": 0,
             "formulas_promoted": cand_stats["promoted"],
@@ -309,8 +321,9 @@ async def _discover_and_evolve_formulas_locked(
         """
         INSERT INTO staging.formula_discovery_runs (
             trigger_reason, new_metrics_detected, candidates_proposed,
-            formulas_promoted, formulas_superseded, model_used, cost_usd, status
-        ) VALUES ($1, $2, $3, $4, $5, $6, $7, 'completed')
+            formulas_promoted, formulas_superseded, model_used, cost_usd, status,
+            prompt_tokens, completion_tokens
+        ) VALUES ($1, $2, $3, $4, $5, $6, $7, 'completed', $8, $9)
         """,
         trigger_reason,
         new_metrics,
@@ -319,6 +332,8 @@ async def _discover_and_evolve_formulas_locked(
         superseded_total,
         usage.get("model_used"),
         usage.get("cost_usd", 0.0),
+        int(usage.get("prompt_tokens", 0) or 0),
+        int(usage.get("completion_tokens", 0) or 0),
     )
 
     return {
