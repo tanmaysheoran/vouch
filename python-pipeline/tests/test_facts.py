@@ -501,6 +501,9 @@ def test_balances_are_instants_and_continued_tables_inherit_their_periods() -> N
         ("FY 2025-26", date(2026, 3, 31), "passed"),
         ("FY2024", date(2025, 3, 31), "passed"),  # fiscal year named after its start year
         ("Q2 2025", date(2025, 6, 30), "passed"),
+        ("Q3 FY26", date(2025, 12, 31), "passed"),  # a quarter of the fiscal year ending March 2026
+        ("Q3 FY27", date(2026, 10, 25), "passed"),
+        ("FY2024", date(2023, 12, 31), "failed"),  # a whole fiscal year named 2024 does not end in 2023
         ("Amount", date(2025, 6, 30), "not_stated"),
         ("Fair Value", date(2024, 6, 30), "not_stated"),
     ],

@@ -795,6 +795,9 @@ def period_evidence(text: str | None) -> tuple[set[date], set[int], bool]:
     return dates, years, fiscal
 
 
+_PART_OF_YEAR_RE = re.compile(r"\bQ[1-4]\b|\bH[12]\b|\b(?:9|nine|6|six|3|three)\s*M\b|quarter|half|months", re.I)
+
+
 def _period_header_check(table: Any, row: Any, col: Any, period_source: str) -> tuple[str, str]:
     """Does the period given to a cell agree with the header it sits under? A header that names
     2024 cannot carry a period ending in 2025; a header that prints a date must carry that date.
@@ -820,7 +823,11 @@ def _period_header_check(table: Any, row: Any, col: Any, period_source: str) -> 
             return "passed", ""
         return "failed", (f"column '{col.header}' prints {', '.join(sorted(d.isoformat() for d in dates))} but its "
                           f"period ends {end.isoformat()}")
-    allowed = years | ({y + 1 for y in years} if fiscal else set())
+    allowed = set(years)
+    if fiscal:
+        allowed |= {y + 1 for y in years}  # a fiscal year named after the year it starts in
+        if _PART_OF_YEAR_RE.search(" ".join(t or "" for t in texts)):
+            allowed |= {y - 1 for y in years}  # 'Q3 FY26' ends in 2025: a part of a fiscal year ending in 2026
     if end.year in allowed:
         return "passed", ""
     return "failed", (f"column '{col.header}' names {', '.join(str(y) for y in sorted(years))} but its period ends "
