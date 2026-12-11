@@ -359,7 +359,13 @@ def cmd_ledger_diff(args: argparse.Namespace) -> None:
     data_a, data_b = (json.loads((Path(path) / "raw_dump.json").read_text()) for path in (args.a, args.b))
     a, b = Counter(_ledger(data_a)), Counter(_ledger(data_b))
     only_a, only_b = a - b, b - a
-    fa, fb = (Counter(json.dumps(f, sort_keys=True) for f in d["formulas"]) for d in (data_a, data_b))
+    formulas = [*data_a["formulas"], *data_b["formulas"]]
+    # Older raw dumps lack some formula metadata. Compare fields available in both exports.
+    formula_fields = set.intersection(*(set(f) for f in formulas)) if formulas else set()
+    fa, fb = (
+        Counter(json.dumps({k: f[k] for k in formula_fields}, sort_keys=True) for f in d["formulas"])
+        for d in (data_a, data_b)
+    )
     formulas_a, formulas_b = fa - fb, fb - fa
     report = {"rows_a": sum(a.values()), "rows_b": sum(b.values()), "only_in_a": sum(only_a.values()),
               "only_in_b": sum(only_b.values()), "formulas_a": sum(fa.values()), "formulas_b": sum(fb.values()),
