@@ -92,3 +92,23 @@ async def test_fact_keys_keep_distinct_facts_apart_dedupe_repeats_and_flag_confl
         assert r4["promoted_observations"] == 1 and r4["conflict_rows"] == 0
 
         await conn.execute("DELETE FROM staging.documents WHERE doc_id = ANY($1)", [doc_id, doc2])
+
+
+async def test_rows_read_back_with_their_own_label_not_the_first_name_of_their_code(db_pool, app_config) -> None:
+    from api.routes_data import fetch_mapped_observations
+
+    tag = uuid.uuid4().hex[:8]
+    entity = f"Infosys {tag}"
+    embedder = DeterministicMockEmbedder("mock", app_config.embeddings.dimensions)
+    async with db_pool.acquire() as conn:
+        doc_id, rx = await _doc_and_extraction(conn, tag)
+        taxes = [_fact(label, val, entity=entity) for label, val in (("Income Tax", "100"), ("Sales Tax", "1"),
+                                                                      ("Service Tax", "267"))]
+        for f in taxes:
+            f.metric_code = f"disputed_tax_{tag}"
+            f.display_label = f.line_label
+        await promote_bundle_to_core(conn, embedder, doc_id, [(f, rx) for f in taxes])
+        rows, _ = await fetch_mapped_observations(conn, metric_code=f"disputed_tax_{tag}")
+        assert sorted(r["metric_name"] for r in rows) == ["Income Tax", "Sales Tax", "Service Tax"]
+        assert {r["metric_group"] for r in rows} == {"Income Tax"}  # the code's first name, shown as the group only
+        await conn.execute("DELETE FROM staging.documents WHERE doc_id = $1", doc_id)

@@ -257,6 +257,7 @@ class CandidateFact:
     footnote_refs: list[str] = field(default_factory=list)
     table_title: str | None = None
     column_header: str | None = None
+    display_label: str | None = None
     table_index: int | None = None
     row_index: int | None = None
     column_key: str | None = None
@@ -444,6 +445,7 @@ def build_facts(result: ExtractionBundleResult, context: BuildContext | None = N
 
     context = context or BuildContext()
     for t_idx, table in enumerate(result.tables):
+        first_fact = len(facts)
         cols = {c.key: c for c in table.columns}
         inherited = _inherited_periods(result.tables, t_idx, context)
         readings = _read_table_cells(table)
@@ -457,6 +459,15 @@ def build_facts(result: ExtractionBundleResult, context: BuildContext | None = N
                 notes.append(Issue("change_column", f"table {t_idx} '{table.table_title}' column '{cols[key].header}': "
                                    f"a change between periods whose two periods the table does not show; not stored"))
         for r_idx, row in enumerate(table.rows):
+            if _is_placeholder_label(row.label):
+                for key, text in row.cells.items():
+                    if key in cols and readings[(r_idx, key)].number is not None:
+                        rejected_cells.append({
+                            "table_title": table.table_title, "line_label": row.label, "column_header": cols[key].header,
+                            "cell_text": text, "source_page": row.source_page or table.source_page,
+                            "reason": "row has no label on the page; a number without a label is not stored",
+                        })
+                continue
             if _CHANGE_ROW_RE.match(row.label or ""):
                 if any(_has_digit(t) for t in row.cells.values()):
                     notes.append(Issue("change_row", f"table {t_idx} '{table.table_title}' row '{row.label}': a change "
@@ -547,6 +558,7 @@ def build_facts(result: ExtractionBundleResult, context: BuildContext | None = N
                     facts[-1].footnote_refs.append(parsed.marker)
                 if header_check[0] == "failed":
                     facts[-1].fail("period_header", header_check[1])
+        settle_metric_codes(facts[first_fact:], table, table.rows)
         if skipped:
             notes.append(Issue("text_or_date_cells", f"table {t_idx} '{table.table_title}': left out "
                                + ", ".join(f"{n} {k} cells" for k, n in sorted(skipped.items()))))
@@ -586,7 +598,9 @@ def build_facts(result: ExtractionBundleResult, context: BuildContext | None = N
         if obs.value_type in NON_SCALED_TYPES and obs.unit_scale != "units":
             facts[-1].checks["scale_note"] = f"model said {obs.unit_scale}; {obs.value_type} is not scaled"
 
+    settle_metric_codes([f for f in facts if f.origin == "observation"], None, None)
     for f in facts:
+        f.display_label = display_label(f.line_label, f.dimensions.get("group"), f.table_title)
         f.checks.setdefault("currency", "not_applicable" if f.value_type in NO_CURRENCY_TYPES
                             else ("stated" if f.currency else "not_stated"))
     return BuildResult(facts=facts, issues=issues, notes=notes, rejected_cells=rejected_cells)
@@ -781,6 +795,114 @@ def _date_in(text: str) -> date | None:
         except ValueError:
             pass
     return found.pop() if len(found) == 1 else None
+
+
+_PLACEHOLDER_LABELS = {"", "unlabeled line item", "unlabelled line item", "unlabeled", "unlabelled", "line item",
+                       "item", "n a", "na", "none", "unknown", "row"}
+_GENERIC_LABELS = {"other", "others", "total", "totals", "subtotal", "sub total", "net", "balance", "amount",
+                   "value", "of which", "less", "add", "memo", "all other", "other net", "others net", "total net"}
+
+
+def _is_placeholder_label(label: str | None) -> bool:
+    return normalize_label(label) in _PLACEHOLDER_LABELS
+
+
+def display_label(label: str | None, group: str | None, table_title: str | None) -> str:
+    """How a row names itself: the label printed on the page, with the heading it sits under
+    (or the table title) when the label alone does not identify it ('Other', 'Total')."""
+    label = (label or "").strip()
+    if normalize_label(label) in _GENERIC_LABELS or len(normalize_label(label)) <= 2:
+        context = (group or table_title or "").strip()
+        if context and normalize_label(context) != normalize_label(label):
+            return f"{context}: {label}"
+    return label
+
+
+# Words folded together before comparing a metric code with the text printed around a cell.
+_CODE_PHRASES = [
+    (r"cost of (?:goods and services sold|goods sold|sales|revenues?|products sold|services)", " cogs "),
+    (r"(?:share|stock)holders'? (?:funds|equity)|net worth", " equity "),
+]
+_CODE_SYNONYMS = {"sale": "revenue", "turnover": "revenue", "profit": "income", "earning": "income",
+                  "expenditure": "expense", "expens": "expense", "cost": "expense", "stockholder": "equity",
+                  "shareholder": "equity", "borrowing": "debt", "liabilitie": "liability",
+                  "opening": "beginning", "closing": "ending", "end": "ending", "movement": "change",
+                  "increase": "change", "decrease": "change", "noncurrent": "noncurrent"}
+# Words that change what a code means: a code carrying one of these must find it (or a synonym)
+# in the text around the cell. 'inventories_change' on a balance sheet, 'services_revenue' on a
+# cost-of-sales row, 'income_tax' on a sales-tax row are not the row's metric.
+_CODE_QUALIFIERS = {"change", "beginning", "ending", "average", "current", "noncurrent", "deferred", "cogs",
+                    "revenue", "income", "expense", "tax", "equity", "liability", "asset", "inventory",
+                    "receivable", "payable"}
+_PERCENT_CODE_WORDS = {"pct", "percent", "percentage", "ratio", "rate", "margin", "yield", "return", "share",
+                       "growth", "change", "roe", "roa", "roce", "coverage", "utilization", "utilisation"}
+
+
+def _code_words(text: str) -> set[str]:
+    t = " " + normalize_label(text.replace("_", " ")) + " "
+    for pat, rep in _CODE_PHRASES:
+        t = re.sub(pat, rep, t)
+    out = set()
+    for w in t.split():
+        w = _stem(w)
+        out.add(_CODE_SYNONYMS.get(w, w))
+    return out
+
+
+def _snake(text: str | None) -> str:
+    return re.sub(r"[^a-z0-9]+", "_", normalize_label(text)).strip("_")
+
+
+def settle_metric_codes(facts: list[CandidateFact], table: Any, rows: list[Any] | None) -> None:
+    """Decides each fact's metric code.
+
+    The metric code is a grouping aid: it lets the same concept be found across documents and
+    lets formulas line up figures. It never names the row (the printed label does, see
+    display_label), and it is kept only where it is consistent with what is printed:
+      - a code word that changes the meaning (change, revenue, income, tax, current...) must
+        appear, or a synonym, in the label, the heading, the column header or the table title;
+      - one code may not stand for two different rows of the same column of one table unless the
+        rows are told apart by a counterparty or a breakdown (a schedule of tranches is one
+        measure, 'Gasoil' and 'PTA' are not);
+      - percent, ratio and per-share values get a code that says so ('equity_pct' for the share
+        of plan assets in equities is not 'equity').
+    Otherwise the code is derived from the printed label. checks.metric_code records which."""
+    for f in facts:
+        code = f.metric_code
+        context = " ".join(x or "" for x in (f.line_label, f.dimensions.get("group"), f.column_header,
+                                              f.dimensions.get("row"), f.dimensions.get("column"),
+                                              f.table_title if f.origin == "table_cell" else f.statement_section))
+        missing = sorted((_code_words(code) & _CODE_QUALIFIERS) - _code_words(context))
+        if missing:
+            f.metric_code = _snake(f.line_label) or code
+            f.checks["metric_code"] = f"from_label:unsupported_{missing[0]}"
+        else:
+            f.checks["metric_code"] = "model"
+    if table is not None:
+        groups: dict[tuple[str, str | None], dict[tuple[str, str], list[CandidateFact]]] = {}
+        for f in facts:
+            row = rows[f.row_index] if rows is not None and f.row_index is not None else None
+            if row is not None and (row.breakdown or row.counterparty_name):
+                continue
+            key = (normalize_label(f.line_label), normalize_label(f.dimensions.get("group")))
+            groups.setdefault((f.metric_code, f.column_key), {}).setdefault(key, []).append(f)
+        for (code, _col), by_row in groups.items():
+            if len(by_row) < 2:
+                continue
+            labels = [k[0] for k in by_row]
+            for (label, group), members in by_row.items():
+                derived = _snake(label) if labels.count(label) == 1 else _snake(f"{group} {label}")
+                for f in members:
+                    f.metric_code = derived or code
+                    f.checks["metric_code"] = "from_label:shared"
+    for f in facts:
+        words = set(f.metric_code.split("_"))
+        if f.value_type in ("percent", "percent_change") and not words & _PERCENT_CODE_WORDS:
+            f.metric_code += "_pct"
+        elif f.value_type == "ratio" and not words & _PERCENT_CODE_WORDS:
+            f.metric_code += "_ratio"
+        elif f.value_type == "per_share" and not ({"per", "share"} <= words or "eps" in words):
+            f.metric_code += "_per_share"
 
 
 def _has_digit(text: str | None) -> bool:

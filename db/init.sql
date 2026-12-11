@@ -238,7 +238,8 @@ CREATE TABLE IF NOT EXISTS core.metric_observations (
     origin TEXT NOT NULL DEFAULT 'legacy',
     checks JSONB NOT NULL DEFAULT '{}'::jsonb,
     needs_review BOOLEAN NOT NULL DEFAULT FALSE,
-    review_reasons TEXT[] NOT NULL DEFAULT '{}'
+    review_reasons TEXT[] NOT NULL DEFAULT '{}',
+    display_label TEXT
 );
 
 CREATE UNIQUE INDEX IF NOT EXISTS idx_core_metric_obs_fact_value

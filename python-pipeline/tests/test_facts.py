@@ -562,3 +562,49 @@ def test_a_number_cited_one_page_off_is_moved_to_the_page_that_prints_it_with_it
     check_facts(facts, [_node(341, p341), _node(342, p342, node_type="table")], [341, 342])
     assert facts[0].source_page == 342 and facts[0].checks["page"] == "corrected_from_341"
     assert facts[0].checks["on_page"] == "passed"
+
+
+def test_metric_codes_that_contradict_the_printed_row_are_replaced_and_rows_name_themselves() -> None:
+    fy = dict(period_kind="for_period", **FY24)
+    apple = ExtractedLineItemTable(
+        statement_type="income_statement", entity_name="Apple Inc.", table_title="Consolidated Statements of Operations",
+        currency="USD", unit_scale="millions", source_page=32, columns=[TableColumn(key="c1", header="2024", **fy)],
+        rows=[TableRow(label="Products", group="Net sales", metric_code="products_revenue", value_type="amount",
+                       cells={"c1": "307,003"}),
+              TableRow(label="Services", group="Net sales", metric_code="services_revenue", value_type="amount",
+                       cells={"c1": "109,158"}),
+              TableRow(label="Services", group="Cost of sales", metric_code="services_revenue", value_type="amount",
+                       cells={"c1": "26,844"}),
+              TableRow(label="Other", group="Operating expenses", metric_code="other_current_liabilities",
+                       value_type="amount", cells={"c1": "12"})],
+    )
+    sheet = ExtractedLineItemTable(
+        statement_type="balance_sheet", entity_name="Apple Inc.", table_title="Consolidated Balance Sheets",
+        currency="USD", unit_scale="millions", source_page=34, columns=[TableColumn(key="c1", header="2024", **FY24)],
+        rows=[TableRow(label="Inventories", metric_code="inventories_change", value_type="amount", cells={"c1": "5,718"})],
+    )
+    production = ExtractedLineItemTable(
+        statement_type="other", entity_name="Reliance Industries Limited", table_title="Production Meant for Sale",
+        currency=None, unit_scale="millions", source_page=13, columns=[TableColumn(key="c1", header="2024", **fy)],
+        rows=[TableRow(label=p, metric_code="gasoil_production", value_type="count", cells={"c1": v})
+              for p, v in (("Gasoil", "26.8"), ("PTA", "2.1"))],
+    )
+    plan = ExtractedLineItemTable(
+        statement_type="other", entity_name="Infosys Limited", table_title="Major plan assets", currency=None,
+        unit_scale="units", source_page=341, columns=[TableColumn(key="c1", header="2024", **FY24)],
+        rows=[TableRow(label="Equity", metric_code="equity", value_type="percent", cells={"c1": "37"}),
+              TableRow(label="Unlabeled line item", metric_code="x", value_type="amount", cells={"c1": "5"})],
+    )
+    built = build_facts(ExtractionBundleResult(tables=[apple, sheet, production, plan]))
+    by = {(f.dimensions.get("group"), f.line_label): f for f in built.facts}
+    assert by[("Net sales", "Products")].metric_code == "products_revenue"
+    assert by[("Net sales", "Services")].metric_code == "services_revenue"
+    assert by[("Cost of sales", "Services")].metric_code == "services"
+    assert by[("Cost of sales", "Services")].checks["metric_code"] == "from_label:unsupported_revenue"
+    assert by[("Operating expenses", "Other")].metric_code == "other"
+    assert by[("Operating expenses", "Other")].display_label == "Operating expenses: Other"
+    assert by[(None, "Inventories")].metric_code == "inventories"
+    assert {by[(None, "Gasoil")].metric_code, by[(None, "PTA")].metric_code} == {"gasoil", "pta"}
+    assert by[(None, "PTA")].display_label == "PTA"
+    assert by[(None, "Equity")].metric_code == "equity_pct"
+    assert [c["line_label"] for c in built.rejected_cells] == ["Unlabeled line item"]
