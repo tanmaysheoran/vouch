@@ -3,7 +3,9 @@ from __future__ import annotations
 import uuid
 from datetime import date
 from decimal import Decimal
+from pathlib import Path
 
+import asyncpg
 import pytest
 
 from extractor.formula_engine.backtester import backtest_formula
@@ -24,11 +26,19 @@ from shared.embeddings import DeterministicMockEmbedder
 
 
 @pytest.fixture
-async def formula_ledger(db_pool):
-    async with db_pool.acquire() as conn:
-        tx = conn.transaction()
-        await tx.start()
+async def formula_ledger(app_config):
+    # Discovery scans the whole ledger and recognizes fixed canonical codes.
+    # Keep its real vocabulary and isolate it from the end-to-end worker's data.
+    db_name = f"vouch_formula_ledger_{uuid.uuid4().hex}"
+    admin = await asyncpg.connect(app_config.database_url)
+    try:
+        await admin.execute(f"CREATE DATABASE {db_name}")
+        dsn = app_config.database_url.rsplit("/", 1)[0] + f"/{db_name}"
+        conn = await asyncpg.connect(dsn)
         try:
+            container_init = Path("/app/db/init.sql")
+            init_sql = container_init if container_init.is_file() else Path(__file__).resolve().parents[2] / "db/init.sql"
+            await conn.execute(init_sql.read_text())
             doc = await conn.fetchval("""INSERT INTO staging.documents (file_hash, filename, file_path)
                 VALUES ('formula-grain-test', 'grain-test.pdf', '/tmp/grain-test.pdf') RETURNING doc_id""")
             extraction = await conn.fetchval("""INSERT INTO staging.raw_extractions (doc_id, model_used, raw_json)
@@ -40,7 +50,12 @@ async def formula_ledger(db_pool):
                 FROM unnest(ARRAY['gross_profit', 'revenue', 'cost_of_revenue']) AS code""")
             yield conn, doc, extraction, entity
         finally:
-            await tx.rollback()
+            await conn.close()
+    finally:
+        try:
+            await admin.execute(f"DROP DATABASE IF EXISTS {db_name} WITH (FORCE)")
+        finally:
+            await admin.close()
 
 
 async def test_formulas_do_not_mix_grains_or_count_duplicates(formula_ledger):
