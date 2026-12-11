@@ -558,8 +558,13 @@ def build_facts(result: ExtractionBundleResult, context: BuildContext | None = N
                 row_scale = row.unit_scale
                 if value_type == "quantity" and not row_scale and (table.unit or col.unit) and not table.currency:
                     row_scale = table.unit_scale  # a table of quantities states their scale on the table
+                scale_source = "row" if row.unit_scale else "table"
                 if parsed.scale and value_type not in NON_SCALED_TYPES:
                     row_scale = parsed.scale  # '₹2,16,472 Crore': the cell prints its own scale
+                    scale_source = "cell"
+                per_unit = _is_per_unit(row.unit or col.unit or table.unit, row.label)
+                if per_unit and value_type == "amount":
+                    row_scale, scale_source = "units", "per_unit"  # a price per mmbtu is never in crores
                 scale, currency = _scale_and_currency(value_type, row_scale, table.unit_scale,
                                                       row.currency, table.currency)
                 if parsed.percent and value_type not in ("percent", "ratio"):
@@ -610,6 +615,7 @@ def build_facts(result: ExtractionBundleResult, context: BuildContext | None = N
                     row_index=r_idx,
                     column_key=key,
                     checks={"quote": "from_cell", "period_source": period_source, "period_header": header_check[0],
+                            "scale_source": scale_source if value_type not in NON_SCALED_TYPES else "not_scaled",
                             **({"cell": reading.note} if reading.note else {})},
                     unit=parsed.unit or row.unit or col.unit or table.unit,
                 ))
@@ -1022,6 +1028,62 @@ def settle_metric_codes(facts: list[CandidateFact], table: Any, rows: list[Any] 
             f.metric_code += "_ratio"
         elif f.value_type == "per_share" and not ({"per", "share"} <= words or "eps" in words):
             f.metric_code += "_per_share"
+
+
+_PER_UNIT_RE = re.compile(r"^\s*per\b|/\s*(?:mmbtu|bbl|barrels?|tonnes?|tons?|t|kg|kwh|mwh|gj|unit|share|boe|mcf|scm|litre|liter)\b",
+                          re.I)
+
+
+def _is_per_unit(unit: str | None, label: str | None) -> bool:
+    """A price or amount per physical unit ('per mmbtu', 'CBM Gas (US$/mmbtu)')."""
+    return bool(_PER_UNIT_RE.search(unit or "") or re.search(r"[$€£¥₹]\s*/\s*[A-Za-z]", label or "")
+                or _PER_UNIT_RE.search(label or "") and "/" in (label or ""))
+
+
+# Units captions: '[$ millions]', '($ in thousands)', '(In ₹ crore)', 'Dollars in Thousands',
+# 'Expressed in Millions of US Dollars', 'in millions of dollars'.
+_SCALE_CAPTION_RES = [
+    re.compile(r"[\(\[]\s*(?:in\s+)?(?:[$€£¥₹`]|us\$|rs\.?|inr|usd|eur|gbp|jpy)?\s*(?:in\s+)?"
+               r"(thousands?|millions?|billions?|trillions?|crores?|lakhs?|mn|bn)\b", re.I),
+    re.compile(r"\b(?:dollars|rupees|euros|yen|pounds|amounts?|figures|expressed|presented)\s+in\s+"
+               r"(thousands|millions|billions|trillions|crores|lakhs)\b", re.I),
+    re.compile(r"\bin\s+(thousands|millions|billions|trillions)\s+of\s+(?:u\.?s\.?\s+)?(?:dollars|rupees|euros|yen|pounds)\b", re.I),
+]
+_CAPTION_SCALE = {"thousand": "thousands", "million": "millions", "mn": "millions", "billion": "billions",
+                  "bn": "billions", "trillion": "trillions", "crore": "crores", "lakh": "lakhs"}
+
+
+def printed_scales(text: str | None) -> set[str]:
+    """Scales that units captions in `text` state."""
+    out: set[str] = set()
+    for rx in _SCALE_CAPTION_RES:
+        for m in rx.finditer(unicodedata.normalize("NFKC", text or "")):
+            w = m.group(1).lower().rstrip("s")
+            out.add(_CAPTION_SCALE.get(w, w + "s"))
+    return out
+
+
+def check_scale(f: CandidateFact, page_text: str) -> None:
+    """The scale the model gave a table, against the units caption printed in the table's
+    title or section, or else on its page. When exactly one scale is printed and the model's
+    differs, the printed one is used and recorded (checks.scale = corrected_from_<model's>);
+    agreement is stated_on_page; several scales on the page with none in the title leave the
+    model's, recorded as ambiguous_on_page."""
+    if f.origin != "table_cell" or f.checks.get("scale_source") != "table" or f.value_type != "amount":
+        return
+    in_title = printed_scales(f"{f.table_title or ''} {f.statement_section or ''}")
+    printed = in_title or printed_scales(page_text)
+    if not printed:
+        f.checks["scale"] = "not_on_page"
+    elif f.unit_scale in printed:
+        f.checks["scale"] = "stated_on_page"
+    elif len(printed) == 1:
+        new = next(iter(printed))
+        f.checks["scale"] = f"corrected_from_{f.unit_scale}"
+        f.unit_scale = new
+        f.value_normalized = f.value_raw * UNIT_MULTIPLIERS[new]
+    else:
+        f.checks["scale"] = "ambiguous_on_page"
 
 
 def _scope_of(table: Any, row: Any, col: Any) -> tuple[str, str | None]:
@@ -1506,6 +1568,7 @@ def check_facts(facts: list[CandidateFact], nodes: list[Any], bundle_pages: list
             f.checks["on_page"] = "failed"
             f.fail("not_on_page", f"{f.raw_display!r} is not in the text of page {f.source_page}")
         page_str = "\n".join(ln.text for seq in page_text.lines.get(f.source_page, []) for ln in seq)
+        check_scale(f, page_str)
         check_currency(f, page_str, doc_currency)
 
 

@@ -834,3 +834,39 @@ def test_a_number_printed_on_one_other_bundle_page_is_cited_there_even_without_i
     assert moved.source_page == 216 and moved.checks["page"] == "corrected_from_184"
     assert moved.checks["on_page"] == "number_only" and moved.passed  # stored, not verified
     assert not invented.passed
+
+
+def test_table_scale_is_checked_against_the_printed_units_caption() -> None:
+    from extractor.facts import printed_scales
+
+    assert printed_scales("Table 3. Summary of Receipts and Outlays [$ millions]") == {"millions"}
+    assert printed_scales("Changes in Net Position (Dollars in Thousands)") == {"thousands"}
+    assert printed_scales("(In ₹ crore)") == {"crores"}
+    assert printed_scales("revenue grew by $5 million in the year") == set()
+    fy = dict(period_kind="for_period", **FY24)
+    table = ExtractedLineItemTable(
+        statement_type="other", scope="consolidated", entity_name="United States Government",
+        table_title="Table 3. Summary of Receipts and Outlays of the U.S. Government", currency="USD",
+        unit_scale="thousands", source_page=8, columns=[TableColumn(key="c1", header="2024", **fy)],
+        rows=[TableRow(label="Total Receipts", value_type="amount", cells={"c1": "11,827"})],
+    )
+    facts = build_facts(ExtractionBundleResult(tables=[table])).facts
+    check_facts(facts, [_node(8, "Table 3. Summary of Receipts and Outlays [$ millions]\nTotal Receipts  11,827", "table")], [8])
+    f = facts[0]
+    assert (f.unit_scale, f.value_normalized, f.checks["scale"]) == ("millions", Decimal("11827000000"), "corrected_from_thousands")
+
+
+def test_a_price_per_unit_is_never_scaled_by_the_table() -> None:
+    fy = dict(period_kind="for_period", **FY24)
+    table = ExtractedLineItemTable(
+        statement_type="other", scope="segment", scope_name="Oil and Gas", entity_name="Reliance Industries Limited",
+        table_title="Financial Performance", currency="USD", unit_scale="crores", source_page=14,
+        columns=[TableColumn(key="c1", header="2024", **fy)],
+        rows=[TableRow(label="CBM Gas (US$/mmbtu)", value_type="amount", cells={"c1": "9.43"}),
+              TableRow(label="KG D6 Gas", value_type="amount", unit="per mmbtu", cells={"c1": "9.81"}),
+              TableRow(label="Revenue", value_type="amount", cells={"c1": "23,861"})],
+    )
+    got = {f.line_label: (f.unit_scale, f.value_normalized) for f in build_facts(ExtractionBundleResult(tables=[table])).facts}
+    assert got["CBM Gas (US$/mmbtu)"] == ("units", Decimal("9.43"))
+    assert got["KG D6 Gas"] == ("units", Decimal("9.81"))
+    assert got["Revenue"] == ("crores", Decimal("238610000000"))
