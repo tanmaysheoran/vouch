@@ -608,3 +608,38 @@ def test_metric_codes_that_contradict_the_printed_row_are_replaced_and_rows_name
     assert by[(None, "PTA")].display_label == "PTA"
     assert by[(None, "Equity")].metric_code == "equity_pct"
     assert [c["line_label"] for c in built.rejected_cells] == ["Unlabeled line item"]
+
+
+def test_reporting_currency_is_read_from_the_document() -> None:
+    from extractor.facts import reporting_currency
+
+    pages = [(1, "Annual report 2025"), (3, "The financial statements are presented in Indian Rupees, the "
+                                            "functional currency of the Company."), (47, "(in millions, except per share data)")]
+    assert reporting_currency(pages) == ("INR", 3)
+    assert reporting_currency([(5, "Expressed in Millions of US Dollars")]) == ("USD", 5)
+    assert reporting_currency([(9, "Interest on savings 1,200")]) is None
+
+
+def test_currency_is_checked_against_the_page_and_inherited_from_the_document() -> None:
+    def fact(currency):
+        f = _cells(47, ("Revenue", "8,90,884"))[0]
+        f.currency = currency
+        return f
+
+    wipro_text = "Consolidated Statement of Income (₹ in millions, except per share data)\nRevenue  8,90,884"
+    cases = {
+        "contradicted": (fact("USD"), wipro_text, None),
+        "stated": (fact("INR"), wipro_text, None),
+        "inherit": (fact(None), "(in millions, except per share data)\nRevenue  8,90,884", ("INR", 3)),
+        "none": (fact(None), "Revenue  8,90,884", None),
+        "dollar": (fact("USD"), "Revenue  $ 8,90,884", None),
+    }
+    for name, (f, text, doc) in cases.items():
+        check_facts([f], [_node(47, text, node_type="table")], [47], doc_currency=doc)
+    got = {k: v[0] for k, v in cases.items()}
+    assert got["contradicted"].checks["currency"] == "contradicted"
+    assert got["contradicted"].review_reasons == ["currency_contradicted"] and got["contradicted"].passed
+    assert got["stated"].checks["currency"] == "stated_on_page"
+    assert (got["inherit"].currency, got["inherit"].checks["currency"]) == ("INR", "inherited_from_document_page_3")
+    assert (got["none"].currency, got["none"].checks["currency"]) == (None, "not_stated")
+    assert got["dollar"].checks["currency"] == "stated_on_page"

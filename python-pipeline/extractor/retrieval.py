@@ -37,6 +37,8 @@ class ExtractionBundle:
     max_chars: int = 24000
     # page -> earlier pages of the bundle whose table the parser says continues on that page
     continued_from: dict[int, list[int]] = field(default_factory=dict)
+    # the currency the document says it reports in, and the page that says so
+    doc_currency: tuple[str, int] | None = None
 
     def render_prompt_context(self, max_chars: int | None = None) -> str:
         limit = max_chars if max_chars is not None else self.max_chars

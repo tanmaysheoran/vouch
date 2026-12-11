@@ -1104,8 +1104,112 @@ def _image_source_on(page: int, page_text: PageText, nodes_by_page_types: dict[i
     return page in page_text.image_only or "image_figure" in nodes_by_page_types.get(page, set())
 
 
+_CURRENCY_WORDS: list[tuple[str, str]] = [
+    (r"indian rupees?|\binr\b|₹|\brs\.(?=\s*\d)|\brupees?\b", "INR"),
+    (r"u\.\s?s\.\s?dollars?|\bus dollars?|united states dollars?|\busd\b|\bus\$", "USD"),
+    (r"pounds? sterling|\bsterling\b|\bgbp\b|£", "GBP"),
+    (r"\beuros?\b|\beur\b|€", "EUR"),
+    (r"japanese yen|\byen\b|\bjpy\b|¥", "JPY"),
+    (r"danish kron(?:e|er)\b|\bdkk\b", "DKK"),
+    (r"norwegian kron(?:e|er)\b|\bnok\b", "NOK"),
+    (r"swedish kron(?:a|or)\b|\bsek\b", "SEK"),
+    (r"swiss francs?|\bchf\b", "CHF"),
+    (r"canadian dollars?|\bcad\b|\bc\$", "CAD"),
+    (r"australian dollars?|\baud\b|\ba\$", "AUD"),
+    (r"hong kong dollars?|\bhkd\b|\bhk\$", "HKD"),
+    (r"renminbi|\brmb\b|\bcny\b|\byuan\b", "CNY"),
+    (r"brazilian reais|\bbrl\b|\br\$", "BRL"),
+]
+_CURRENCY_WORD_RES = [(re.compile(p, re.I), code) for p, code in _CURRENCY_WORDS]
+_BARE_DOLLAR_RE = re.compile(r"(?<![A-Za-z])\$")
+DOLLAR_CODES = {"USD", "CAD", "AUD", "HKD", "SGD", "NZD", "MXN", "TWD"}
+
+
+def currencies_in_text(text: str | None) -> tuple[set[str], bool]:
+    """ISO codes a text names (by symbol, code or name), and whether it uses a bare '$'."""
+    t = unicodedata.normalize("NFKC", text or "")
+    codes = {code for rx, code in _CURRENCY_WORD_RES if rx.search(t)}
+    return codes, bool(_BARE_DOLLAR_RE.search(t))
+
+
+_REPORTING_CURRENCY_RES = [
+    re.compile(r"(?:presented|expressed|reported|stated|denominated|prepared)\s+in\s+(?:(?:millions|thousands|"
+               r"billions|crores|lakhs)\s+of\s+)?(?:the\s+)?(?P<cur>[^.,;:\n]{2,40})", re.I),
+    re.compile(r"(?:reporting|presentation|functional)(?:\s+and\s+(?:reporting|presentation|functional))?\s+"
+               r"currency\s+(?:of\s+[^.\n]{0,60}?\s+)?(?:is|are|was)\s+(?:the\s+)?(?P<cur>[^.,;:\n]{2,40})", re.I),
+    re.compile(r"\(\s*(?:in\s+)?(?P<cur>₹|US\$|\$|€|£|¥|Rs\.?|INR|USD|EUR|GBP|JPY)\s*(?:in\s+)?"
+               r"(?:millions?|thousands?|billions?|crores?|lakhs?)", re.I),
+]
+
+
+def reporting_currency(page_texts: Iterable[tuple[int, str]]) -> tuple[str, int] | None:
+    """The currency a document says it reports in ('financial statements are presented in Indian
+    Rupees', 'presentation currency is the euro', '(₹ in millions)'), and the first page that
+    says so: the code stated most often. None when the document states none."""
+    counts: dict[str, int] = {}
+    first: dict[str, int] = {}
+    for page, text in page_texts:
+        t = unicodedata.normalize("NFKC", text or "")
+        for rx in _REPORTING_CURRENCY_RES:
+            for m in rx.finditer(t):
+                cur = m.group("cur")
+                codes, dollar = currencies_in_text(cur)
+                if not codes and dollar:
+                    codes = {"USD"}
+                if len(codes) != 1:
+                    continue
+                code = codes.pop()
+                counts[code] = counts.get(code, 0) + 1
+                first[code] = min(first.get(code, page), page)
+    if not counts:
+        return None
+    code = max(sorted(counts), key=lambda c: counts[c])
+    return code, first[code]
+
+
+def check_currency(f: CandidateFact, page_text: str, doc_currency: tuple[str, int] | None) -> None:
+    """The currency of a monetary fact against what its page and its document state.
+
+    stated_on_page               the page names the fact's currency (a bare '$' names a dollar)
+    contradicted                 the page names other currencies and not this one: stored,
+                                 flagged for review, not verified
+    document                     the page names none; it is the document's reporting currency
+    not_on_page                  neither the page nor the document states it: not verified
+    from_page / inherited_from_document_page_N
+                                 the model gave none; the page names exactly one, or else the
+                                 document states its reporting currency (on page N)
+    not_stated                   nothing states one: left empty"""
+    if f.value_type in NO_CURRENCY_TYPES or f.unit in ("bps", "times"):
+        f.checks["currency"] = "not_applicable"
+        return
+    codes, dollar = currencies_in_text(page_text)
+    mc = (f.currency or "").upper() or None
+    if mc:
+        if mc in codes or (dollar and mc in DOLLAR_CODES):
+            f.checks["currency"] = "stated_on_page"
+        elif codes:
+            f.checks["currency"] = "contradicted"
+            f.checks["currency_on_page"] = sorted(codes)
+            f.flag("currency_contradicted")
+        elif doc_currency and mc == doc_currency[0]:
+            f.checks["currency"] = "document"
+        else:
+            f.checks["currency"] = "not_on_page"
+        return
+    page_only = sorted(codes) if len(codes) == 1 and not (dollar and not codes & DOLLAR_CODES) else []
+    if page_only:
+        f.currency = page_only[0]
+        f.checks["currency"] = "from_page"
+    elif doc_currency and (not codes or doc_currency[0] in codes) and (not dollar or doc_currency[0] in DOLLAR_CODES):
+        f.currency = doc_currency[0]
+        f.checks["currency"] = f"inherited_from_document_page_{doc_currency[1]}"
+    else:
+        f.checks["currency"] = "not_stated"
+
+
 def check_facts(facts: list[CandidateFact], nodes: list[Any], bundle_pages: list[int],
-                page_nodes: list[Any] | None = None, pdf_text: dict[int, str] | None = None) -> None:
+                page_nodes: list[Any] | None = None, pdf_text: dict[int, str] | None = None,
+                doc_currency: tuple[str, int] | None = None) -> None:
     """Checks every fact against the text of its page.
 
     `nodes` are the bundle's nodes (which pages the model was shown); `page_nodes` are all parsed
@@ -1199,6 +1303,8 @@ def check_facts(facts: list[CandidateFact], nodes: list[Any], bundle_pages: list
         else:
             f.checks["on_page"] = "failed"
             f.fail("not_on_page", f"{f.raw_display!r} is not in the text of page {f.source_page}")
+        page_str = "\n".join(ln.text for seq in page_text.lines.get(f.source_page, []) for ln in seq)
+        check_currency(f, page_str, doc_currency)
 
 
 def _signed(display: str | None) -> bool:

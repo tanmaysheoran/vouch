@@ -26,6 +26,7 @@ from extractor.facts import (
     check_table_totals,
     coverage_issue,
     feedback_lines,
+    reporting_currency,
 )
 from extractor.formula_engine.validator import (
     FormulaValidationReport,
@@ -135,7 +136,8 @@ async def _evaluate(
         )
     ] if cited else []
     pdf_text = await _pdf_text_for(bundle.file_path, cited)
-    check_facts(facts, bundle.nodes, bundle.page_nums, page_nodes=page_nodes, pdf_text=pdf_text)
+    check_facts(facts, bundle.nodes, bundle.page_nums, page_nodes=page_nodes, pdf_text=pdf_text,
+                doc_currency=bundle.doc_currency)
     built.notes.extend(check_table_totals(result, facts, cfg.validation.math_tolerance_rel,
                                           cfg.validation.math_tolerance_abs))
     coverage = coverage_issue(result, facts, bundle.nodes)
@@ -394,6 +396,19 @@ async def process_document(
             bundles = await assemble_document_bundles(
                 conn, doc_id, filename, embedder, cfg.retrieval
             )
+            doc_currency = reporting_currency(
+                (r["page_num"], r["raw_content"]) for r in await conn.fetch(
+                    """
+                    SELECT page_num, raw_content FROM staging.nodes
+                    WHERE doc_id = $1 AND raw_content ~* '(presented|expressed|reported|stated|denominated|prepared) in|currency|in (millions|thousands|billions|crores|lakhs)'
+                    ORDER BY page_num
+                    """,
+                    doc_id,
+                )
+            )
+        for b in bundles:
+            b.doc_currency = doc_currency
+        tm["reporting_currency"] = list(doc_currency) if doc_currency else None
         tm["retrieval_pool_wait_ms"] = _ms(t1 - t0)
         tm["retrieval_ms"] = _ms(time.perf_counter() - t1)
 
