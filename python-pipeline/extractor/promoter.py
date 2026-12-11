@@ -89,7 +89,8 @@ def _fact_json(f: CandidateFact) -> dict[str, Any]:
         "value_raw": str(f.value_raw), "unit_scale": f.unit_scale, "value_normalized": str(f.value_normalized),
         "currency": f.currency, "period_label": f.period_label, "period_start": f.period_start.isoformat(),
         "period_end": f.period_end.isoformat(), "granularity": f.granularity, "source_page": f.source_page,
-        "raw_display": f.raw_display, "counterparty": f.counterparty_name, "table_index": f.table_index,
+        "raw_display": f.raw_display, "counterparty": f.counterparty_name, "table_title": f.table_title,
+        "table_index": f.table_index,
         "row_index": f.row_index, "column_key": f.column_key, "checks": f.checks,
     }
 
@@ -213,7 +214,7 @@ async def promote_bundle_to_core(
                 formula_status,
                 key,
                 fact.line_label,
-                json.dumps(fact.dimensions),
+                json.dumps({**fact.dimensions, **({"table": fact.table_title} if fact.table_title else {})}),
                 fact.scope,
                 fact.value_type,
                 fact.origin,

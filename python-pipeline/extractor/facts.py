@@ -60,6 +60,9 @@ _CELL_RE = re.compile(
 )
 _NIL_CELL_RE = re.compile(rf"^\s*[{_MINUS}]?\s*$|^\s*(n/?a|nil|none|nm|—|–)\s*$", re.I)
 _PAGE_NUMBER_RE = re.compile(rf"(?<![\d.]){_NUM}(?![\d])")
+# Without the space-grouped form: flattened page text often separates columns by one space
+# ("998 857"), which the grouped form would read as one number.
+_PAGE_NUMBER_NO_SPACE_RE = re.compile(r"(?<![\d.])(?:\d{1,3}(?:,\d{2,3})+(?:\.\d+)?|\d+(?:\.\d+)?)(?![\d])")
 
 
 @dataclass
@@ -151,6 +154,7 @@ class CandidateFact:
     scope: str | None = None
     statement_section: str | None = None
     footnote_refs: list[str] = field(default_factory=list)
+    table_title: str | None = None
     table_index: int | None = None
     row_index: int | None = None
     column_key: str | None = None
@@ -169,6 +173,8 @@ class CandidateFact:
     def identity_parts(self) -> dict[str, Any]:
         """What identifies the fact within one document, before entity ids are known."""
         return {
+            # documents often say which fund or segment a table is for only in its title
+            "table": normalize_label(self.table_title) if self.origin == "table_cell" else "",
             "label": normalize_label(self.line_label),
             "dimensions": {k: normalize_label(v) for k, v in sorted(self.dimensions.items()) if v},
             "scope": self.scope or "",
@@ -281,6 +287,7 @@ def build_facts(result: ExtractionBundleResult) -> tuple[list[CandidateFact], li
                     scope=col.scope or table.scope,
                     statement_section=table.statement_section or table.table_title,
                     footnote_refs=list(row.footnote_refs),
+                    table_title=table.table_title,
                     table_index=t_idx,
                     row_index=r_idx,
                     column_key=key,
@@ -363,10 +370,12 @@ def page_text_from_nodes(nodes: Iterable[Any], bundle_pages: Iterable[int]) -> P
         if n.node_type != "image_figure":
             text_pages.add(n.page_num)
         bucket = numbers.setdefault(n.page_num, set())
-        for m in _PAGE_NUMBER_RE.finditer(unicodedata.normalize("NFKC", n.raw_content or "")):
-            d = _to_decimal(m.group(0))
-            if d is not None:
-                bucket.add(d)
+        text = unicodedata.normalize("NFKC", n.raw_content or "")
+        for pattern in (_PAGE_NUMBER_RE, _PAGE_NUMBER_NO_SPACE_RE):
+            for m in pattern.finditer(text):
+                d = _to_decimal(m.group(0))
+                if d is not None:
+                    bucket.add(d)
     return PageText(numbers=numbers, image_only=image_pages - text_pages, pages=pages)
 
 

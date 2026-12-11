@@ -252,3 +252,26 @@ def test_on_page_uses_the_whole_page_text_when_the_table_sits_in_another_bundle(
     check_facts(facts, bundle_nodes, [1], page_nodes=page_nodes)
     assert facts[0].checks["on_page"] == "passed"
     assert facts[1].checks["page"] == "failed"  # page 4 was never shown to the model
+
+
+def test_on_page_reads_numbers_in_columns_separated_by_single_spaces() -> None:
+    facts, _ = build_facts(ExtractionBundleResult(observations=[
+        _obs(value_raw=Decimal("998"), raw_display="998", unit_scale="millions", source_page=2),
+        _obs(value_raw=Decimal("1234567"), raw_display="1 234 567", unit_scale="units", source_page=2),
+    ]))
+    check_facts(facts, [_node(2, "Due from banks 2,235 998 857 and 1 234 567")], [2])
+    assert [f.checks["on_page"] for f in facts] == ["passed", "passed"]
+
+
+def test_same_label_in_tables_for_different_funds_gets_different_keys() -> None:
+    def table(title: str, value: str) -> ExtractedLineItemTable:
+        return ExtractedLineItemTable(
+            entity_name="CalPERS", table_title=title, currency="USD", unit_scale="thousands", source_page=177,
+            columns=[TableColumn(key="c1", header="2024", period_label="FY2024", **FY24)],
+            rows=[TableRow(label="Total Deductions", value_type="amount", cells={"c1": value})],
+        )
+
+    facts, _ = build_facts(ExtractionBundleResult(tables=[table("Changes in Net Position - LRF", "800"),
+                                                          table("Changes in Net Position - JRF", "37,668")]))
+    doc, ent = uuid.uuid4(), uuid.uuid4()
+    assert fact_key(doc, ent, None, facts[0]) != fact_key(doc, ent, None, facts[1])
