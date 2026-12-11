@@ -148,6 +148,7 @@ services:
       API_BASE_URL: http://api:8000
     volumes:
       - ../config/models.yaml:/app/config/models.yaml:ro
+      - ../db:/app/db:ro
       # nocopy: services start together and would race to populate a new volume from the image
       - type: volume
         source: data
