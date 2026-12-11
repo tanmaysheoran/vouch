@@ -58,7 +58,7 @@ _CELL_UNITS = {"bps": "bps", "bp": "bps", "years": "years", "year": "years", "yr
 _CELL_RE = re.compile(
     rf"^\s*[{_CURRENCY_SYMBOLS}]?\s*(?P<open>\()?\s*(?P<sign1>[{_MINUS}+])?\s*[{_CURRENCY_SYMBOLS}]?\s*(?P<sign2>[{_MINUS}+])?\s*"
     rf"(?P<num>{_NUM})\s*(?P<pct>%)?\s*(?P<unit>(?:bps|bp|years?|yrs|months|days|x|times)\b)?"
-    rf"\s*(?P<scale>(?:thousands?|millions?|mn|mln|billions?|bn|trillions?|tn|lakhs?|lacs?|crores?|cr)\b\.?)?\s*(?P<close>\))?\s*"
+    rf"\s*(?P<scale>(?:thousands?|millions?|mn|mln|billions?|bn|trillions?|tn|lakhs?|lacs?|crores?|cr|m|k)\b\.?)?\s*(?P<close>\))?\s*(?P<pct2>%)?\s*"
     rf"(?P<marker>(?:\(\w{{1,2}}\)|[*†‡§]+|\[\d+\]))?\s*$",
     re.I,
 )
@@ -68,6 +68,10 @@ _GLUED_MARKER_RE = re.compile(
     rf"^(?P<pre>\s*[{_CURRENCY_SYMBOLS}]?\s*\(?\s*[{_MINUS}+]?\s*[{_CURRENCY_SYMBOLS}]?\s*)"
     rf"(?P<num>\d{{1,3}}(?:,\d{{2,3}})*,\d{{3}})(?P<glued>\d{{1,2}})(?P<post>\s*%?\s*\)?\s*)$"
 )
+# '0.03% – 5.75%', '1-3.3', '2028 – 2035': a range, not one number
+_RANGE_CELL_RE = re.compile(r"^\s*[^\d\s]{0,2}\d[\d.,]*\s*%?\s*(?:[-–—]|to)\s*[^\d\s]{0,2}\d[\d.,]*\s*%?\s*$", re.I)
+# '2009-10, 2021-22, 2024-25', '2015-16 and 2021-22': fiscal years
+_YEARS_CELL_RE = re.compile(r"^\s*(?:(?:19|20)\d{2}(?:\s*[-–/]\s*\d{2,4})?(?:\s*(?:,|and|to|&)\s*)?)+\s*$", re.I)
 _SUPERSCRIPTS = "⁰¹²³⁴⁵⁶⁷⁸⁹ᵃᵇᶜᵈᵉᶠᵍʰⁱʲᵏˡᵐⁿᵒᵖʳˢᵗᵘᵛʷˣʸᶻ"
 _DATE_CELL_RE = re.compile(
     r"^\s*(?:\d{1,2}[-/. ](?:\d{1,2}|[A-Za-z]{3,9})[-/. ]\d{2,4}|[A-Za-z]{3,9}\.?\s+\d{1,2},?\s+\d{4}"
@@ -142,7 +146,7 @@ def _match_cell(t: str) -> ParsedNumber | None:
     unit = _CELL_UNITS.get((m.group("unit") or "").lower())
     marker = (m.group("marker") or "").strip("()[] ") or None
     scale = _SCALE_WORDS.get((m.group("scale") or "").lower().rstrip("."))
-    return ParsedNumber(value=-mag if negative else mag, magnitude=mag, percent=bool(m.group("pct")),
+    return ParsedNumber(value=-mag if negative else mag, magnitude=mag, percent=bool(m.group("pct") or m.group("pct2")),
                         unit=unit, grouped="," in m.group("num"), marker=marker, scale=scale)
 
 
@@ -178,6 +182,13 @@ def read_cell(text: str | None) -> CellReading:
         return CellReading(skip="text")
     if _DATE_CELL_RE.match(t):
         return CellReading(skip="date")
+    if _RANGE_CELL_RE.match(t):
+        return CellReading(skip="range")
+    if _YEARS_CELL_RE.match(t):
+        return CellReading(skip="date")
+    if len(re.findall(r"[A-Za-z]{2,}", t)) >= 2 or re.search(r"[A-Za-z]{4,}", t):
+        # words with a number in them ('The Income Tax Act, 1961', '1.00000 On Track'): text
+        return CellReading(skip="text")
     return CellReading(reject="cell holds digits that are not one number: " + repr(text))
 
 
@@ -519,7 +530,7 @@ def build_facts(result: ExtractionBundleResult, context: BuildContext | None = N
                     })
                     continue
                 if reading.number is None:
-                    if reading.skip in ("text", "date"):
+                    if reading.skip in ("text", "date", "range"):
                         skipped[reading.skip] = skipped.get(reading.skip, 0) + 1
                     continue
                 parsed = reading.number
