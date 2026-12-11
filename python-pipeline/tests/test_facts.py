@@ -106,7 +106,8 @@ def _calpers_like_table() -> ExtractedLineItemTable:
 
 def test_multi_fund_table_builds_one_fact_per_cell_with_distinct_keys() -> None:
     result = ExtractionBundleResult(tables=[_calpers_like_table()])
-    facts, issues = build_facts(result)
+    built = build_facts(result)
+    facts, issues = built.facts, [str(i) for i in built.issues]
     assert issues == []
     assert len(facts) == 10
     pdo = [f for f in facts if f.line_label == "Private Debt/Other Investments" and f.column_key == "fv"][0]
@@ -132,7 +133,8 @@ def test_columns_that_differ_only_by_header_get_the_header_in_their_identity() -
         rows=[TableRow(label="Interest on savings", value_type="amount",
                        cells={"a": "1,200", "b": "1,150", "c": "1,100"})],
     )
-    facts, issues = build_facts(ExtractionBundleResult(tables=[table]))
+    built = build_facts(ExtractionBundleResult(tables=[table]))
+    facts, issues = built.facts, [str(i) for i in built.issues]
     assert issues == []
     assert [f.dimensions["column"] for f in facts] == [c.header for c in cols]
     doc, ent = uuid.uuid4(), uuid.uuid4()
@@ -149,10 +151,11 @@ def test_change_column_labelled_with_a_single_period_is_not_stored() -> None:
         rows=[TableRow(label="Employer Contributions", value_type="amount",
                        cells={"j24": "212,532", "jchg": "3,747", "l24": "—"})],
     )
-    facts, issues = build_facts(ExtractionBundleResult(tables=[table]))
+    built = build_facts(ExtractionBundleResult(tables=[table]))
+    facts, issues = built.facts, [str(i) for i in built.issues]
     # the remaining 2024 column keeps the identity it would have without the change column
     assert [(f.value_raw, f.dimensions["column"]) for f in facts] == [(Decimal("212532"), "JRF")]
-    assert len(issues) == 1 and "Increase/(Decrease)" in issues[0]
+    assert issues == [] and len(built.notes) == 1 and "Increase/(Decrease)" in str(built.notes[0])
 
 
 def test_headers_that_only_restate_the_period_do_not_join_the_identity() -> None:
@@ -163,7 +166,7 @@ def test_headers_that_only_restate_the_period_do_not_join_the_identity() -> None
                  TableColumn(key="c", header="Fiscal year ended June 30, 2024", breakdown="Total", **FY24)],
         rows=[TableRow(label="Industrial", value_type="amount", cells={"a": "100", "b": "20", "c": "120"})],
     )
-    facts, _ = build_facts(ExtractionBundleResult(tables=[table]))
+    facts = build_facts(ExtractionBundleResult(tables=[table])).facts
     assert [f.dimensions.get("column") for f in facts] == ["Net sales 2024", "Operating income", "Total"]
 
 
@@ -171,7 +174,7 @@ def test_table_total_that_does_not_tie_fails_the_cells_involved() -> None:
     table = _calpers_like_table()
     table.rows[-1].cells["fv"] = "175,000,000"
     result = ExtractionBundleResult(tables=[table])
-    facts, _ = build_facts(result)
+    facts = build_facts(result).facts
     check_table_totals(result, facts, tol_rel=0.005, tol_abs=1.0)
     fv = [f for f in facts if f.column_key == "fv"]
     uc = [f for f in facts if f.column_key == "uc"]
@@ -200,7 +203,8 @@ def test_percent_and_per_share_rows_are_not_scaled_and_dates_text_are_skipped() 
             TableRow(label="Report date", value_type="date", cells={"q2": "30/06/2025"}),
         ],
     )
-    facts, issues = build_facts(ExtractionBundleResult(tables=[table]))
+    built = build_facts(ExtractionBundleResult(tables=[table]))
+    facts, issues = built.facts, [str(i) for i in built.issues]
     by = {(f.line_label, f.column_key): f for f in facts}
     assert by[("Revenue", "q2")].value_normalized == Decimal("812400000.0")
     assert by[("Revenue", "q2")].currency == "USD"
@@ -223,7 +227,8 @@ def test_cells_without_a_period_are_not_guessed() -> None:
         columns=[TableColumn(key="a", header="Amount")],
         rows=[TableRow(label="Fees", value_type="amount", cells={"a": "100"})],
     )
-    facts, issues = build_facts(ExtractionBundleResult(tables=[table]))
+    built = build_facts(ExtractionBundleResult(tables=[table]))
+    facts, issues = built.facts, [str(i) for i in built.issues]
     assert facts == []
     assert len(issues) == 1 and "no period" in issues[0]
 
@@ -250,7 +255,7 @@ def test_quote_check_catches_neighbour_cells_and_double_scaling() -> None:
         "neighbour": _obs(value_raw=Decimal("302943"), raw_display="3,30,943", unit_scale="crores"),
         "wrong_scale_word": _obs(value_raw=Decimal("2.78"), raw_display="\u20b92.78 trillion", unit_scale="billions"),
     }
-    facts, _ = build_facts(ExtractionBundleResult(observations=list(cases.values())))
+    facts = build_facts(ExtractionBundleResult(observations=list(cases.values()))).facts
     check_facts(facts, nodes, [5])
     got = dict(zip(cases, facts))
     assert got["ok"].checks["quote"] == "passed" and got["ok"].checks["on_page"] == "passed" and got["ok"].passed
@@ -264,12 +269,12 @@ def test_page_checks_and_image_only_pages_are_skipped_not_passed() -> None:
         _node(114, "Total assets 1,234"),
         _node(115, "Scanned page 115", node_type="scanned_page"),
     ]
-    facts, _ = build_facts(ExtractionBundleResult(observations=[
+    facts = build_facts(ExtractionBundleResult(observations=[
         _obs(value_raw=Decimal("1234"), raw_display="1,234", unit_scale="units", source_page=1),
         _obs(value_raw=Decimal("1234"), raw_display="1,234", unit_scale="units", source_page=114),
         _obs(value_raw=Decimal("999"), raw_display="999", unit_scale="units", source_page=114),
         _obs(value_raw=Decimal("777"), raw_display="777", unit_scale="units", source_page=115),
-    ]))
+    ])).facts
     check_facts(facts, nodes, [114, 115])
     cover, good, missing, scanned = facts
     assert cover.checks["page"] == "failed" and not cover.passed
@@ -290,10 +295,10 @@ def test_coverage_flags_an_empty_result_on_a_numeric_table() -> None:
 def test_on_page_uses_the_whole_page_text_when_the_table_sits_in_another_bundle() -> None:
     bundle_nodes = [_node(1, "During Q1 2025 the fund deployed capital.")]
     page_nodes = [_node(1, "| Revenue | 100.0 | 120.0 |", node_type="table")]
-    facts, _ = build_facts(ExtractionBundleResult(observations=[
+    facts = build_facts(ExtractionBundleResult(observations=[
         _obs(value_raw=Decimal("100.0"), raw_display="100.0", unit_scale="millions", source_page=1),
         _obs(value_raw=Decimal("100.0"), raw_display="100.0", unit_scale="millions", source_page=4),
-    ]))
+    ])).facts
     check_facts(facts, bundle_nodes, [1], page_nodes=page_nodes)
     assert facts[0].checks["on_page"] == "passed"
     assert facts[1].checks["page"] == "failed"  # page 4 was never shown to the model
@@ -302,10 +307,10 @@ def test_on_page_uses_the_whole_page_text_when_the_table_sits_in_another_bundle(
 def test_on_page_falls_back_to_the_pdf_text_layer_when_the_parser_dropped_the_number() -> None:
     # 990-PF style: the parser kept the line labels but not the amounts printed beside them
     nodes = [_node(1, "**4 Dividends and interest from securities**")]
-    facts, _ = build_facts(ExtractionBundleResult(observations=[
+    facts = build_facts(ExtractionBundleResult(observations=[
         _obs(value_raw=Decimal("367013209"), raw_display="367,013,209", unit_scale="units", source_page=1),
         _obs(value_raw=Decimal("5555"), raw_display="5,555", unit_scale="units", source_page=1),
-    ]))
+    ])).facts
     check_facts(facts, nodes, [1], pdf_text={1: "4 Dividends and interest from securities  367,013,209"})
     printed, invented = facts
     assert printed.checks["on_page"] == "passed" and printed.checks["on_page_source"] == "pdf_text_layer"
@@ -314,10 +319,10 @@ def test_on_page_falls_back_to_the_pdf_text_layer_when_the_parser_dropped_the_nu
 
 
 def test_on_page_reads_numbers_in_columns_separated_by_single_spaces() -> None:
-    facts, _ = build_facts(ExtractionBundleResult(observations=[
+    facts = build_facts(ExtractionBundleResult(observations=[
         _obs(value_raw=Decimal("998"), raw_display="998", unit_scale="millions", source_page=2),
         _obs(value_raw=Decimal("1234567"), raw_display="1 234 567", unit_scale="units", source_page=2),
-    ]))
+    ])).facts
     check_facts(facts, [_node(2, "Due from banks 2,235 998 857 and 1 234 567")], [2])
     assert [f.checks["on_page"] for f in facts] == ["passed", "passed"]
 
@@ -330,7 +335,7 @@ def test_same_label_in_tables_for_different_funds_gets_different_keys() -> None:
             rows=[TableRow(label="Total Deductions", value_type="amount", cells={"c1": value})],
         )
 
-    facts, _ = build_facts(ExtractionBundleResult(tables=[table("Changes in Net Position - LRF", "800"),
-                                                          table("Changes in Net Position - JRF", "37,668")]))
+    facts = build_facts(ExtractionBundleResult(tables=[table("Changes in Net Position - LRF", "800"),
+                                                          table("Changes in Net Position - JRF", "37,668")])).facts
     doc, ent = uuid.uuid4(), uuid.uuid4()
     assert fact_key(doc, ent, None, facts[0]) != fact_key(doc, ent, None, facts[1])

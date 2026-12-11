@@ -116,3 +116,64 @@ async def test_failed_checks_escalate_once_then_keep_good_rows_and_reject_bad_on
         tables = await conn.fetchval("SELECT count(*) FROM core.line_item_tables WHERE source_doc_id = $1", doc_id)
         assert tables == 1  # the identical table from both attempts is stored once
         await conn.execute("DELETE FROM staging.documents WHERE doc_id = $1", doc_id)
+
+
+async def test_a_retry_replaces_the_first_reading_instead_of_adding_to_it(db_pool, app_config) -> None:
+    tag = uuid.uuid4().hex[:8]
+    ent_name = f"RetryFund_{tag}"
+    async with db_pool.acquire() as conn:
+        doc_id = await conn.fetchval(
+            """
+            INSERT INTO staging.documents (file_hash, filename, file_path, status)
+            VALUES ($1, $2, '/tmp/r.pdf', 'extracting') RETURNING doc_id
+            """,
+            f"hash_{tag}", f"retry_{tag}.pdf",
+        )
+    bundle = ExtractionBundle(
+        doc_id=doc_id, filename=f"retry_{tag}.pdf", bundle_index=0, page_nums=[1], primary_node_ids=[],
+        nodes=[ContextNode(uuid.uuid4(), 1, "prose_snippet", None,
+                           "Revenue was $10.0 million and fees were $4.0 million in Q1 2025.", "", None)],
+    )
+
+    class TwoReadings:
+        def __init__(self) -> None:
+            self.calls: list[str] = []
+
+        async def extract_bundle(self, b, model_tier="primary", error_feedback=None):
+            self.calls.append(model_tier)
+            revenue = ExtractedObservation(
+                entity_name=ent_name, entity_type="fund", metric_name="Revenue", suggested_canonical_code="revenue",
+                value_type="amount", value_raw=Decimal("10.0"), raw_display="$10.0 million", unit_scale="millions",
+                currency="USD", period_label_raw="Q1 2025", source_page=1, **Q1,
+            )
+            if model_tier == "primary":
+                # same revenue figure read with another scope, plus a misquoted value that forces the retry
+                obs = [revenue.model_copy(update={"scope": "consolidated"}),
+                       revenue.model_copy(update={"metric_name": "Fees", "value_raw": Decimal("5.0"),
+                                                  "raw_display": "$4.0 million"})]
+            else:
+                obs = [revenue, revenue.model_copy(update={"metric_name": "Fees", "suggested_canonical_code": "fees",
+                                                           "value_raw": Decimal("4.0"), "raw_display": "$4.0 million"})]
+            return ExtractionBundleResult(observations=obs), {"model_used": f"mock/{model_tier}", "prompt_tokens": 1,
+                                                              "completion_tokens": 1, "cost_usd": 0.0}
+
+    llm = TwoReadings()
+    embedder = DeterministicMockEmbedder("mock", app_config.embeddings.dimensions)
+    timings: dict = {}
+    outcome = await process_single_bundle(db_pool, app_config, embedder, llm, asyncio.Semaphore(2), bundle, timings)
+    assert llm.calls == ["primary", "fallback"]
+    assert timings["retry_causes"] == {"quote": 1}
+    assert outcome["rejected_facts"] == 0 and outcome["needs_human_review"] is False
+    async with db_pool.acquire() as conn:
+        rows = await conn.fetch(
+            """
+            SELECT o.line_label, o.value_normalized, x.attempt
+            FROM core.metric_observations o JOIN staging.raw_extractions x ON x.extraction_id = o.source_extraction_id
+            WHERE o.source_doc_id = $1 ORDER BY o.line_label
+            """,
+            doc_id,
+        )
+        # one row per figure, both from the retry; the first reading's revenue (other scope) is not kept
+        assert [(r["line_label"], r["value_normalized"], r["attempt"]) for r in rows] == [
+            ("Fees", Decimal("4000000.0"), "fallback"), ("Revenue", Decimal("10000000.0"), "fallback")]
+        await conn.execute("DELETE FROM staging.documents WHERE doc_id = $1", doc_id)

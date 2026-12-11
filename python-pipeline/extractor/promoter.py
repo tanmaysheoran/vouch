@@ -82,6 +82,28 @@ async def record_rejected_facts(
         )
 
 
+async def record_rejected_cells(
+    conn: asyncpg.Connection,
+    doc_id: UUID,
+    extraction_id: UUID | None,
+    cells: list[dict[str, Any]],
+) -> None:
+    """Cells that hold digits but could not be read as one number with confidence (a footnote
+    marker that cannot be told from the digits, a number run into text): kept with the reason,
+    so nothing the model returned disappears without a trace."""
+    for cell in cells:
+        await conn.execute(
+            """
+            INSERT INTO staging.rejected_facts (doc_id, extraction_id, fact, reasons)
+            VALUES ($1, $2, $3::jsonb, $4)
+            """,
+            doc_id,
+            extraction_id,
+            json.dumps({"origin": "table_cell_unread", **{k: v for k, v in cell.items() if k != "reason"}}, default=str),
+            [cell["reason"]],
+        )
+
+
 def _fact_json(f: CandidateFact) -> dict[str, Any]:
     return {
         "origin": f.origin, "entity": f.entity_name, "metric_name": f.metric_name, "metric_code": f.metric_code,

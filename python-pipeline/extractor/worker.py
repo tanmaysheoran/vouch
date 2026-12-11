@@ -19,6 +19,7 @@ import asyncpg
 from extractor.formula_engine.discovery import discover_and_evolve_formulas
 from extractor.facts import (
     CandidateFact,
+    Issue,
     build_facts,
     check_facts,
     check_table_totals,
@@ -30,7 +31,12 @@ from extractor.formula_engine.validator import (
     validate_slice_against_active_formulas,
 )
 from extractor.llm_client import ModelAgnosticLLMClient
-from extractor.promoter import promote_bundle_to_core, record_raw_extraction, record_rejected_facts
+from extractor.promoter import (
+    promote_bundle_to_core,
+    record_raw_extraction,
+    record_rejected_cells,
+    record_rejected_facts,
+)
 from extractor.retrieval import ContextNode, ExtractionBundle, assemble_document_bundles
 from extractor.schemas import ExtractionBundleResult
 from shared.config import AppConfig, load_config
@@ -56,8 +62,10 @@ def _utc_now_iso() -> str:
 class AttemptEvaluation:
     result: ExtractionBundleResult
     facts: list[CandidateFact]
-    issues: list[str]
+    issues: list[Issue]
     reports: dict[tuple[str, str], FormulaValidationReport]
+    notes: list[Issue] | None = None
+    rejected_cells: list[dict[str, Any]] | None = None
 
     @property
     def failed(self) -> list[CandidateFact]:
@@ -70,6 +78,16 @@ class AttemptEvaluation:
     @property
     def clean(self) -> bool:
         return not self.failed and not self.issues
+
+    def retry_causes(self) -> dict[str, int]:
+        """What would make this attempt retried: failed-check classes and issue classes."""
+        causes: dict[str, int] = defaultdict(int)
+        for f in self.failed:
+            for cls in dict.fromkeys(f.failure_classes):
+                causes[cls] += 1
+        for i in self.issues:
+            causes[i.cls] += 1
+        return dict(causes)
 
 
 @functools.lru_cache(maxsize=512)
@@ -99,7 +117,8 @@ async def _evaluate(
     result: ExtractionBundleResult,
 ) -> AttemptEvaluation:
     """Builds facts from the model result and runs every deterministic check on them."""
-    facts, issues = build_facts(result)
+    built = build_facts(result)
+    facts, issues = built.facts, built.issues
     cited = sorted({f.source_page for f in facts})
     page_nodes = [
         ContextNode(r["node_id"], r["page_num"], r["node_type"], None, r["raw_content"], "", None)
@@ -120,7 +139,8 @@ async def _evaluate(
     if coverage:
         issues.append(coverage)
     reports = await _check_formulas(conn, facts)
-    return AttemptEvaluation(result=result, facts=facts, issues=issues, reports=reports)
+    return AttemptEvaluation(result=result, facts=facts, issues=issues, reports=reports,
+                             notes=built.notes, rejected_cells=built.rejected_cells)
 
 
 async def _check_formulas(
@@ -161,10 +181,18 @@ async def _check_formulas(
                             f.checks["formula"] = "passed"
                     else:
                         f.checks["formula"] = "failed"
-                        f.failures.append(
+                        f.fail(
+                            "formula",
                             f"active formula '{ev.formula_name}' ({ev.target_metric_code} = {ev.expression}) "
                             f"fails: expected {ev.expected_value}, got {ev.actual_value}")
     return reports
+
+
+def _count_classes(items: list[Issue]) -> dict[str, int]:
+    out: dict[str, int] = defaultdict(int)
+    for i in items:
+        out[i.cls] += 1
+    return dict(out)
 
 
 async def _call_llm(
@@ -201,9 +229,12 @@ async def process_single_bundle(
 ) -> dict[str, Any]:
     """Extract, check, escalate once with the specific failures, then store what passed.
 
-    Facts that pass every check from either attempt are stored; facts that still fail after
-    the retry go to staging.rejected_facts with their reasons, and the bundle is flagged for
-    review. A failing row never takes the bundle's good rows with it.
+    The retry is a second reading of the whole bundle and replaces the first: only the final
+    attempt's facts are stored (the first attempt's are kept in raw_extractions only), so a
+    retry never stores a second copy of the same cell. If the retry call itself fails, the first
+    attempt stands. Facts that fail a check in the final attempt go to staging.rejected_facts
+    with their reasons, and the bundle is flagged for review. A failing row never takes the
+    bundle's good rows with it.
     """
     # timings is filled in place (stage durations in ms) so the return value stays unchanged
     tm: dict[str, Any] = timings if timings is not None else {}
@@ -236,6 +267,7 @@ async def process_single_bundle(
     attempts.append(("primary", result, usage, error, evaluation))
 
     if evaluation is None or not evaluation.clean:
+        tm["retry_causes"] = evaluation.retry_causes() if evaluation else {"call_failed": 1}
         tier = "vision" if bundle.image_paths else "fallback"
         feedback = feedback_lines(evaluation.facts, evaluation.issues) if evaluation else [str(error)]
         logger.warning("Bundle %d of %s: %d check failure(s); retrying with tier=%s",
@@ -299,14 +331,17 @@ async def process_single_bundle(
         tables = []
         reports: dict[tuple[str, str], FormulaValidationReport] = {}
         entities = []
-        for i, (_, _, _, _, ev) in enumerate(attempts):
-            if ev is None:
-                continue
-            to_store += [(f, extraction_ids[i]) for f in ev.passed]
+        if final_eval is not None:
+            ev, xid = final_eval, extraction_ids[final_idx]
+            to_store = [(f, xid) for f in ev.passed]
             math_ok = not any(f.checks.get("table_total") == "failed" for f in ev.facts)
-            tables += [(t, extraction_ids[i], math_ok) for t in ev.result.tables]
-            reports.update(ev.reports)
-            entities += ev.result.entities
+            tables = [(t, xid, math_ok) for t in ev.result.tables]
+            reports = dict(ev.reports)
+            entities = list(ev.result.entities)
+            tm["notes"] = _count_classes(ev.notes or [])
+            tm["rejected_cells"] = len(ev.rejected_cells or [])
+            if ev.rejected_cells:
+                await record_rejected_cells(conn, bundle.doc_id, xid, ev.rejected_cells)
         tm["facts_stored_candidates"] = len(to_store)
         tm["facts_rejected"] = len(rejected)
 
@@ -443,6 +478,14 @@ async def process_document(
         await _record_document_timings(pool, doc_id, filename, tm)
 
 
+def _sum_dicts(dicts: Any) -> dict[str, int]:
+    out: dict[str, int] = defaultdict(int)
+    for d in dicts:
+        for k, v in d.items():
+            out[k] += v
+    return dict(out)
+
+
 def _summarize_timings(tm: dict[str, Any]) -> dict[str, Any]:
     bundles = tm.get("bundles", [])
     calls = [c for b in bundles for c in (b.get("primary"), b.get("fallback")) if c]
@@ -456,6 +499,9 @@ def _summarize_timings(tm: dict[str, Any]) -> dict[str, Any]:
         "review": sum(1 for b in bundles if b.get("needs_review")),
         "facts_inserted": sum(b.get("facts_inserted", 0) for b in bundles),
         "facts_rejected": sum(b.get("facts_rejected", 0) for b in bundles),
+        "rejected_cells": sum(b.get("rejected_cells", 0) for b in bundles),
+        "retry_causes": _sum_dicts(b.get("retry_causes") or {} for b in bundles),
+        "notes": _sum_dicts(b.get("notes") or {} for b in bundles),
         "conflict_rows": sum(b.get("conflict_rows", 0) for b in bundles),
         "retrieval_ms": tm.get("retrieval_ms"),
         "sem_wait_ms_sum": round(sum(c.get("sem_wait_ms", 0) for c in calls), 1),

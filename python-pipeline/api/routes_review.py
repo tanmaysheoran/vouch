@@ -66,7 +66,7 @@ async def approve_extraction(
             ) from exc
 
         # A human approval is the check: every fact in the extraction is stored as reviewer-approved
-        facts, _issues = build_facts(bundle_result)
+        facts = build_facts(bundle_result).facts
         for f in facts:
             f.checks["reviewer"] = "passed"
         promo = await promote_bundle_to_core(

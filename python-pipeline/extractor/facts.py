@@ -129,6 +129,29 @@ def normalize_label(text: str | None) -> str:
 
 
 @dataclass
+class Issue:
+    """Something about a bundle's result as a whole. `cls` names the kind (used to count what
+    caused retries); str() is the message the model is shown when the bundle is retried."""
+
+    cls: str
+    text: str
+
+    def __str__(self) -> str:
+        return self.text
+
+
+@dataclass
+class BuildResult:
+    facts: list["CandidateFact"]
+    # problems a retry can fix (cells that could not become facts without guessing)
+    issues: list[Issue] = field(default_factory=list)
+    # deliberate omissions, recorded and counted but never a reason to retry
+    notes: list[Issue] = field(default_factory=list)
+    # cells holding digits that could not be read with confidence: recorded as rejected
+    rejected_cells: list[dict[str, Any]] = field(default_factory=list)
+
+
+@dataclass
 class CandidateFact:
     origin: str  # table_cell | observation
     entity_name: str
@@ -158,8 +181,20 @@ class CandidateFact:
     table_index: int | None = None
     row_index: int | None = None
     column_key: str | None = None
-    checks: dict[str, str] = field(default_factory=dict)
+    checks: dict[str, Any] = field(default_factory=dict)
     failures: list[str] = field(default_factory=list)
+    failure_classes: list[str] = field(default_factory=list)
+    review_reasons: list[str] = field(default_factory=list)
+
+    def fail(self, cls: str, message: str) -> None:
+        """A check this fact failed: it is not stored, and the bundle is retried with `message`."""
+        self.failures.append(message)
+        self.failure_classes.append(cls)
+
+    def flag(self, reason: str) -> None:
+        """Stored, but marked for review with `reason` (never a reason to retry)."""
+        if reason not in self.review_reasons:
+            self.review_reasons.append(reason)
 
     def describe(self) -> str:
         where = (f"table {self.table_index} row {self.row_index} '{self.line_label}' column {self.column_key}"
@@ -274,21 +309,23 @@ def _scale_and_currency(value_type: str, row_scale: str | None, col_or_table_sca
     return scale, (currency.upper() if currency else None)
 
 
-def build_facts(result: ExtractionBundleResult) -> tuple[list[CandidateFact], list[str]]:
+def build_facts(result: ExtractionBundleResult) -> BuildResult:
     """Candidate facts from table cells and free-standing observations, plus bundle-level
-    issues (cells that could not be turned into a fact without guessing)."""
+    issues (cells that could not be turned into a fact without guessing) and notes (cells left
+    out on purpose)."""
     facts: list[CandidateFact] = []
-    issues: list[str] = []
+    issues: list[Issue] = []
+    notes: list[Issue] = []
 
     for t_idx, table in enumerate(result.tables):
         cols = {c.key: c for c in table.columns}
         unknown_keys = {k for r in table.rows for k in r.cells} - set(cols)
         if unknown_keys:
-            issues.append(f"table {t_idx} '{table.table_title}': cells reference undefined columns {sorted(unknown_keys)}")
+            issues.append(Issue("undefined_columns", f"table {t_idx} '{table.table_title}': cells reference undefined columns {sorted(unknown_keys)}"))
         column_dim, change_columns = _column_identity(table)
         for key in sorted(change_columns):
-            issues.append(f"table {t_idx} '{table.table_title}' column '{cols[key].header}': a change between "
-                          f"periods labelled with a single period; not stored")
+            notes.append(Issue("change_column", f"table {t_idx} '{table.table_title}' column '{cols[key].header}': a change "
+                               f"between periods labelled with a single period; not stored"))
         for r_idx, row in enumerate(table.rows):
             for key, text in row.cells.items():
                 col = cols.get(key)
@@ -304,8 +341,8 @@ def build_facts(result: ExtractionBundleResult) -> tuple[list[CandidateFact], li
                 p_end = row.period_end or col.period_end
                 gran = row.period_granularity or col.period_granularity
                 if not (p_start and p_end and gran):
-                    issues.append(f"table {t_idx} '{table.table_title}' row '{row.label}' column '{col.header}': "
-                                  f"no period stated for this cell; not stored")
+                    issues.append(Issue("no_period", f"table {t_idx} '{table.table_title}' row '{row.label}' column "
+                                        f"'{col.header}': no period stated for this cell; not stored"))
                     continue
                 scale, currency = _scale_and_currency(value_type, row.unit_scale, table.unit_scale,
                                                       row.currency, table.currency)
@@ -389,7 +426,7 @@ def build_facts(result: ExtractionBundleResult) -> tuple[list[CandidateFact], li
     for f in facts:
         f.checks.setdefault("currency", "not_applicable" if f.value_type in NO_CURRENCY_TYPES
                             else ("stated" if f.currency else "not_stated"))
-    return facts, issues
+    return BuildResult(facts=facts, issues=issues, notes=notes)
 
 
 def _entity_type_for(result: ExtractionBundleResult, name: str) -> str:
@@ -472,12 +509,12 @@ def check_facts(facts: list[CandidateFact], nodes: list[Any], bundle_pages: list
             same = [q for q in quoted if q.value == f.value_raw or (q.magnitude == abs(f.value_raw) and not _signed(f.raw_display))]
             if not same:
                 f.checks["quote"] = "failed"
-                f.failures.append(f"value {f.value_raw} does not appear in its own quote {f.raw_display!r}")
+                f.fail("quote", f"value {f.value_raw} does not appear in its own quote {f.raw_display!r}")
             else:
                 scale_words = {q.scale for q in same if q.scale}
                 if scale_words and f.value_type not in NON_SCALED_TYPES and f.unit_scale not in scale_words:
                     f.checks["quote"] = "failed"
-                    f.failures.append(f"unit_scale {f.unit_scale} disagrees with the quote {f.raw_display!r}")
+                    f.fail("quote", f"unit_scale {f.unit_scale} disagrees with the quote {f.raw_display!r}")
                 else:
                     f.checks["quote"] = "passed"
             printed = [q.magnitude for q in quoted] or [abs(f.value_raw)]
@@ -489,7 +526,7 @@ def check_facts(facts: list[CandidateFact], nodes: list[Any], bundle_pages: list
         if f.source_page not in page_text.pages:
             f.checks["page"] = "failed"
             f.checks["on_page"] = "not_run"
-            f.failures.append(f"cited page {f.source_page} is not one of the bundle's pages {sorted(page_text.pages)}")
+            f.fail("page_not_in_bundle", f"cited page {f.source_page} is not one of the bundle's pages {sorted(page_text.pages)}")
             continue
         f.checks["page"] = "passed"
 
@@ -503,7 +540,7 @@ def check_facts(facts: list[CandidateFact], nodes: list[Any], bundle_pages: list
             f.checks["on_page"] = "skipped_image_source"
         else:
             f.checks["on_page"] = "failed"
-            f.failures.append(f"{f.raw_display!r} is not in the text of page {f.source_page}")
+            f.fail("not_on_page", f"{f.raw_display!r} is not in the text of page {f.source_page}")
 
 
 def _signed(display: str | None) -> bool:
@@ -533,7 +570,7 @@ def check_table_totals(result: ExtractionBundleResult, facts: list[CandidateFact
                         continue
                     f.checks["table_total"] = "passed" if ok else "failed"
                     if not ok:
-                        f.failures.append(
+                        f.fail("table_total", 
                             f"table {t_idx} '{table.table_title}' column {key}: row '{row.label}' = {total.value_raw} "
                             f"but rows {row.sum_of_rows} sum to {computed}")
     for f in facts:
@@ -541,7 +578,7 @@ def check_table_totals(result: ExtractionBundleResult, facts: list[CandidateFact
 
 
 def coverage_issue(result: ExtractionBundleResult, facts: list[CandidateFact], nodes: list[Any],
-                   min_numbers: int = 12, min_share: float = 0.2) -> str | None:
+                   min_numbers: int = 12, min_share: float = 0.2) -> Issue | None:
     """Flags a bundle whose table nodes hold many numbers of which the result covers almost none."""
     table_numbers: set[Decimal] = set()
     for n in nodes:
@@ -563,8 +600,8 @@ def coverage_issue(result: ExtractionBundleResult, facts: list[CandidateFact], n
                     covered.add(p.magnitude)
     share = len(table_numbers & covered) / len(table_numbers)
     if share < min_share:
-        return (f"result covers {len(table_numbers & covered)} of {len(table_numbers)} distinct numbers in the "
-                f"bundle's tables ({share:.0%})")
+        return Issue("coverage", f"result covers {len(table_numbers & covered)} of {len(table_numbers)} distinct "
+                                 f"numbers in the bundle's tables ({share:.0%})")
     return None
 
 
@@ -574,9 +611,9 @@ def verification_summary(checks: dict[str, str]) -> bool:
     return any(v == "passed" for v in vals) and not any(v == "failed" for v in checks.values())
 
 
-def feedback_lines(facts: list[CandidateFact], issues: list[str], limit: int = 40) -> list[str]:
+def feedback_lines(facts: list[CandidateFact], issues: list[Any], limit: int = 40) -> list[str]:
     lines = [f"{f.describe()}: {'; '.join(f.failures)}" for f in facts if f.failures]
-    lines += issues
+    lines += [str(i) for i in issues]
     if len(lines) > limit:
         lines = lines[:limit] + [f"... and {len(lines) - limit} more"]
     return lines
