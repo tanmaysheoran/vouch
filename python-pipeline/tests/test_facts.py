@@ -747,3 +747,32 @@ def test_cells_that_print_their_own_scale_word_are_read() -> None:
     got = {f.line_label: (f.value_raw, f.unit_scale, f.value_normalized) for f in built.facts}
     assert got["Contribution to National Exchequer"] == (Decimal("216472"), "crores", Decimal("2164720000000"))
     assert got["US$ equivalent"][1:] == ("billions", Decimal("25300000000.0"))
+
+
+def test_periods_printed_only_in_the_table_title_are_used() -> None:
+    from extractor.facts import _period_from_title
+
+    assert _period_from_title("Lease liability maturities as of September 27, 2025") == (
+        date(2025, 9, 27), date(2025, 9, 27), "point_in_time")
+    assert _period_from_title("Results for the year ended 31 March 2026") == (date(2025, 4, 1), date(2026, 3, 31), "year")
+    assert _period_from_title("Three months ended June 30, 2025") == (date(2025, 4, 1), date(2025, 6, 30), "quarter")
+    assert _period_from_title("Fair value measurements of plan assets") is None
+    assert _period_from_title("Changes between December 31, 2024 and December 31, 2025") is None
+    table = ExtractedLineItemTable(
+        statement_type="other", scope="consolidated", entity_name="Apple Inc.",
+        table_title="Lease liability maturities as of September 27, 2025", currency="USD", unit_scale="millions",
+        source_page=46, columns=[TableColumn(key="c1", header="Operating Leases")],
+        rows=[TableRow(label="2026", value_type="amount", cells={"c1": "2,063"})],
+    )
+    f = build_facts(ExtractionBundleResult(tables=[table])).facts[0]
+    assert (f.period_end, f.granularity, f.checks["period_source"], f.checks["period_header"]) == (
+        date(2025, 9, 27), "point_in_time", "table_title", "passed")
+
+
+def test_a_figure_printed_in_parentheses_beside_its_words_is_negative() -> None:
+    text = "Note 14: The $2.5 million advisory fee offset (2.5) applies to Tranche A disbursements in Q1 2025."
+    facts = build_facts(ExtractionBundleResult(observations=[
+        _obs(metric_name="Advisory fee offset", value_raw=Decimal("2.5"), raw_display="$2.5 million",
+             unit_scale="millions", currency="USD", source_page=3)])).facts
+    check_facts(facts, [_node(3, text, node_type="footnote")], [3])
+    assert facts[0].value_raw == Decimal("-2.5") and facts[0].checks["sign"] == "parenthesized_on_page"

@@ -730,6 +730,9 @@ def _cell_period(table: Any, row: Any, col: Any, inherited: dict[str, tuple[Any,
         donor, page = inherited[col.key]
         start, end, gran = donor.period_start, donor.period_end, donor.period_granularity
         source = f"inherited_from_page_{page}"
+    elif (titled := _period_from_title(table.table_title)) is not None:
+        start, end, gran = titled
+        source = "table_title"
     else:
         return None
     start, end = min(start, end), max(start, end)
@@ -797,6 +800,8 @@ def _period_header_check(table: Any, row: Any, col: Any, period_source: str) -> 
     2024 cannot carry a period ending in 2025; a header that prints a date must carry that date.
     Checked against the column's (or a schedule row's) own period, before balance rows are made
     instants. Returns (passed | failed | not_stated, message)."""
+    if period_source.startswith("table_title"):
+        return "passed", ""  # the period was read from the title that prints it
     if period_source.startswith("row"):
         texts = [row.label] + [t for k, t in row.cells.items() if read_cell(t).number is None]
         end = row.period_end
@@ -820,6 +825,37 @@ def _period_header_check(table: Any, row: Any, col: Any, period_source: str) -> 
         return "passed", ""
     return "failed", (f"column '{col.header}' names {', '.join(str(y) for y in sorted(years))} but its period ends "
                       f"{end.isoformat()}")
+
+
+_TITLE_SPAN_RE = re.compile(
+    r"\b(?:(?P<n>three|six|nine|twelve)\s+months|(?P<fy>fiscal\s+)?years?|quarter|half[- ]year)\s+ended\b", re.I)
+_TITLE_AT_RE = re.compile(r"\b(?:as\s+(?:of|at)|at)\b", re.I)
+
+
+def _period_from_title(title: str | None) -> tuple[date, date, str] | None:
+    """A period the table title prints, for columns that state none: 'as of September 27, 2025'
+    is an instant at that date; 'year ended 31 March 2026' a year ending then, 'three/six months
+    ended' a quarter / half year. Only a title naming exactly one date counts."""
+    t = title or ""
+    end = _date_in(t)
+    if end is None:
+        return None
+    span = _TITLE_SPAN_RE.search(t)
+    if span:
+        months = {"three": 3, "six": 6, "nine": 9, "twelve": 12}.get((span.group("n") or "").lower())
+        if months is None:
+            word = span.group(0).lower()
+            months = 3 if "quarter" in word else 6 if "half" in word else 12
+        if months == 9:
+            return None
+        start_month = (end.month - months) % 12 + 1
+        start_year = end.year - (1 if start_month > end.month else 0)
+        start = date(start_year, start_month, 1) if end.day >= 28 else end - timedelta(days=round(months * 30.44) - 1)
+        gran = {3: "quarter", 6: "half_year", 12: "year"}[months]
+        return start, end, gran
+    if _TITLE_AT_RE.search(t):
+        return end, end, "point_in_time"
+    return None
 
 
 _MONTHS = {m: i for i, m in enumerate(
@@ -1296,6 +1332,13 @@ _DIRECTION_WORDS_RE = re.compile(
     r"deficits?|write-?downs?|impairments?|net cash used)\b", re.I)
 
 
+def _parenthesized_on(text: str, magnitude: Decimal) -> bool:
+    for m in re.finditer(r"\(\s*[$€£¥₹]?\s*(\d[\d,]*(?:\.\d+)?)\s*\)", text or ""):
+        if _to_decimal(m.group(1)) == abs(magnitude):
+            return True
+    return False
+
+
 def _settle_printed_sign(f: CandidateFact, quoted: list[ParsedNumber]) -> None:
     """Prose figures follow the convention tables follow: the sign printed. A value made
     negative although its quote is printed unsigned is set back to the printed sign
@@ -1394,6 +1437,11 @@ def check_facts(facts: list[CandidateFact], nodes: list[Any], bundle_pages: list
         if here.how == "label":
             f.checks["on_page"] = "passed"
             f.checks["on_page_source"] = here.source
+            if f.origin == "observation" and f.value_raw > 0 and _parenthesized_on(here.window, f.value_raw):
+                # 'the $2.5 million advisory fee offset (2.5)': the document prints the figure as a
+                # negative next to the unsigned words; parentheses are its sign convention
+                f.value_raw, f.value_normalized = -f.value_raw, -f.value_normalized
+                f.checks["sign"] = "parenthesized_on_page"
             if f.origin == "observation":
                 # prose has no column header: the sentence around the figure must name its period
                 dates, years, fiscal = period_evidence(here.window)
