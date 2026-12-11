@@ -24,7 +24,7 @@ import json
 import re
 import unicodedata
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal, InvalidOperation
 from typing import Any, Iterable
 from uuid import UUID
@@ -424,7 +424,15 @@ def _scale_and_currency(value_type: str, row_scale: str | None, col_or_table_sca
     return scale, (currency.upper() if currency else None)
 
 
-def build_facts(result: ExtractionBundleResult) -> BuildResult:
+@dataclass
+class BuildContext:
+    """What the bundle knows beyond the model's answer."""
+
+    # page -> earlier pages whose table the parser says continues on this page (CONTINUES_TABLE)
+    continued_from: dict[int, list[int]] = field(default_factory=dict)
+
+
+def build_facts(result: ExtractionBundleResult, context: BuildContext | None = None) -> BuildResult:
     """Candidate facts from table cells and free-standing observations, plus bundle-level
     issues (cells that could not be turned into a fact without guessing) and notes (cells left
     out on purpose)."""
@@ -433,8 +441,10 @@ def build_facts(result: ExtractionBundleResult) -> BuildResult:
     notes: list[Issue] = []
     rejected_cells: list[dict[str, Any]] = []
 
+    context = context or BuildContext()
     for t_idx, table in enumerate(result.tables):
         cols = {c.key: c for c in table.columns}
+        inherited = _inherited_periods(result.tables, t_idx, context)
         readings = _read_table_cells(table)
         skipped: dict[str, int] = {}
         unknown_keys = {k for r in table.rows for k in r.cells} - set(cols)
@@ -472,14 +482,12 @@ def build_facts(result: ExtractionBundleResult) -> BuildResult:
                         skipped[reading.skip] = skipped.get(reading.skip, 0) + 1
                     continue
                 parsed = reading.number
-                period_col = change.current if change else col
-                p_start = row.period_start or period_col.period_start
-                p_end = row.period_end or period_col.period_end
-                gran = row.period_granularity or period_col.period_granularity
-                if not (p_start and p_end and gran):
+                period = _cell_period(table, row, change.current if change else col, inherited)
+                if period is None:
                     issues.append(Issue("no_period", f"table {t_idx} '{table.table_title}' row '{row.label}' column "
                                         f"'{col.header}': no period stated for this cell; not stored"))
                     continue
+                p_start, p_end, gran, period_source = period
                 scale, currency = _scale_and_currency(value_type, row.unit_scale, table.unit_scale,
                                                       row.currency, table.currency)
                 if parsed.percent and value_type not in ("percent", "ratio"):
@@ -528,7 +536,8 @@ def build_facts(result: ExtractionBundleResult) -> BuildResult:
                     table_index=t_idx,
                     row_index=r_idx,
                     column_key=key,
-                    checks={"quote": "from_cell", **({"cell": reading.note} if reading.note else {})},
+                    checks={"quote": "from_cell", "period_source": period_source,
+                            **({"cell": reading.note} if reading.note else {})},
                     unit=parsed.unit,
                 ))
                 if parsed.marker:
@@ -576,6 +585,124 @@ def build_facts(result: ExtractionBundleResult) -> BuildResult:
         f.checks.setdefault("currency", "not_applicable" if f.value_type in NO_CURRENCY_TYPES
                             else ("stated" if f.currency else "not_stated"))
     return BuildResult(facts=facts, issues=issues, notes=notes, rejected_cells=rejected_cells)
+
+
+_CONTINUED_RE = re.compile(r"\(?\s*(?:continued|contd\.?|cont['’]d|cont\.)\s*\)?", re.I)
+_BEGIN_ROW_RE = re.compile(
+    r"\b(?:beginning of (?:the )?(?:year|period|month|quarter)|opening balance|balance at (?:the )?(?:beginning|start)"
+    r"|at (?:the )?(?:beginning|start) of (?:the )?(?:year|period))\b", re.I)
+_END_ROW_RE = re.compile(
+    r"\b(?:end of (?:the )?(?:year|period|month|quarter)|closing balance|balance at (?:the )?end"
+    r"|at (?:the )?end of (?:the )?(?:year|period))\b", re.I)
+_BALANCE_DATE_ROW_RE = re.compile(r"^\W*(?:balance|balances|as at|as of|at)\b", re.I)
+
+
+def _title_key(title: str | None) -> str:
+    return normalize_label(_CONTINUED_RE.sub(" ", title or ""))
+
+
+def _inherited_periods(tables: list[Any], t_idx: int, context: BuildContext) -> dict[str, tuple[Any, int]]:
+    """Periods for columns of a continued table that does not repeat them, taken from the
+    same table's earlier part in this bundle: a table with the same title (ignoring
+    '(continued)'), or one on a page the parser links to this page as continuing a table.
+    Columns are matched by header, or by position when both parts have as many columns.
+    Nothing is inherited from a table that is not the same table."""
+    table = tables[t_idx]
+    missing = [c for c in table.columns if c.value_type not in NOT_NUMERIC_TYPES
+               and not (c.period_start and c.period_end and c.period_granularity)]
+    if not missing:
+        return {}
+    linked_pages = set(context.continued_from.get(table.source_page, []))
+    out: dict[str, tuple[Any, int]] = {}
+    for donor in reversed(tables[:t_idx]):
+        if donor.source_page > table.source_page:
+            continue
+        if _title_key(donor.table_title) != _title_key(table.table_title) and donor.source_page not in linked_pages:
+            continue
+        dated = [c for c in donor.columns if c.value_type not in NOT_NUMERIC_TYPES
+                 and c.period_start and c.period_end and c.period_granularity]
+        if not dated:
+            continue
+        by_header = {normalize_label(c.header): c for c in dated}
+        own = [c for c in table.columns if c.value_type not in NOT_NUMERIC_TYPES]
+        for c in missing:
+            match = by_header.get(normalize_label(c.header))
+            if match is None and len(own) == len(dated):
+                match = dated[own.index(c)]
+            if match is not None:
+                out[c.key] = (match, donor.source_page)
+        if out:
+            return out
+    return out
+
+
+def _cell_period(table: Any, row: Any, col: Any, inherited: dict[str, tuple[Any, int]]
+                 ) -> tuple[date, date, str, str] | None:
+    """The period of one cell, and where it came from.
+
+    Row periods (schedules) win over column periods; a column of a continued table that does
+    not state its period inherits it from the table's earlier part. Then balances are made
+    instants: every cell of a balance sheet, every column the model marks as_at, a row such as
+    'Beginning of Year' (an instant the day before the period starts), 'End of Year' (an instant
+    at its end), and 'Balance, 31 December 2025' (an instant at the printed date)."""
+    source = "row" if (row.period_start and row.period_end and row.period_granularity) else "column"
+    if source == "row":
+        start, end, gran = row.period_start, row.period_end, row.period_granularity
+    elif col.period_start and col.period_end and col.period_granularity:
+        start, end, gran = col.period_start, col.period_end, col.period_granularity
+    elif col.key in inherited:
+        donor, page = inherited[col.key]
+        start, end, gran = donor.period_start, donor.period_end, donor.period_granularity
+        source = f"inherited_from_page_{page}"
+    else:
+        return None
+    start, end = min(start, end), max(start, end)
+    label = row.label or ""
+    if gran != "point_in_time" or start != end:
+        if _BEGIN_ROW_RE.search(label):
+            d = start - timedelta(days=1)
+            return d, d, "point_in_time", source + ":opening_balance"
+        if _END_ROW_RE.search(label):
+            return end, end, "point_in_time", source + ":closing_balance"
+        if _BALANCE_DATE_ROW_RE.search(label):
+            printed = _date_in(label)
+            if printed is not None:
+                return printed, printed, "point_in_time", source + ":balance_row_date"
+        if getattr(table, "statement_type", None) == "balance_sheet" or getattr(col, "period_kind", None) == "as_at":
+            return end, end, "point_in_time", source + ":as_at"
+    return start, end, gran, source
+
+
+_MONTHS = {m: i for i, m in enumerate(
+    ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"], start=1)}
+_DATE_DMY_RE = re.compile(r"\b(\d{1,2})(?:st|nd|rd|th)?\s+([A-Za-z]{3,9})\.?,?\s+((?:19|20)\d{2})\b")
+_DATE_MDY_RE = re.compile(r"\b([A-Za-z]{3,9})\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+((?:19|20)\d{2})\b")
+_DATE_ISO_RE = re.compile(r"\b((?:19|20)\d{2})-(\d{2})-(\d{2})\b")
+
+
+def _date_in(text: str) -> date | None:
+    """The one date printed in `text` ('31 December 2025', 'March 31, 2025', '2025-03-31')."""
+    found: set[date] = set()
+    for m in _DATE_DMY_RE.finditer(text):
+        mon = _MONTHS.get(m.group(2)[:3].lower())
+        if mon:
+            try:
+                found.add(date(int(m.group(3)), mon, int(m.group(1))))
+            except ValueError:
+                pass
+    for m in _DATE_MDY_RE.finditer(text):
+        mon = _MONTHS.get(m.group(1)[:3].lower())
+        if mon:
+            try:
+                found.add(date(int(m.group(3)), mon, int(m.group(2))))
+            except ValueError:
+                pass
+    for m in _DATE_ISO_RE.finditer(text):
+        try:
+            found.add(date(int(m.group(1)), int(m.group(2)), int(m.group(3))))
+        except ValueError:
+            pass
+    return found.pop() if len(found) == 1 else None
 
 
 def _has_digit(text: str | None) -> bool:

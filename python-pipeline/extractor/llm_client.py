@@ -207,13 +207,19 @@ class ModelAgnosticLLMClient:
             "'pension_fund', 'fund', 'tranche', 'project', 'recipient', 'government', 'foundation').\n"
             "2. TABLES: put every financial table in `tables`, transcribed rather than summarized. State the "
             "table's unit_scale and currency ONCE on the table (currency null if the document does not state "
-            "one), its entity_name, scope when the document says it (consolidated, standalone, segment, "
-            "restated...) and the page number shown in the excerpt header as source_page.\n"
-            "   - `columns`: one entry per value column with a short key (c1, c2, ...), the header text, and "
-            "what the column denotes: its period (ISO period_start, period_end, period_granularity; a balance "
-            "at a date is point_in_time with start == end) and, if it is not just a period, a `breakdown` "
-            "(fund, plan, asset class, segment, region, or a measure such as 'Fair Value'). A column of "
-            "percentages or per-share values gets value_type on the column.\n"
+            "one), its entity_name, statement_type (balance_sheet for any statement or table of balances at a "
+            "date, income_statement, cash_flow, changes_in_equity, other), scope when the document says it "
+            "(consolidated, standalone, segment, restated...) and the page number shown in the excerpt header "
+            "as source_page.\n"
+            "   - `columns`: one entry per value column with a short key (c1, c2, ...), the header text exactly "
+            "as printed, and what the column denotes: its period (ISO period_start, period_end, "
+            "period_granularity) with period_kind as_at for a balance at a date (point_in_time, start == end; "
+            "'As at 31st March, 2026') or for_period for a flow ('Year ended'), taken from the header the column "
+            "sits under (read the header order on the page: some documents print the older year first), and, "
+            "if it is not just a period, a `breakdown` (fund, plan, asset class, segment, region, or a measure "
+            "such as 'Fair Value'). A column of percentages or per-share values gets value_type on the column. "
+            "Transcribe change columns ('Increase/(Decrease)', 'Y-o-Y Change') like any other column, with the "
+            "header as printed.\n"
             "   - `rows`: one entry per line item, label exactly as printed, the heading it sits under as "
             "`group`, a snake_case metric_code (revenue, cost_of_revenue, gross_profit, operating_income, "
             "net_income, total_assets, total_liabilities, total_equity, cash_and_equivalents, "
@@ -514,7 +520,7 @@ def _mock_extract_bundle(
                     is_total=("total" in key or "net income" in key or "gross profit" in key),
                     cells={c.key: cells[int(c.key[1:])] for c in columns if int(c.key[1:]) < len(cells)},
                 ))
-            tables.append(ExtractedLineItemTable(
+            tables.append(ExtractedLineItemTable(statement_type="other",
                 entity_name=entity_name,
                 table_title=node.proxy_text or "Financial Summary",
                 statement_section=node.section_path or "Financial Summary",
@@ -557,7 +563,7 @@ def _mock_extract_bundle(
                     **period,
                 ))
             if rows:
-                tables.append(ExtractedLineItemTable(
+                tables.append(ExtractedLineItemTable(statement_type="other",
                     entity_name=entity_name,
                     table_title="Schedule of Disbursements",
                     statement_section=node.section_path,

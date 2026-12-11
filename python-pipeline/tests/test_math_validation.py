@@ -65,7 +65,7 @@ async def test_failed_checks_escalate_once_then_keep_good_rows_and_reject_bad_on
 
         async def extract_bundle(self, b, model_tier="primary", error_feedback=None):
             self.calls.append(model_tier)
-            table = ExtractedLineItemTable(
+            table = ExtractedLineItemTable(statement_type="other",
                 entity_name=ent_name, table_title="Broken Table", statement_section="Disbursements",
                 currency="USD", unit_scale="millions", source_page=1,
                 columns=[TableColumn(key="amt", header="Amount", period_label="Q1 2025", **Q1)],

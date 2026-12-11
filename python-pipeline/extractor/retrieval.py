@@ -35,6 +35,8 @@ class ExtractionBundle:
     has_visual_content: bool = False
     has_table: bool = False
     max_chars: int = 24000
+    # page -> earlier pages of the bundle whose table the parser says continues on that page
+    continued_from: dict[int, list[int]] = field(default_factory=dict)
 
     def render_prompt_context(self, max_chars: int | None = None) -> str:
         limit = max_chars if max_chars is not None else self.max_chars
@@ -199,6 +201,15 @@ async def assemble_document_bundles(
         elif etype == "REFERENCES_FOOTNOTE":
             footnote_adj.setdefault(s, set()).add(t)
 
+    def _continued_from(node_ids: Any) -> dict[int, list[int]]:
+        ids = {nid for nid in node_ids if nid in node_map}
+        out: dict[int, set[int]] = {}
+        for nid in ids:
+            for other in table_cont_adj.get(nid, ()):
+                if other in ids and node_map[other].page_num < node_map[nid].page_num:
+                    out.setdefault(node_map[nid].page_num, set()).add(node_map[other].page_num)
+        return {p: sorted(v) for p, v in out.items()}
+
     if is_small_doc:
         # Preserve exact intact table-chain + prose grouping on small docs & synthetic fixtures
         visited_primary: set[UUID] = set()
@@ -272,6 +283,7 @@ async def assemble_document_bundles(
                         ),
                         has_table=True,
                         max_chars=retrieval_cfg.max_chars_per_bundle,
+                        continued_from=_continued_from(bundle_node_ids),
                     )
                 )
 
@@ -389,6 +401,7 @@ async def assemble_document_bundles(
                 ),
                 has_table=any(n.node_type == "table" for n in b_nodes),
                 max_chars=retrieval_cfg.max_chars_per_bundle,
+                continued_from=_continued_from(bundle_node_ids),
             )
         )
 

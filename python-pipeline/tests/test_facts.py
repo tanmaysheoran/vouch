@@ -84,7 +84,7 @@ def _calpers_like_table() -> ExtractedLineItemTable:
         ("Real Assets", "79,526,922", "43,806,085"),
         ("Private Debt/Other Investments", "14,580,708", "22,329,821"),
     ]
-    return ExtractedLineItemTable(
+    return ExtractedLineItemTable(statement_type="other",
         entity_name="CalPERS",
         table_title="Investments Measured at NAV (Dollars in Thousands)",
         currency="USD",
@@ -127,7 +127,7 @@ def test_columns_that_differ_only_by_header_get_the_header_in_their_identity() -
     cols = [TableColumn(key=k, header=h, **FY24) for k, h in
             [("a", "(a) Revenue and expenses per books"), ("b", "(b) Net investment income"),
              ("c", "(c) Adjusted net income")]]
-    table = ExtractedLineItemTable(
+    table = ExtractedLineItemTable(statement_type="other",
         entity_name="Packard Foundation", table_title="Part I Analysis of Revenue and Expenses",
         currency="USD", unit_scale="units", source_page=1, columns=cols,
         rows=[TableRow(label="Interest on savings", value_type="amount",
@@ -142,7 +142,7 @@ def test_columns_that_differ_only_by_header_get_the_header_in_their_identity() -
 
 
 def test_change_column_labelled_with_a_single_period_is_not_stored() -> None:
-    table = ExtractedLineItemTable(
+    table = ExtractedLineItemTable(statement_type="other",
         entity_name="CalPERS", table_title="Changes in Fiduciary Net Position (Dollars in Thousands)",
         currency="USD", unit_scale="thousands", source_page=34,
         columns=[TableColumn(key="j24", header="2024", breakdown="JRF", **FY24),
@@ -159,7 +159,7 @@ def test_change_column_labelled_with_a_single_period_is_not_stored() -> None:
 
 
 def test_headers_that_only_restate_the_period_do_not_join_the_identity() -> None:
-    table = ExtractedLineItemTable(
+    table = ExtractedLineItemTable(statement_type="other",
         entity_name="Acme", table_title="Segment results", currency="USD", unit_scale="millions", source_page=5,
         columns=[TableColumn(key="a", header="Net sales 2024", **FY24),
                  TableColumn(key="b", header="Operating income", **FY24),
@@ -205,7 +205,7 @@ def test_totals_skip_growth_columns_and_ignore_a_total_listed_as_its_own_part() 
 def test_percent_and_per_share_rows_are_not_scaled_and_dates_text_are_skipped() -> None:
     q = dict(period_label="Q2 2025", period_start=date(2025, 4, 1), period_end=date(2025, 6, 30),
              period_granularity="quarter")
-    table = ExtractedLineItemTable(
+    table = ExtractedLineItemTable(statement_type="other",
         entity_name="Crestline Software Corp.",
         table_title="Condensed Statement of Operations",
         currency="USD",
@@ -242,7 +242,7 @@ def test_percent_and_per_share_rows_are_not_scaled_and_dates_text_are_skipped() 
 
 
 def test_cells_without_a_period_are_not_guessed() -> None:
-    table = ExtractedLineItemTable(
+    table = ExtractedLineItemTable(statement_type="other",
         entity_name="X", table_title="T", currency="USD", unit_scale="units", source_page=1,
         columns=[TableColumn(key="a", header="Amount")],
         rows=[TableRow(label="Fees", value_type="amount", cells={"a": "100"})],
@@ -349,7 +349,7 @@ def test_on_page_reads_numbers_in_columns_separated_by_single_spaces() -> None:
 
 def test_same_label_in_tables_for_different_funds_gets_different_keys() -> None:
     def table(title: str, value: str) -> ExtractedLineItemTable:
-        return ExtractedLineItemTable(
+        return ExtractedLineItemTable(statement_type="other",
             entity_name="CalPERS", table_title=title, currency="USD", unit_scale="thousands", source_page=177,
             columns=[TableColumn(key="c1", header="2024", period_label="FY2024", **FY24)],
             rows=[TableRow(label="Total Deductions", value_type="amount", cells={"c1": value})],
@@ -381,7 +381,7 @@ def test_footnote_markers_run_into_numbers_are_split_off(cell, value, marker) ->
 
 
 def test_cells_that_cannot_be_read_are_rejected_with_a_reason_not_dropped() -> None:
-    table = ExtractedLineItemTable(
+    table = ExtractedLineItemTable(statement_type="other",
         entity_name="CalPERS", table_title="LRF 10-Year Review", currency="USD", unit_scale="thousands",
         source_page=173, columns=[TableColumn(key="c1", header="2018", **FY24)],
         rows=[TableRow(label=label, value_type="amount", cells={"c1": cell}) for label, cell in [
@@ -397,7 +397,7 @@ def test_cells_that_cannot_be_read_are_rejected_with_a_reason_not_dropped() -> N
 
 def test_change_columns_are_stored_as_changes_with_both_periods_or_not_at_all() -> None:
     fy23 = dict(period_start=date(2022, 7, 1), period_end=date(2023, 6, 30), period_granularity="year")
-    calpers = ExtractedLineItemTable(
+    calpers = ExtractedLineItemTable(statement_type="other",
         entity_name="CalPERS", table_title="Changes in Fiduciary Net Position (Dollars in Thousands)",
         currency="USD", unit_scale="thousands", source_page=34,
         columns=[TableColumn(key="l24", header="2024", breakdown="LRF", **FY24),
@@ -407,7 +407,7 @@ def test_change_columns_are_stored_as_changes_with_both_periods_or_not_at_all() 
                        cells={"l24": "212,532", "l23": "208,785", "lchg": "3,747"}),
               TableRow(label="Increase/(Decrease)", value_type="amount", cells={"l24": "5"})],
     )
-    reliance = ExtractedLineItemTable(
+    reliance = ExtractedLineItemTable(statement_type="other",
         entity_name="Reliance Industries Limited", table_title="Financial Performance", currency="INR",
         unit_scale="crores", source_page=13,
         columns=[TableColumn(key="c1", header="FY 2025-26", **FY24), TableColumn(key="c2", header="Y-o-Y Change", **FY24)],
@@ -424,3 +424,53 @@ def test_change_columns_are_stored_as_changes_with_both_periods_or_not_at_all() 
     # a change row is not a line item; a Y-o-Y column next to a single period cannot be placed
     assert ("Increase/(Decrease)", "l24") not in by and ("Revenue", "c2") not in by
     assert sorted(n.cls for n in built.notes) == ["change_column", "change_row"]
+
+
+def test_balances_are_instants_and_continued_tables_inherit_their_periods() -> None:
+    from extractor.facts import BuildContext
+
+    fy = dict(period_kind="for_period", **FY24)
+    changes = ExtractedLineItemTable(
+        statement_type="changes_in_equity", entity_name="CalPERS", table_title="LRF Changes in Net Position",
+        currency="USD", unit_scale="thousands", source_page=173,
+        columns=[TableColumn(key="c1", header="2024", **fy)],
+        rows=[TableRow(label="Member", value_type="amount", cells={"c1": "1,481"}),
+              TableRow(label="Beginning of Year", value_type="amount", cells={"c1": "$95,669"}),
+              TableRow(label="End of Year", value_type="amount", cells={"c1": "$92,475"}),
+              TableRow(label="Balance, 31 December 2023", value_type="amount", cells={"c1": "7,139"})],
+    )
+    sheet = ExtractedLineItemTable(
+        statement_type="balance_sheet", entity_name="CalPERS", table_title="Statement of Net Position",
+        currency="USD", unit_scale="thousands", source_page=54,
+        columns=[TableColumn(key="c1", header="2024", **FY24)],
+        rows=[TableRow(label="Total assets", value_type="amount", cells={"c1": "9,000"})],
+    )
+    cont = ExtractedLineItemTable(
+        statement_type="balance_sheet", entity_name="CalPERS", table_title="Statement of Net Position (continued)",
+        currency="USD", unit_scale="thousands", source_page=55, columns=[TableColumn(key="c1", header="2024")],
+        rows=[TableRow(label="Total liabilities", value_type="amount", cells={"c1": "4,000"})],
+    )
+    orphan = ExtractedLineItemTable(
+        statement_type="other", entity_name="ADB", table_title="Tranche details", currency="USD",
+        unit_scale="millions", source_page=13, columns=[TableColumn(key="c1", header="Amount")],
+        rows=[TableRow(label="Tranche 2", value_type="amount", cells={"c1": "89.5"})],
+    )
+    linked = orphan.model_copy(update={"table_title": "Project 1 tranche table", "source_page": 14})
+    donor = orphan.model_copy(update={"table_title": "Basic data", "source_page": 12,
+                                      "columns": [TableColumn(key="c1", header="Amount", **AT_JUNE24)]})
+    built = build_facts(ExtractionBundleResult(tables=[changes, sheet, cont, donor, orphan, linked]),
+                        BuildContext(continued_from={14: [12]}))
+    by = {f.line_label: f for f in built.facts}
+    assert (by["Member"].period_start, by["Member"].granularity) == (date(2023, 7, 1), "year")
+    assert (by["Beginning of Year"].period_start, by["Beginning of Year"].period_end,
+            by["Beginning of Year"].granularity) == (date(2023, 6, 30), date(2023, 6, 30), "point_in_time")
+    assert by["End of Year"].period_start == by["End of Year"].period_end == date(2024, 6, 30)
+    assert by["Balance, 31 December 2023"].period_end == date(2023, 12, 31)
+    assert by["Total assets"].granularity == "point_in_time" and by["Total assets"].period_end == date(2024, 6, 30)
+    # the continuation states no period: inherited from the same table, recorded as such
+    assert by["Total liabilities"].period_end == date(2024, 6, 30)
+    assert by["Total liabilities"].checks["period_source"] == "inherited_from_page_54:as_at"
+    # linked by the parser's continuation edge; the unrelated table on page 13 is not guessed
+    assert [f.source_page for f in built.facts if f.line_label == "Tranche 2" and f.source_page != 12] == [14]
+    assert [str(i) for i in built.issues] == ["table 4 'Tranche details' row 'Tranche 2' column 'Amount': "
+                                              "no period stated for this cell; not stored"]

@@ -18,6 +18,7 @@ import asyncpg
 
 from extractor.formula_engine.discovery import discover_and_evolve_formulas
 from extractor.facts import (
+    BuildContext,
     CandidateFact,
     Issue,
     build_facts,
@@ -117,7 +118,7 @@ async def _evaluate(
     result: ExtractionBundleResult,
 ) -> AttemptEvaluation:
     """Builds facts from the model result and runs every deterministic check on them."""
-    built = build_facts(result)
+    built = build_facts(result, BuildContext(continued_from=dict(bundle.continued_from)))
     facts, issues = built.facts, built.issues
     cited = sorted({f.source_page for f in facts})
     page_nodes = [

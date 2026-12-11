@@ -27,6 +27,9 @@ ValueType = Literal["amount", "per_share", "percent", "ratio", "count", "date", 
 Scope = Literal[
     "consolidated", "standalone", "parent_only", "segment", "subsidiary", "combined", "restated", "other"
 ]
+StatementType = Literal["balance_sheet", "income_statement", "cash_flow", "changes_in_equity", "other"]
+# as_at: a balance at a date (point in time); for_period: a flow over a period
+PeriodKind = Literal["as_at", "for_period"]
 
 
 class ExtractedEntity(BaseModel):
@@ -65,6 +68,7 @@ class TableColumn(BaseModel):
     key: str = Field(description="Short id used in the rows' `cells`, e.g. 'c1'.")
     header: str = Field(description="Column header text as printed (join multi-line headers).")
     period_label: str | None = None
+    period_kind: PeriodKind | None = Field(default=None, description="as_at for balances at a date ('As at 31 March 2026', a balance sheet column); for_period for flows over a period ('Year ended ...').")
     period_start: date | None = None
     period_end: date | None = None
     period_granularity: Granularity | None = None
@@ -97,6 +101,7 @@ class TableRow(BaseModel):
 class ExtractedLineItemTable(BaseModel):
     entity_name: str
     table_title: str
+    statement_type: StatementType = Field(description="balance_sheet for a statement of financial position / net position or any table of balances at a date; income_statement, cash_flow, changes_in_equity; other for everything else.")
     statement_section: str | None = None
     scope: Scope | None = None
     currency: str | None = Field(description="ISO code if the document states it; null if not stated.")
