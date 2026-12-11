@@ -31,6 +31,9 @@ fn default_concurrency() -> usize {
 pub struct AppConfig {
     pub database_url: String,
     pub workers: usize,
+    /// Documents in flight at once. Parsing is CPU-bound and limited to `workers` at a time;
+    /// a document waiting on the embedding API no longer holds a parse slot.
+    pub max_docs_in_flight: usize,
     pub rendered_pages_dir: String,
     pub embeddings: EmbeddingConfig,
 }
@@ -112,9 +115,16 @@ impl AppConfig {
         let data_dir = env::var("VOUCH_DATA_DIR").unwrap_or_else(|_| "/data".to_string());
         let rendered_pages_dir = format!("{}/rendered_pages", data_dir.trim_end_matches('/'));
 
+        let max_docs_in_flight = env::var("RUST_INGESTOR_MAX_DOCS_IN_FLIGHT")
+            .ok()
+            .and_then(|s| s.parse::<usize>().ok())
+            .filter(|&w| w > 0)
+            .unwrap_or(workers * 4);
+
         Ok(Self {
             database_url,
             workers,
+            max_docs_in_flight,
             rendered_pages_dir,
             embeddings,
         })

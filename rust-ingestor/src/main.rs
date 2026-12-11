@@ -8,9 +8,11 @@ mod parser;
 use anyhow::Result;
 use clap::{Parser, Subcommand};
 use sqlx::postgres::PgPoolOptions;
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime};
+use tokio::sync::Semaphore;
 use tokio::task::JoinSet;
 use tracing::{error, info, warn};
 use uuid::Uuid;
@@ -99,12 +101,14 @@ async fn main() -> Result<()> {
         .await?;
 
     let embedder = Arc::new(Embedder::from_config(&cfg.embeddings)?);
+    let parse_slots = Arc::new(Semaphore::new(cfg.workers.max(1)));
     let worker_id = format!("rust-ingestor-{}", Uuid::new_v4());
 
     if is_daemon {
         std::fs::create_dir_all(&dir_path).ok();
         let mut tick_count: u64 = 0;
         let mut active: JoinSet<()> = JoinSet::new();
+        let mut seen_files: HashMap<PathBuf, (u64, Option<SystemTime>)> = HashMap::new();
         loop {
             while let Some(res) = active.try_join_next() {
                 if let Err(e) = res {
@@ -119,19 +123,20 @@ async fn main() -> Result<()> {
             }
             tick_count += 1;
 
-            if let Err(e) = scan_directory_and_enqueue(&pool, Path::new(&dir_path)).await {
+            if let Err(e) = scan_directory_and_enqueue(&pool, Path::new(&dir_path), &mut seen_files).await {
                 warn!("Inbox scan error: {}", e);
             }
 
-            let available = cfg.workers.saturating_sub(active.len());
+            let available = cfg.max_docs_in_flight.saturating_sub(active.len());
             if available > 0 {
                 let claimed = claim_pending_documents(&pool, &worker_id, available as i64).await?;
                 for doc in claimed {
                     let pool_c = pool.clone();
                     let emb_c = Arc::clone(&embedder);
                     let cfg_c = Arc::clone(&cfg);
+                    let slots_c = Arc::clone(&parse_slots);
                     active.spawn(async move {
-                        process_single_document(pool_c, emb_c, cfg_c, doc).await;
+                        process_single_document(pool_c, emb_c, cfg_c, slots_c, doc).await;
                     });
                 }
             }
@@ -153,7 +158,7 @@ async fn main() -> Result<()> {
         .fetch_one(&pool)
         .await?;
 
-        let enqueued = scan_directory_with_batch(&pool, Path::new(&dir_path), Some(batch_id)).await?;
+        let enqueued = scan_directory_with_batch(&pool, Path::new(&dir_path), Some(batch_id), None).await?;
         sqlx::query("UPDATE staging.batches SET total_files = $2 WHERE batch_id = $1")
             .bind(batch_id)
             .bind(enqueued as i32)
@@ -167,15 +172,16 @@ async fn main() -> Result<()> {
                     error!("Document task panicked: {}", e);
                 }
             }
-            let available = cfg.workers.saturating_sub(active.len());
+            let available = cfg.max_docs_in_flight.saturating_sub(active.len());
             if available > 0 {
                 let claimed = claim_pending_documents(&pool, &worker_id, available as i64).await?;
                 for doc in claimed {
                     let pool_c = pool.clone();
                     let emb_c = Arc::clone(&embedder);
                     let cfg_c = Arc::clone(&cfg);
+                    let slots_c = Arc::clone(&parse_slots);
                     active.spawn(async move {
-                        process_single_document(pool_c, emb_c, cfg_c, doc).await;
+                        process_single_document(pool_c, emb_c, cfg_c, slots_c, doc).await;
                     });
                 }
             }
@@ -190,8 +196,12 @@ async fn main() -> Result<()> {
     Ok(())
 }
 
-async fn scan_directory_and_enqueue(pool: &sqlx::PgPool, dir: &Path) -> Result<usize> {
-    scan_directory_with_batch(pool, dir, None).await
+async fn scan_directory_and_enqueue(
+    pool: &sqlx::PgPool,
+    dir: &Path,
+    seen: &mut HashMap<PathBuf, (u64, Option<SystemTime>)>,
+) -> Result<usize> {
+    scan_directory_with_batch(pool, dir, None, Some(seen)).await
 }
 
 fn is_supported_ingest_file(path: &Path) -> bool {
@@ -206,10 +216,13 @@ fn is_supported_ingest_file(path: &Path) -> bool {
         .unwrap_or(false)
 }
 
+/// Enqueues new files. With `seen`, a file already looked at with the same size and modification
+/// time is skipped instead of being read and hashed again on every poll.
 async fn scan_directory_with_batch(
     pool: &sqlx::PgPool,
     dir: &Path,
     batch_id: Option<Uuid>,
+    mut seen: Option<&mut HashMap<PathBuf, (u64, Option<SystemTime>)>>,
 ) -> Result<usize> {
     if !dir.exists() {
         return Ok(0);
@@ -223,8 +236,19 @@ async fn scan_directory_with_batch(
 
     let mut count = 0;
     for path in files {
-        if let Ok(Some(_)) = enqueue_file_if_new(pool, &path, batch_id).await {
-            count += 1;
+        let stamp = std::fs::metadata(&path).map(|m| (m.len(), m.modified().ok())).ok();
+        if let (Some(seen_map), Some(st)) = (seen.as_deref_mut(), stamp) {
+            if seen_map.get(&path) == Some(&st) {
+                continue;
+            }
+        }
+        match enqueue_file_if_new(pool, &path, batch_id).await {
+            Ok(Some(_)) => count += 1,
+            Ok(None) => {}
+            Err(_) => continue, // e.g. still being written; look again next poll
+        }
+        if let (Some(seen_map), Some(st)) = (seen.as_deref_mut(), stamp) {
+            seen_map.insert(path, st);
         }
     }
     Ok(count)
@@ -234,6 +258,7 @@ async fn process_single_document(
     pool: sqlx::PgPool,
     embedder: Arc<Embedder>,
     cfg: Arc<AppConfig>,
+    parse_slots: Arc<Semaphore>,
     doc: ClaimedDocument,
 ) {
     let t_total = Instant::now();
@@ -243,6 +268,9 @@ async fn process_single_document(
     let filename = doc.filename.clone();
     let rendered_dir = cfg.rendered_pages_dir.clone();
 
+    let t_slot = Instant::now();
+    let parse_permit = parse_slots.acquire_owned().await.expect("parse semaphore closed");
+    let parse_slot_wait_ms = t_slot.elapsed().as_millis();
     let t_parse = Instant::now();
     let parse_join = tokio::task::spawn_blocking(move || {
         let parsed = parse_pdf_document(doc_id, Path::new(&file_path), &rendered_dir)?;
@@ -255,6 +283,7 @@ async fn process_single_document(
     })
     .await;
     let parse_ms = t_parse.elapsed().as_millis();
+    drop(parse_permit); // embedding waits on the API, not the CPU: free the parse slot
 
     let item = match parse_join {
         Ok(Ok(item)) => item,
@@ -286,21 +315,33 @@ async fn process_single_document(
             embed_texts.push(candidate.to_string());
         }
     }
+    // Identical texts (repeated headers, footers, boilerplate) are embedded once.
+    let mut unique_texts: Vec<String> = Vec::new();
+    let mut unique_pos: HashMap<String, usize> = HashMap::new();
+    let text_slot: Vec<usize> = embed_texts
+        .iter()
+        .map(|t| {
+            *unique_pos.entry(t.clone()).or_insert_with(|| {
+                unique_texts.push(t.clone());
+                unique_texts.len() - 1
+            })
+        })
+        .collect();
 
     let t_emb = Instant::now();
     let mut node_embeddings: Vec<Option<Vec<f32>>> = vec![None; item.nodes.len()];
     if !embed_texts.is_empty() {
         match embedder
             .embed_all_concurrent(
-                &embed_texts,
+                &unique_texts,
                 cfg.embeddings.batch_size,
                 cfg.embeddings.concurrency,
             )
             .await
         {
-            Ok(all_vecs) => {
-                for (pos, vec) in embed_indices.into_iter().zip(all_vecs.into_iter()) {
-                    node_embeddings[pos] = Some(vec);
+            Ok(unique_vecs) => {
+                for (pos, slot) in embed_indices.into_iter().zip(text_slot.iter()) {
+                    node_embeddings[pos] = Some(unique_vecs[*slot].clone());
                 }
             }
             Err(e) => {
@@ -338,6 +379,8 @@ async fn process_single_document(
             "nodes": item.nodes.len(),
             "edges": item.edges.len(),
             "embedded": embed_texts.len(),
+            "embedded_unique": unique_texts.len(),
+            "parse_slot_wait_ms": parse_slot_wait_ms as u64,
             "parse_ms": parse_ms as u64,
             "embed_ms": embed_ms as u64,
             "db_ms": db_ms as u64,
