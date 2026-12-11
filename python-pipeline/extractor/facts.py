@@ -372,7 +372,7 @@ def _code(raw: str | None, fallback: str) -> str:
 
 _CHANGE_HEADER_RE = re.compile(
     r"increase\s*/?\s*\(?\s*decrease|decrease\s*/?\s*\(?\s*increase|\by-?o-?y\b|^\W*change\s+from\b"
-    r"|^\W*(?:%\s*)?(?:change|variance|growth)s?\W*(?:%|\(%\))?\W*$|\bvs\.?(?=\s|$)|\bversus\b",
+    r"|^\W*[$%£€¥₹]?\s*(?:change|variance|growth)s?\b|\byoy\b|\bvs\.?(?=\s|$)|\bversus\b",
     re.I,
 )
 # a row that is only a change heading ('Increase/(Decrease)'), not a line item such as
@@ -393,10 +393,18 @@ class ChangeColumn:
 
 
 def _is_change_header(header: str | None, breakdown: str | None = None) -> bool:
-    h = header or ""
-    if breakdown:
-        h = re.sub(re.escape(breakdown), " ", h, flags=re.I)
-    return bool(_CHANGE_HEADER_RE.search(h))
+    return bool(_CHANGE_HEADER_RE.search(header or "") or _CHANGE_HEADER_RE.search(breakdown or ""))
+
+
+def _sibling_key(c: Any) -> tuple[str, str, Any, Any]:
+    """What a column is for apart from its period and whether it is a change: the scope name, a
+    breakdown that is not the change itself, and the header's remaining words ('LRF 2024', 'LRF
+    2023' and 'LRF Increase/(Decrease)' are one group)."""
+    breakdown = "" if _is_change_header(c.breakdown) else normalize_label(c.breakdown)
+    header = _CHANGE_HEADER_RE.sub(" ", c.header or "")
+    header = re.sub(r"(?i)\b(?:increase|decrease|change|growth|variance|y-?o-?y)\b|[()%$/]", " ", header)
+    return (normalize_label(getattr(c, "scope_name", None)), breakdown or _header_residue(header, None),
+            c.entity_name, c.scope)
 
 
 def _column_plans(table: Any) -> tuple[dict[str, str | None], dict[str, ChangeColumn | None]]:
@@ -419,9 +427,7 @@ def _column_plans(table: Any) -> tuple[dict[str, str | None], dict[str, ChangeCo
     for c in numeric:
         if c.key not in change_keys:
             continue
-        siblings = [o for o in numeric if o.key not in change_keys
-                    and normalize_label(o.breakdown) == normalize_label(c.breakdown)
-                    and o.entity_name == c.entity_name and o.scope == c.scope
+        siblings = [o for o in numeric if o.key not in change_keys and _sibling_key(o) == _sibling_key(c)
                     and o.period_start and o.period_end and o.period_granularity]
         periods = {(o.period_start, o.period_end): o for o in siblings}
         if len(periods) == 2:
@@ -836,7 +842,7 @@ def _period_header_check(table: Any, row: Any, col: Any, period_source: str) -> 
 
 _TITLE_SPAN_RE = re.compile(
     r"\b(?:(?P<n>three|six|nine|twelve)\s+months|(?P<fy>fiscal\s+)?years?|quarter|half[- ]year)\s+ended\b", re.I)
-_TITLE_AT_RE = re.compile(r"\b(?:as\s+(?:of|at)|at)\b", re.I)
+_TITLE_AT_RE = re.compile(r"\b(?:as\s+(?:of|at|on)|at)\b", re.I)
 
 
 def _period_from_title(title: str | None) -> tuple[date, date, str] | None:
@@ -1151,8 +1157,17 @@ class Located:
     window: str = ""  # the lines the number and its label were found on
 
 
+def _number_index(page_seqs: list[list[PageLine]]) -> dict[Decimal, list[tuple[int, int]]]:
+    index: dict[Decimal, list[tuple[int, int]]] = {}
+    for s_idx, seq in enumerate(page_seqs):
+        for i, line in enumerate(seq):
+            for n in line.numbers:
+                index.setdefault(n, []).append((s_idx, i))
+    return index
+
+
 def _locate(target: Decimal, label: set[str], page_seqs: list[list[PageLine]], prose: bool,
-            pdf_seq_start: int) -> Located:
+            pdf_seq_start: int, index: dict[Decimal, list[tuple[int, int]]] | None = None) -> Located:
     """Where `target` is printed on a page relative to the words of its label.
 
     label        on the same line as enough of the label's words (half of them, at least one);
@@ -1166,33 +1181,33 @@ def _locate(target: Decimal, label: set[str], page_seqs: list[list[PageLine]], p
     need = max(1, -(-len(label) // 2))
     seen = False
     bare_edges = True
-    for s_idx, seq in enumerate(page_seqs):
+    positions = (index or _number_index(page_seqs)).get(target, [])
+    for s_idx, i in positions:
+        seq = page_seqs[s_idx]
+        line = seq[i]
         source = "pdf_text_layer" if s_idx >= pdf_seq_start else "parsed_text"
-        for i, line in enumerate(seq):
-            if target not in line.numbers:
-                continue
-            seen = True
-            stripped = re.sub(r"(?i)\bpage\b", "", line.text).strip(" |-")
-            if not (re.fullmatch(r"[\d.,]+", stripped) and (i < 3 or i >= len(seq) - 3)):
-                bare_edges = False
-            if not label:
-                continue
-            window = set(line.words)
-            prev = seq[i - 1] if i > 0 else None
-            if prose:
-                window |= prev.words if prev else set()
-                window |= seq[i + 1].words if i + 1 < len(seq) else set()
-            elif prev is not None and not (line.words - label):
-                window |= prev.words
-                if i > 1 and not prev.numbers and not (prev.words - label):
-                    window |= seq[i - 2].words
-            if len(label & window) >= need:
-                around = seq[max(0, i - 1): i + 2] if prose else [line]
-                return Located("label", source=source, window="\n".join(ln.text for ln in around))
-            if not prose and prev is not None and not prev.numbers and len(label & prev.words) >= need:
-                lead = _LEADING_TEXT_RE.match(line.text)
-                if lead and 0 < len(lead.group(1).split()) <= 4:
-                    return Located("label", completion=lead.group(1).strip(), source=source, window=line.text)
+        seen = True
+        stripped = re.sub(r"(?i)\bpage\b", "", line.text).strip(" |-")
+        if not (re.fullmatch(r"[\d.,]+", stripped) and (i < 3 or i >= len(seq) - 3)):
+            bare_edges = False
+        if not label:
+            continue
+        window = set(line.words)
+        prev = seq[i - 1] if i > 0 else None
+        if prose:
+            window |= prev.words if prev else set()
+            window |= seq[i + 1].words if i + 1 < len(seq) else set()
+        elif prev is not None and not (line.words - label):
+            window |= prev.words
+            if i > 1 and not prev.numbers and not (prev.words - label):
+                window |= seq[i - 2].words
+        if len(label & window) >= need:
+            around = seq[max(0, i - 1): i + 2] if prose else [line]
+            return Located("label", source=source, window="\n".join(ln.text for ln in around))
+        if not prose and prev is not None and not prev.numbers and len(label & prev.words) >= need:
+            lead = _LEADING_TEXT_RE.match(line.text)
+            if lead and 0 < len(lead.group(1).split()) <= 4:
+                return Located("label", completion=lead.group(1).strip(), source=source, window=line.text)
     if not seen:
         return Located("absent")
     if label and not bare_edges:
@@ -1398,9 +1413,11 @@ def check_facts(facts: list[CandidateFact], nodes: list[Any], bundle_pages: list
     for n in text_nodes:
         types_by_page.setdefault(n.page_num, set()).add(n.node_type)
 
+    indexes = {page: _number_index(seqs) for page, seqs in page_text.lines.items()}
+
     def locate(f: CandidateFact, page: int, target: Decimal, label: set[str]) -> Located:
         return _locate(target, label, page_text.lines.get(page, []), f.origin == "observation",
-                       pdf_start.get(page, 0))
+                       pdf_start.get(page, 0), indexes.get(page, {}))
 
     for f in facts:
         # quote agrees with value (free-standing observations; table cells are parsed from the quote)

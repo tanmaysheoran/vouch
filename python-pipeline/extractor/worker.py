@@ -136,8 +136,9 @@ async def _evaluate(
         )
     ] if cited else []
     pdf_text = await _pdf_text_for(bundle.file_path, cited)
-    check_facts(facts, bundle.nodes, bundle.page_nums, page_nodes=page_nodes, pdf_text=pdf_text,
-                doc_currency=bundle.doc_currency)
+    # pure computation over the page text; off the event loop so other bundles' calls keep moving
+    await asyncio.to_thread(check_facts, facts, bundle.nodes, bundle.page_nums, page_nodes=page_nodes,
+                            pdf_text=pdf_text, doc_currency=bundle.doc_currency)
     built.notes.extend(check_table_totals(result, facts, cfg.validation.math_tolerance_rel,
                                           cfg.validation.math_tolerance_abs))
     coverage = coverage_issue(result, facts, bundle.nodes)

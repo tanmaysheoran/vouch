@@ -759,6 +759,8 @@ def test_periods_printed_only_in_the_table_title_are_used() -> None:
         date(2025, 9, 27), date(2025, 9, 27), "point_in_time")
     assert _period_from_title("Results for the year ended 31 March 2026") == (date(2025, 4, 1), date(2026, 3, 31), "year")
     assert _period_from_title("Three months ended June 30, 2025") == (date(2025, 4, 1), date(2025, 6, 30), "quarter")
+    assert _period_from_title("Statutory dues not deposited as on March 31, 2026 on account of disputes") == (
+        date(2026, 3, 31), date(2026, 3, 31), "point_in_time")
     assert _period_from_title("Fair value measurements of plan assets") is None
     assert _period_from_title("Changes between December 31, 2024 and December 31, 2025") is None
     table = ExtractedLineItemTable(
@@ -779,3 +781,23 @@ def test_a_figure_printed_in_parentheses_beside_its_words_is_negative() -> None:
              unit_scale="millions", currency="USD", source_page=3)])).facts
     check_facts(facts, [_node(3, text, node_type="footnote")], [3])
     assert facts[0].value_raw == Decimal("-2.5") and facts[0].checks["sign"] == "parenthesized_on_page"
+
+
+def test_change_columns_whose_breakdown_is_the_change_find_their_two_periods() -> None:
+    fy23 = dict(period_start=date(2022, 7, 1), period_end=date(2023, 6, 30), period_granularity="year")
+    table = ExtractedLineItemTable(
+        statement_type="balance_sheet", scope="fund", entity_name="CalPERS", table_title="Fiduciary Net Position",
+        currency="USD", unit_scale="thousands", source_page=34,
+        columns=[TableColumn(key="c1", header="LRF 2024", **FY24), TableColumn(key="c2", header="LRF 2023", **fy23),
+                 TableColumn(key="c3", header="LRF Increase/(Decrease)", breakdown="Increase/(Decrease)"),
+                 TableColumn(key="c4", header="JRF 2024", **FY24), TableColumn(key="c5", header="JRF 2023", **fy23),
+                 TableColumn(key="c6", header="JRF Increase/(Decrease)", breakdown="Increase/(Decrease)"),
+                 TableColumn(key="c7", header="Change ($ million)")],
+        rows=[TableRow(label="Cash & Cash Equivalents", value_type="amount",
+                       cells={"c1": "$1,201", "c2": "$1,273", "c3": "($72)", "c4": "$3,351", "c5": "$3,377", "c6": "($26)"})],
+    )
+    built = build_facts(ExtractionBundleResult(tables=[table]))
+    assert built.issues == []
+    chg = {f.column_key: f for f in built.facts if f.value_type == "change"}
+    assert sorted(chg) == ["c3", "c6"] and chg["c3"].value_raw == Decimal("-72")
+    assert chg["c6"].dimensions["compared_with"] == "2022-07-01..2023-06-30"
