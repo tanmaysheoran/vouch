@@ -48,6 +48,11 @@ MONTH_MAP: dict[str, int] = {
 }
 
 PUNCT_RE = re.compile(r"[^a-z0-9\s]+")
+# "3M Company and Subsidiaries" is 3M Company reporting on a consolidated basis; the
+# consolidation is carried by the observation's scope, not by a separate entity.
+CONSOLIDATION_SUFFIX_RE = re.compile(
+    r"[\s,]*(?:and|&)\s+(?:its\s+)?(?:consolidated\s+)?subsidiar(?:y|ies)(?:\s+companies)?\s*$"
+)
 NUM_TOKEN_RE = re.compile(r"\b\d+\b")
 Q_RE = re.compile(r"(?i)\bQ([1-4])\s*[-/]?\s*(20\d{2}|19\d{2}|\d{2})\b")
 FY_RE = re.compile(r"(?i)\b(?:FY|Fiscal\s+Year)\s*[-']?(20\d{2}|19\d{2}|\d{2})\b")
@@ -59,7 +64,7 @@ ISO_DATE_RE = re.compile(r"\b(20\d{2}|19\d{2})-(\d{2})-(\d{2})\b")
 
 
 def normalize_name(raw: str) -> str:
-    cleaned = PUNCT_RE.sub(" ", raw.lower())
+    cleaned = PUNCT_RE.sub(" ", CONSOLIDATION_SUFFIX_RE.sub("", raw.lower()))
     tokens = [ABBREVIATIONS.get(tok, tok) for tok in cleaned.split() if tok]
     return " ".join(tokens)
 

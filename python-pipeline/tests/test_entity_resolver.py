@@ -70,6 +70,13 @@ def test_entity_guardrail_keeps_names_with_different_words_apart() -> None:
     assert not same("Meridian Holdings", "Meridian Water Holdings")
 
 
+def test_consolidation_suffix_names_the_same_entity() -> None:
+    assert normalize_name("3M Company and Subsidiaries") == normalize_name("3M Company")
+    assert normalize_name("Wipro Limited and its subsidiaries") == normalize_name("Wipro Ltd.")
+    assert normalize_name("Acme Corp. & Consolidated Subsidiaries") == normalize_name("Acme Corporation")
+    assert normalize_name("Subsidiaries Holdings Inc") == "subsidiaries holdings incorporated"
+
+
 async def test_similarity_alone_cannot_merge_distinct_names(db_pool, app_config) -> None:
     tag = uuid.uuid4().hex[:8]
     embedder = _IdenticalVectorEmbedder("mock-identical", app_config.embeddings.dimensions)
