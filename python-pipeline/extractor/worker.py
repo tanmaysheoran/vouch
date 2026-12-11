@@ -151,13 +151,15 @@ async def _evaluate(
 async def _check_formulas(
     conn: asyncpg.Connection, facts: list[CandidateFact]
 ) -> dict[tuple[str, str], FormulaValidationReport]:
-    """Active formulas, on top-level facts only (no breakdown, counterparty or scope); a metric
-    with two different values in one slice is left out rather than picked at random."""
+    """Active formulas, on top-level facts only (no breakdown, counterparty, segment or fund, and
+    a metric code the printed row supports); a metric with two different values in one slice is
+    left out rather than picked at random."""
     grouped: dict[tuple[str, str, Any, Any, str, str], dict[str, set[Decimal]]] = defaultdict(lambda: defaultdict(set))
     members: dict[tuple, dict[str, list[CandidateFact]]] = defaultdict(lambda: defaultdict(list))
     for f in facts:
         f.checks.setdefault("formula", "not_applicable")
-        if f.dimensions or f.counterparty_name or f.scope not in (None, "consolidated") or not f.passed:
+        if (f.dimensions or f.counterparty_name or f.scope not in ("consolidated", "standalone", "unknown")
+                or f.scope_name or f.checks.get("metric_code") != "model" or not f.passed):
             continue
         key = (f.entity_name, f.entity_type, f.period_start, f.period_end, f.granularity, f.currency or "")
         grouped[key][f.metric_code].add(f.value_normalized)

@@ -146,6 +146,8 @@ async def fetch_mapped_observations(
             o.line_label,
             o.dimensions::text AS dimensions,
             o.scope,
+            o.scope_name,
+            o.unit,
             o.value_type,
             o.checks::text AS checks,
             o.needs_review,

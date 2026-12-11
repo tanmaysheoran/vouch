@@ -147,7 +147,7 @@ async def collect(pool: asyncpg.Pool) -> dict[str, Any]:
                o.created_at::text, o.updated_at::text,
                o.line_label, o.dimensions::text AS dimensions, o.scope, o.value_type, o.origin,
                o.checks::text AS checks, o.needs_review, o.review_reasons,
-               o.verification_level, o.unverified_reasons, o.display_label
+               o.verification_level, o.unverified_reasons, o.display_label, o.scope_name, o.unit
         FROM core.metric_observations o
         JOIN staging.documents d ON d.doc_id = o.source_doc_id
         JOIN core.entities e ON e.entity_id = o.entity_id

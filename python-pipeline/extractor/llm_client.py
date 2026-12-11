@@ -208,9 +208,21 @@ class ModelAgnosticLLMClient:
             "2. TABLES: put every financial table in `tables`, transcribed rather than summarized. State the "
             "table's unit_scale and currency ONCE on the table (currency null if the document does not state "
             "one), its entity_name, statement_type (balance_sheet for any statement or table of balances at a "
-            "date, income_statement, cash_flow, changes_in_equity, other), scope when the document says it "
-            "(consolidated, standalone, segment, restated...) and the page number shown in the excerpt header "
-            "as source_page.\n"
+            "date, income_statement, cash_flow, changes_in_equity, other), its scope and the page number shown "
+            "in the excerpt header as source_page.\n"
+            "   - scope says whose figures they are, always: consolidated (the reporting entity as a whole), "
+            "standalone (the parent company alone), segment, subsidiary, fund, project (a part of it), "
+            "other_entity (an associate, joint venture, peer or other organisation), external (an industry, "
+            "market or macro statistic), or unknown when the document does not say. For segment, subsidiary, "
+            "fund, project, other_entity and external give scope_name: the segment, subsidiary, fund, facility "
+            "or organisation (the table title or section heading usually names it, e.g. 'Reliance Retail', "
+            "'JRF', 'Ulaanbaatar Urban Services Investment Program'). A column or row whose figures belong to a "
+            "different scope than the table's states its own scope and scope_name.\n"
+            "   - Quantities that are not money (production in tonnes, barrels, BCF, exabytes, subscribers, "
+            "employees, years) get value_type quantity or count and a `unit` ('tonnes', 'barrels per day', "
+            "'subscribers'); a table of quantities states their scale and unit once on the table ('(In MMT)' = "
+            "unit_scale millions, unit 'tonnes'). A price per unit is an amount with its currency and the "
+            "denominator as unit ('per mmbtu').\n"
             "   - `columns`: one entry per value column with a short key (c1, c2, ...), the header text exactly "
             "as printed, and what the column denotes: its period (ISO period_start, period_end, "
             "period_granularity) with period_kind as_at for a balance at a date (point_in_time, start == end; "
@@ -238,7 +250,8 @@ class ModelAgnosticLLMClient:
             "tranche or project in breakdown.\n"
             "   - Do NOT repeat table cells in `observations`.\n"
             "3. OBSERVATIONS: only for figures that are not in a table you returned (numbers in sentences, "
-            "charts). value_raw is the number as printed before scaling, raw_display the exact text it was "
+            "charts), each with its scope (and scope_name) as for tables. metric_name is the words the "
+            "document uses for the figure. value_raw is the number as printed before scaling, raw_display the exact text it was "
             "read from (e.g. '$952 million', '(2.5)'), unit_scale the scale that text states, source_page the "
             "page in the excerpt header. A figure printed in parentheses, like '(2.5)', is negative: value_raw "
             "-2.5 and raw_display '(2.5)'. Never add a sign that is not printed: a figure whose direction is "
@@ -524,7 +537,7 @@ def _mock_extract_bundle(
                     is_total=("total" in key or "net income" in key or "gross profit" in key),
                     cells={c.key: cells[int(c.key[1:])] for c in columns if int(c.key[1:]) < len(cells)},
                 ))
-            tables.append(ExtractedLineItemTable(statement_type="other",
+            tables.append(ExtractedLineItemTable(statement_type="other", scope="consolidated",
                 entity_name=entity_name,
                 table_title=node.proxy_text or "Financial Summary",
                 statement_section=node.section_path or "Financial Summary",
@@ -567,7 +580,7 @@ def _mock_extract_bundle(
                     **period,
                 ))
             if rows:
-                tables.append(ExtractedLineItemTable(statement_type="other",
+                tables.append(ExtractedLineItemTable(statement_type="other", scope="consolidated",
                     entity_name=entity_name,
                     table_title="Schedule of Disbursements",
                     statement_section=node.section_path,
@@ -582,7 +595,7 @@ def _mock_extract_bundle(
     for node in bundle.nodes:
         if node.node_type == "footnote" and "(2.5)" in node.raw_content and "offset" in node.raw_content.lower():
             observations.append(
-                ExtractedObservation(
+                ExtractedObservation(scope="consolidated",
                     entity_name=entity_name,
                     entity_type="fund",
                     metric_name="Advisory Fee Offset",

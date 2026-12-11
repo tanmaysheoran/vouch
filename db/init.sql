@@ -242,7 +242,9 @@ CREATE TABLE IF NOT EXISTS core.metric_observations (
     display_label TEXT,
     printed_key TEXT,
     verification_level SMALLINT NOT NULL DEFAULT 0,
-    unverified_reasons TEXT[] NOT NULL DEFAULT '{}'
+    unverified_reasons TEXT[] NOT NULL DEFAULT '{}',
+    scope_name TEXT,
+    unit TEXT
 );
 
 CREATE UNIQUE INDEX IF NOT EXISTS idx_core_metric_obs_fact_value

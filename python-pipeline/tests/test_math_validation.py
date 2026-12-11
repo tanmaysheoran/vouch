@@ -65,7 +65,7 @@ async def test_failed_checks_escalate_once_then_keep_good_rows_and_reject_bad_on
 
         async def extract_bundle(self, b, model_tier="primary", error_feedback=None):
             self.calls.append(model_tier)
-            table = ExtractedLineItemTable(statement_type="other",
+            table = ExtractedLineItemTable(statement_type="other", scope="consolidated",
                 entity_name=ent_name, table_title="Broken Table", statement_section="Disbursements",
                 currency="USD", unit_scale="millions", source_page=1,
                 columns=[TableColumn(key="amt", header="Amount", period_label="Q1 2025", **Q1)],
@@ -74,7 +74,7 @@ async def test_failed_checks_escalate_once_then_keep_good_rows_and_reject_bad_on
                     TableRow(label="Total", value_type="amount", is_total=True, sum_of_rows=[0], cells={"amt": "99"}),
                 ],
             )
-            good = ExtractedObservation(
+            good = ExtractedObservation(scope="consolidated",
                 entity_name=ent_name, entity_type="fund", metric_name="Revenue", suggested_canonical_code="revenue",
                 value_type="amount", value_raw=Decimal("10.0"), raw_display="$10.0 million", unit_scale="millions",
                 currency="USD", period_label_raw="Q1 2025", source_page=1, **Q1,
@@ -148,14 +148,14 @@ async def test_a_retry_replaces_the_first_reading_instead_of_adding_to_it(db_poo
 
         async def extract_bundle(self, b, model_tier="primary", error_feedback=None):
             self.calls.append(model_tier)
-            revenue = ExtractedObservation(
+            revenue = ExtractedObservation(scope="consolidated",
                 entity_name=ent_name, entity_type="fund", metric_name="Revenue", suggested_canonical_code="revenue",
                 value_type="amount", value_raw=Decimal("10.0"), raw_display="$10.0 million", unit_scale="millions",
                 currency="USD", period_label_raw="Q1 2025", source_page=1, **Q1,
             )
             if model_tier == "primary":
                 # same revenue figure read with another scope, plus a misquoted value that forces the retry
-                obs = [revenue.model_copy(update={"scope": "consolidated"}),
+                obs = [revenue.model_copy(update={"scope": "standalone"}),
                        revenue.model_copy(update={"metric_name": "Fees", "value_raw": Decimal("5.0"),
                                                   "raw_display": "$4.0 million"})]
             else:

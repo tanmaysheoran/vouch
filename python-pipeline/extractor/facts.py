@@ -29,10 +29,10 @@ from decimal import Decimal, InvalidOperation
 from typing import Any, Iterable
 from uuid import UUID
 
-from extractor.schemas import UNIT_MULTIPLIERS, ExtractionBundleResult
+from extractor.schemas import NAMED_SCOPES, UNIT_MULTIPLIERS, ExtractionBundleResult
 
 NON_SCALED_TYPES = {"per_share", "percent", "ratio", "percent_change"}
-NO_CURRENCY_TYPES = {"percent", "ratio", "count", "percent_change"}
+NO_CURRENCY_TYPES = {"percent", "ratio", "count", "quantity", "percent_change"}
 NOT_NUMERIC_TYPES = {"date", "text"}
 
 _MINUS = "-\u2212\u2013\u2014\u2012"
@@ -251,6 +251,7 @@ class CandidateFact:
     counterparty_type: str | None = None
     dimensions: dict[str, str] = field(default_factory=dict)
     scope: str | None = None
+    scope_name: str | None = None
     unit: str | None = None
     statement_section: str | None = None
     footnote_refs: list[str] = field(default_factory=list)
@@ -292,6 +293,7 @@ class CandidateFact:
             "label": normalize_label(self.line_label),
             "dimensions": {k: normalize_label(v) for k, v in sorted(self.dimensions.items()) if v},
             "scope": self.scope or "",
+            "scope_name": normalize_label(self.scope_name),
             "period": [self.period_start.isoformat(), self.period_end.isoformat(), self.granularity],
             "value_type": self.value_type,
             "unit": self.unit or "",
@@ -443,7 +445,7 @@ def _scale_and_currency(value_type: str, row_scale: str | None, col_or_table_sca
                         row_currency: str | None, table_currency: str | None) -> tuple[str, str | None]:
     if value_type in NON_SCALED_TYPES:
         scale = "units"
-    elif value_type == "count":
+    elif value_type in ("count", "quantity"):
         scale = row_scale or "units"  # the table's money scale does not apply to counts
     else:
         scale = row_scale or col_or_table_scale
@@ -526,7 +528,11 @@ def build_facts(result: ExtractionBundleResult, context: BuildContext | None = N
                     continue
                 p_start, p_end, gran, period_source = period
                 header_check = _period_header_check(table, row, change.current if change else col, period_source)
-                scale, currency = _scale_and_currency(value_type, row.unit_scale, table.unit_scale,
+                scope, scope_name = _scope_of(table, row, col)
+                row_scale = row.unit_scale
+                if value_type == "quantity" and not row_scale and (table.unit or col.unit) and not table.currency:
+                    row_scale = table.unit_scale  # a table of quantities states their scale on the table
+                scale, currency = _scale_and_currency(value_type, row_scale, table.unit_scale,
                                                       row.currency, table.currency)
                 if parsed.percent and value_type not in ("percent", "ratio"):
                     value_type = "percent"
@@ -567,7 +573,8 @@ def build_facts(result: ExtractionBundleResult, context: BuildContext | None = N
                     counterparty_name=row.counterparty_name,
                     counterparty_type="recipient" if row.counterparty_name else None,
                     dimensions=dims,
-                    scope=col.scope or table.scope,
+                    scope=scope,
+                    scope_name=scope_name,
                     statement_section=table.statement_section or table.table_title,
                     footnote_refs=list(row.footnote_refs),
                     table_title=table.table_title,
@@ -576,8 +583,9 @@ def build_facts(result: ExtractionBundleResult, context: BuildContext | None = N
                     column_key=key,
                     checks={"quote": "from_cell", "period_source": period_source, "period_header": header_check[0],
                             **({"cell": reading.note} if reading.note else {})},
-                    unit=parsed.unit,
+                    unit=parsed.unit or row.unit or col.unit or table.unit,
                 ))
+                _settle_scope_and_unit(facts[-1])
                 facts[-1].column_header = col.header
                 if parsed.marker:
                     facts[-1].footnote_refs.append(parsed.marker)
@@ -616,9 +624,12 @@ def build_facts(result: ExtractionBundleResult, context: BuildContext | None = N
             counterparty_type=obs.counterparty_type,
             dimensions=dims,
             scope=obs.scope,
+            scope_name=obs.scope_name,
+            unit=obs.unit,
             statement_section=obs.statement_section,
             footnote_refs=list(obs.footnote_refs),
         ))
+        _settle_scope_and_unit(facts[-1])
         # unit_scale stated by the model for a non-scaled type is ignored; record it
         if obs.value_type in NON_SCALED_TYPES and obs.unit_scale != "units":
             facts[-1].checks["scale_note"] = f"model said {obs.unit_scale}; {obs.value_type} is not scaled"
@@ -928,6 +939,31 @@ def settle_metric_codes(facts: list[CandidateFact], table: Any, rows: list[Any] 
             f.metric_code += "_ratio"
         elif f.value_type == "per_share" and not ({"per", "share"} <= words or "eps" in words):
             f.metric_code += "_per_share"
+
+
+def _scope_of(table: Any, row: Any, col: Any) -> tuple[str, str | None]:
+    """Whose figure a cell is: the row's scope, else the column's, else the table's, each with
+    the name stated at the same level. Never defaulted to the parent: unstated is 'unknown'."""
+    for level in (row, col, table):
+        if getattr(level, "scope", None):
+            return level.scope, (getattr(level, "scope_name", None) or None)
+    return "unknown", None
+
+
+def _settle_scope_and_unit(f: CandidateFact) -> None:
+    """Records whether a fact says whose figure it is and in what unit (checks.scope,
+    checks.unit); a fact that does not is stored, but not verified."""
+    if not f.scope or f.scope == "unknown":
+        f.scope = "unknown"
+        f.checks["scope"] = "unknown"
+    elif f.scope in NAMED_SCOPES and not (f.scope_name or "").strip():
+        f.checks["scope"] = "name_missing"
+    else:
+        f.checks["scope"] = "stated"
+    if f.value_type == "quantity":
+        f.checks["unit"] = "stated" if f.unit else "missing"
+    elif f.unit:
+        f.checks["unit"] = "stated"
 
 
 def _has_digit(text: str | None) -> bool:
@@ -1453,8 +1489,9 @@ def verification(checks: dict[str, Any], needs_review: bool = False) -> tuple[in
     1  verified     the value agrees with its quote (a table cell is its own quote), the number
                     is printed on its page next to its label, its period agrees with its column
                     header (for prose: the sentence names it), its currency is stated on the page
-                    or by the document (or it has none), its sign is the printed one, and no check
-                    failed or flagged it for review
+                    or by the document (or it has none), its sign is the printed one, it says whose
+                    figure it is (a scope, with the segment/fund/... name where one is needed) and,
+                    for a quantity, its unit, and no check failed or flagged it for review
     2  tied         verified, and a table total ties or an active formula passes with it
     A reviewer's approval makes a row verified. 'The digits occur on the page' alone is level 0."""
     if checks.get("reviewer") == "passed":
@@ -1472,6 +1509,10 @@ def verification(checks: dict[str, Any], needs_review: bool = False) -> tuple[in
         why.append(f"currency:{currency}")
     if checks.get("sign") == "direction_in_words":
         why.append("sign:direction_in_words")
+    if checks.get("scope") not in (None, "stated"):
+        why.append(f"scope:{checks.get('scope')}")
+    if checks.get("unit") == "missing":
+        why.append("unit:missing")
     if any(v == "failed" for k, v in checks.items() if k not in ("table_total",)):
         why.append("failed_check")
     if checks.get("table_total") == "failed":

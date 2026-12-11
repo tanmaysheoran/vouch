@@ -107,7 +107,8 @@ async def record_rejected_cells(
 def _fact_json(f: CandidateFact) -> dict[str, Any]:
     return {
         "origin": f.origin, "entity": f.entity_name, "metric_name": f.metric_name, "metric_code": f.metric_code,
-        "line_label": f.line_label, "dimensions": f.dimensions, "scope": f.scope, "value_type": f.value_type,
+        "line_label": f.line_label, "dimensions": f.dimensions, "scope": f.scope,
+        "scope_name": f.scope_name, "unit": f.unit, "value_type": f.value_type,
         "value_raw": str(f.value_raw), "unit_scale": f.unit_scale, "value_normalized": str(f.value_normalized),
         "currency": f.currency, "period_label": f.period_label, "period_start": f.period_start.isoformat(),
         "period_end": f.period_end.isoformat(), "granularity": f.granularity, "source_page": f.source_page,
@@ -248,12 +249,12 @@ async def promote_bundle_to_core(
                     math_verified, formula_check_status,
                     fact_key, line_label, dimensions, scope, value_type, origin, checks,
                     needs_review, review_reasons, display_label, printed_key,
-                    verification_level, unverified_reasons
+                    verification_level, unverified_reasons, scope_name, unit
                 )
                 VALUES (
                     $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14::jsonb,
                     $15, $16, $17, $18, $19, $20, $21, $22::jsonb, $23, $24, $25, $26::jsonb, $27, $28, $29, $30,
-                    $31, $32
+                    $31, $32, $33, $34
                 )
                 ON CONFLICT (fact_key, value_normalized) DO NOTHING
                 RETURNING observation_id
@@ -291,6 +292,8 @@ async def promote_bundle_to_core(
                 pkey,
                 level,
                 unverified,
+                fact.scope_name,
+                fact.unit,
             )
             if obs_id is None:
                 duplicates += 1

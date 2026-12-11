@@ -26,8 +26,11 @@ CSV_BASE_FIELDS = [
     ("statement_section", "string", "Document section or tranche label"),
     ("math_verified", "boolean", "Whether a table total containing this value was checked and tied"),
     ("line_label", "string", "Row label or metric name as printed"),
-    ("scope", "string", "Consolidated, standalone, segment, restated, ..."),
+    ("scope", "string", "Whose figure: consolidated, standalone, segment, subsidiary, fund, project, other_entity, external, unknown"),
+    ("scope_name", "string", "The segment, subsidiary, fund, project or other organisation the figure is for"),
+    ("unit", "string", "Unit of a quantity or count (tonnes, subscribers, bps) or the denominator of a price"),
     ("needs_review", "boolean", "Waiting for review (e.g. a conflicting value for the same fact)"),
+    ("verification_level", "integer", "0 unverified, 1 verified (value, label on page, period, currency, scope), 2 also tied by a total or formula"),
     ("formula_check_status", "string", "Active inferred formula validation status"),
 ]
 

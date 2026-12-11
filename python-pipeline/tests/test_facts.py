@@ -84,7 +84,7 @@ def _calpers_like_table() -> ExtractedLineItemTable:
         ("Real Assets", "79,526,922", "43,806,085"),
         ("Private Debt/Other Investments", "14,580,708", "22,329,821"),
     ]
-    return ExtractedLineItemTable(statement_type="other",
+    return ExtractedLineItemTable(statement_type="other", scope="consolidated",
         entity_name="CalPERS",
         table_title="Investments Measured at NAV (Dollars in Thousands)",
         currency="USD",
@@ -127,7 +127,7 @@ def test_columns_that_differ_only_by_header_get_the_header_in_their_identity() -
     cols = [TableColumn(key=k, header=h, **FY24) for k, h in
             [("a", "(a) Revenue and expenses per books"), ("b", "(b) Net investment income"),
              ("c", "(c) Adjusted net income")]]
-    table = ExtractedLineItemTable(statement_type="other",
+    table = ExtractedLineItemTable(statement_type="other", scope="consolidated",
         entity_name="Packard Foundation", table_title="Part I Analysis of Revenue and Expenses",
         currency="USD", unit_scale="units", source_page=1, columns=cols,
         rows=[TableRow(label="Interest on savings", value_type="amount",
@@ -142,7 +142,7 @@ def test_columns_that_differ_only_by_header_get_the_header_in_their_identity() -
 
 
 def test_change_column_labelled_with_a_single_period_is_not_stored() -> None:
-    table = ExtractedLineItemTable(statement_type="other",
+    table = ExtractedLineItemTable(statement_type="other", scope="consolidated",
         entity_name="CalPERS", table_title="Changes in Fiduciary Net Position (Dollars in Thousands)",
         currency="USD", unit_scale="thousands", source_page=34,
         columns=[TableColumn(key="j24", header="2024", breakdown="JRF", **FY24),
@@ -159,7 +159,7 @@ def test_change_column_labelled_with_a_single_period_is_not_stored() -> None:
 
 
 def test_headers_that_only_restate_the_period_do_not_join_the_identity() -> None:
-    table = ExtractedLineItemTable(statement_type="other",
+    table = ExtractedLineItemTable(statement_type="other", scope="consolidated",
         entity_name="Acme", table_title="Segment results", currency="USD", unit_scale="millions", source_page=5,
         columns=[TableColumn(key="a", header="Net sales 2024", **FY24),
                  TableColumn(key="b", header="Operating income", **FY24),
@@ -186,7 +186,7 @@ def test_table_total_that_does_not_tie_fails_the_cells_involved() -> None:
 
 
 def test_totals_skip_growth_columns_and_ignore_a_total_listed_as_its_own_part() -> None:
-    table = ExtractedLineItemTable(
+    table = ExtractedLineItemTable(scope="consolidated",
         entity_name="Infosys Limited", table_title="Financial performance", statement_type="income_statement",
         currency="INR", unit_scale="crores", source_page=33,
         columns=[TableColumn(key="c1", header="2026", **FY24), TableColumn(key="g", header="% of total", value_type="percent", **FY24)],
@@ -205,7 +205,7 @@ def test_totals_skip_growth_columns_and_ignore_a_total_listed_as_its_own_part() 
 def test_percent_and_per_share_rows_are_not_scaled_and_dates_text_are_skipped() -> None:
     q = dict(period_label="Q2 2025", period_start=date(2025, 4, 1), period_end=date(2025, 6, 30),
              period_granularity="quarter")
-    table = ExtractedLineItemTable(statement_type="other",
+    table = ExtractedLineItemTable(statement_type="other", scope="consolidated",
         entity_name="Crestline Software Corp.",
         table_title="Condensed Statement of Operations",
         currency="USD",
@@ -242,7 +242,7 @@ def test_percent_and_per_share_rows_are_not_scaled_and_dates_text_are_skipped() 
 
 
 def test_cells_without_a_period_are_not_guessed() -> None:
-    table = ExtractedLineItemTable(statement_type="other",
+    table = ExtractedLineItemTable(statement_type="other", scope="consolidated",
         entity_name="X", table_title="T", currency="USD", unit_scale="units", source_page=1,
         columns=[TableColumn(key="a", header="Amount")],
         rows=[TableRow(label="Fees", value_type="amount", cells={"a": "100"})],
@@ -258,7 +258,7 @@ def _obs(**kw) -> ExtractedObservation:
                 suggested_canonical_code="ebitda", value_type="amount", value_raw=Decimal("15"),
                 raw_display="15 mn", unit_scale="millions", currency="INR", period_label_raw="FY 2025-26",
                 period_start=date(2025, 4, 1), period_end=date(2026, 3, 31), period_granularity="year",
-                source_page=5)
+                source_page=5, scope="consolidated")
     base.update(kw)
     return ExtractedObservation(**base)
 
@@ -354,7 +354,7 @@ def test_on_page_reads_numbers_in_columns_separated_by_single_spaces() -> None:
 
 def test_same_label_in_tables_for_different_funds_gets_different_keys() -> None:
     def table(title: str, value: str) -> ExtractedLineItemTable:
-        return ExtractedLineItemTable(statement_type="other",
+        return ExtractedLineItemTable(statement_type="other", scope="consolidated",
             entity_name="CalPERS", table_title=title, currency="USD", unit_scale="thousands", source_page=177,
             columns=[TableColumn(key="c1", header="2024", period_label="FY2024", **FY24)],
             rows=[TableRow(label="Total Deductions", value_type="amount", cells={"c1": value})],
@@ -386,7 +386,7 @@ def test_footnote_markers_run_into_numbers_are_split_off(cell, value, marker) ->
 
 
 def test_cells_that_cannot_be_read_are_rejected_with_a_reason_not_dropped() -> None:
-    table = ExtractedLineItemTable(statement_type="other",
+    table = ExtractedLineItemTable(statement_type="other", scope="consolidated",
         entity_name="CalPERS", table_title="LRF 10-Year Review", currency="USD", unit_scale="thousands",
         source_page=173, columns=[TableColumn(key="c1", header="2018", **FY24)],
         rows=[TableRow(label=label, value_type="amount", cells={"c1": cell}) for label, cell in [
@@ -402,7 +402,7 @@ def test_cells_that_cannot_be_read_are_rejected_with_a_reason_not_dropped() -> N
 
 def test_change_columns_are_stored_as_changes_with_both_periods_or_not_at_all() -> None:
     fy23 = dict(period_start=date(2022, 7, 1), period_end=date(2023, 6, 30), period_granularity="year")
-    calpers = ExtractedLineItemTable(statement_type="other",
+    calpers = ExtractedLineItemTable(statement_type="other", scope="consolidated",
         entity_name="CalPERS", table_title="Changes in Fiduciary Net Position (Dollars in Thousands)",
         currency="USD", unit_scale="thousands", source_page=34,
         columns=[TableColumn(key="l24", header="2024", breakdown="LRF", **FY24),
@@ -412,7 +412,7 @@ def test_change_columns_are_stored_as_changes_with_both_periods_or_not_at_all() 
                        cells={"l24": "212,532", "l23": "208,785", "lchg": "3,747"}),
               TableRow(label="Increase/(Decrease)", value_type="amount", cells={"l24": "5"})],
     )
-    reliance = ExtractedLineItemTable(statement_type="other",
+    reliance = ExtractedLineItemTable(statement_type="other", scope="consolidated",
         entity_name="Reliance Industries Limited", table_title="Financial Performance", currency="INR",
         unit_scale="crores", source_page=13,
         columns=[TableColumn(key="c1", header="FY 2025-26", **FY24), TableColumn(key="c2", header="Y-o-Y Change", **FY24)],
@@ -436,7 +436,7 @@ def test_balances_are_instants_and_continued_tables_inherit_their_periods() -> N
 
     fy = dict(period_kind="for_period", **FY24)
     changes = ExtractedLineItemTable(
-        statement_type="changes_in_equity", entity_name="CalPERS", table_title="LRF Changes in Net Position",
+        statement_type="changes_in_equity", scope="consolidated", entity_name="CalPERS", table_title="LRF Changes in Net Position",
         currency="USD", unit_scale="thousands", source_page=173,
         columns=[TableColumn(key="c1", header="2024", **fy)],
         rows=[TableRow(label="Member", value_type="amount", cells={"c1": "1,481"}),
@@ -445,18 +445,18 @@ def test_balances_are_instants_and_continued_tables_inherit_their_periods() -> N
               TableRow(label="Balance, 31 December 2023", value_type="amount", cells={"c1": "7,139"})],
     )
     sheet = ExtractedLineItemTable(
-        statement_type="balance_sheet", entity_name="CalPERS", table_title="Statement of Net Position",
+        statement_type="balance_sheet", scope="consolidated", entity_name="CalPERS", table_title="Statement of Net Position",
         currency="USD", unit_scale="thousands", source_page=54,
         columns=[TableColumn(key="c1", header="2024", **FY24)],
         rows=[TableRow(label="Total assets", value_type="amount", cells={"c1": "9,000"})],
     )
     cont = ExtractedLineItemTable(
-        statement_type="balance_sheet", entity_name="CalPERS", table_title="Statement of Net Position (continued)",
+        statement_type="balance_sheet", scope="consolidated", entity_name="CalPERS", table_title="Statement of Net Position (continued)",
         currency="USD", unit_scale="thousands", source_page=55, columns=[TableColumn(key="c1", header="2024")],
         rows=[TableRow(label="Total liabilities", value_type="amount", cells={"c1": "4,000"})],
     )
     orphan = ExtractedLineItemTable(
-        statement_type="other", entity_name="ADB", table_title="Tranche details", currency="USD",
+        statement_type="other", scope="consolidated", entity_name="ADB", table_title="Tranche details", currency="USD",
         unit_scale="millions", source_page=13, columns=[TableColumn(key="c1", header="Amount")],
         rows=[TableRow(label="Tranche 2", value_type="amount", cells={"c1": "89.5"})],
     )
@@ -499,7 +499,7 @@ def test_balances_are_instants_and_continued_tables_inherit_their_periods() -> N
 def test_column_period_must_agree_with_its_header(header, end, expected) -> None:
     col = TableColumn(key="c1", header=header, period_start=end.replace(day=1), period_end=end,
                       period_granularity="point_in_time")
-    table = ExtractedLineItemTable(statement_type="other", entity_name="X", table_title="T", currency="JPY",
+    table = ExtractedLineItemTable(statement_type="other", scope="consolidated", entity_name="X", table_title="T", currency="JPY",
                                    unit_scale="millions", source_page=1, columns=[col],
                                    rows=[TableRow(label="Cash", value_type="amount", cells={"c1": "6,892,817"})])
     f = build_facts(ExtractionBundleResult(tables=[table])).facts[0]
@@ -511,7 +511,7 @@ def test_column_period_must_agree_with_its_header(header, end, expected) -> None
 
 def _cells(page: int, *rows: tuple[str, str]) -> list:
     table = ExtractedLineItemTable(
-        statement_type="other", entity_name="X", table_title="T", currency="USD", unit_scale="thousands",
+        statement_type="other", scope="consolidated", entity_name="X", table_title="T", currency="USD", unit_scale="thousands",
         source_page=page, columns=[TableColumn(key="c1", header="2024", **FY24)],
         rows=[TableRow(label=label, value_type="amount", cells={"c1": cell}) for label, cell in rows],
     )
@@ -567,7 +567,7 @@ def test_a_number_cited_one_page_off_is_moved_to_the_page_that_prints_it_with_it
 def test_metric_codes_that_contradict_the_printed_row_are_replaced_and_rows_name_themselves() -> None:
     fy = dict(period_kind="for_period", **FY24)
     apple = ExtractedLineItemTable(
-        statement_type="income_statement", entity_name="Apple Inc.", table_title="Consolidated Statements of Operations",
+        statement_type="income_statement", scope="consolidated", entity_name="Apple Inc.", table_title="Consolidated Statements of Operations",
         currency="USD", unit_scale="millions", source_page=32, columns=[TableColumn(key="c1", header="2024", **fy)],
         rows=[TableRow(label="Products", group="Net sales", metric_code="products_revenue", value_type="amount",
                        cells={"c1": "307,003"}),
@@ -579,18 +579,18 @@ def test_metric_codes_that_contradict_the_printed_row_are_replaced_and_rows_name
                        value_type="amount", cells={"c1": "12"})],
     )
     sheet = ExtractedLineItemTable(
-        statement_type="balance_sheet", entity_name="Apple Inc.", table_title="Consolidated Balance Sheets",
+        statement_type="balance_sheet", scope="consolidated", entity_name="Apple Inc.", table_title="Consolidated Balance Sheets",
         currency="USD", unit_scale="millions", source_page=34, columns=[TableColumn(key="c1", header="2024", **FY24)],
         rows=[TableRow(label="Inventories", metric_code="inventories_change", value_type="amount", cells={"c1": "5,718"})],
     )
     production = ExtractedLineItemTable(
-        statement_type="other", entity_name="Reliance Industries Limited", table_title="Production Meant for Sale",
+        statement_type="other", scope="consolidated", entity_name="Reliance Industries Limited", table_title="Production Meant for Sale",
         currency=None, unit_scale="millions", source_page=13, columns=[TableColumn(key="c1", header="2024", **fy)],
         rows=[TableRow(label=p, metric_code="gasoil_production", value_type="count", cells={"c1": v})
               for p, v in (("Gasoil", "26.8"), ("PTA", "2.1"))],
     )
     plan = ExtractedLineItemTable(
-        statement_type="other", entity_name="Infosys Limited", table_title="Major plan assets", currency=None,
+        statement_type="other", scope="consolidated", entity_name="Infosys Limited", table_title="Major plan assets", currency=None,
         unit_scale="units", source_page=341, columns=[TableColumn(key="c1", header="2024", **FY24)],
         rows=[TableRow(label="Equity", metric_code="equity", value_type="percent", cells={"c1": "37"}),
               TableRow(label="Unlabeled line item", metric_code="x", value_type="amount", cells={"c1": "5"})],
@@ -668,7 +668,7 @@ def test_verification_levels() -> None:
     page = ("Statement of Net Position ($ in thousands)   2024\nTotal assets   9,000\nNote: 12 funds are included\n"
             "Total liabilities   4,000\nNet position  5,000\nDeferred inflows   —\nEnd of statement")
     table = ExtractedLineItemTable(
-        statement_type="balance_sheet", entity_name="X", table_title="Statement of Net Position", currency="USD",
+        statement_type="balance_sheet", scope="consolidated", entity_name="X", table_title="Statement of Net Position", currency="USD",
         unit_scale="thousands", source_page=7, columns=[TableColumn(key="c1", header="2024", **FY24)],
         rows=[TableRow(label="Total assets", value_type="amount", cells={"c1": "9,000"}),
               TableRow(label="Total liabilities", value_type="amount", cells={"c1": "4,000"}),
@@ -687,3 +687,39 @@ def test_verification_levels() -> None:
     assert verification(ok) == (2, [])
     assert verification(dict(ok, currency="not_on_page"))[0] == 0
     assert verification({"reviewer": "passed"}) == (1, [])
+
+
+def test_every_row_says_whose_figure_it_is_and_in_what_unit() -> None:
+    from extractor.facts import verification
+
+    fy = dict(period_kind="for_period", **FY24)
+    segments = ExtractedLineItemTable(
+        statement_type="income_statement", scope="segment", scope_name="Reliance Retail", entity_name="Reliance Industries Limited",
+        table_title="Financial Performance", currency="INR", unit_scale="crores", source_page=7,
+        columns=[TableColumn(key="c1", header="2024", **fy)],
+        rows=[TableRow(label="Revenue from Operations", value_type="amount", cells={"c1": "3,28,202"})],
+    )
+    media = segments.model_copy(update={"scope_name": "JioStar", "scope": "other_entity", "source_page": 11})
+    unnamed = segments.model_copy(update={"scope_name": None, "source_page": 9})
+    unknown = segments.model_copy(update={"scope": "unknown", "scope_name": None, "source_page": 10})
+    production = ExtractedLineItemTable(
+        statement_type="other", scope="segment", scope_name="Oil to Chemicals", entity_name="Reliance Industries Limited",
+        table_title="Production Meant for Sale (In MMT)", currency=None, unit_scale="millions", unit="tonnes",
+        source_page=13, columns=[TableColumn(key="c1", header="2024", **fy)],
+        rows=[TableRow(label="Gasoil", value_type="quantity", cells={"c1": "26.8"}),
+              TableRow(label="Employees", value_type="count", unit="employees", cells={"c1": "4,100"})],
+    )
+    built = build_facts(ExtractionBundleResult(tables=[segments, media, unnamed, unknown, production]))
+    by = {(f.source_page, f.line_label): f for f in built.facts}
+    retail, jio = by[(7, "Revenue from Operations")], by[(11, "Revenue from Operations")]
+    assert (retail.scope, retail.scope_name, retail.checks["scope"]) == ("segment", "Reliance Retail", "stated")
+    doc, ent = uuid.uuid4(), uuid.uuid4()
+    assert fact_key(doc, ent, None, retail) != fact_key(doc, ent, None, jio)
+    assert by[(9, "Revenue from Operations")].checks["scope"] == "name_missing"
+    assert by[(10, "Revenue from Operations")].checks["scope"] == "unknown"
+    assert "scope:unknown" in verification(by[(10, "Revenue from Operations")].checks)[1]
+    gasoil = by[(13, "Gasoil")]
+    assert (gasoil.value_normalized, gasoil.unit, gasoil.currency, gasoil.checks["unit"]) == (
+        Decimal("26800000.0"), "tonnes", None, "stated")
+    emp = by[(13, "Employees")]
+    assert (emp.value_normalized, emp.unit) == (Decimal("4100"), "employees")  # the table's scale is not a count's
