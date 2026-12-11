@@ -35,7 +35,7 @@ STACKS = {
     "mock": {"project": "vouch_test", "file": "stacks/test.yml"},
     "real": {"project": "vouch_evalreal", "file": "stacks/eval-real.yml"},
 }
-SUITES = ["original", "new", "samples", "stress", "stress_small"]
+SUITES = ["original", "new", "samples", "stress", "stress_small", "iter"]
 CORPUS_DIR = REPO / "data" / "stress_corpus"
 REAL_FLAG = "--i-understand-this-calls-paid-apis"
 
@@ -324,6 +324,42 @@ def cmd_compare(args: argparse.Namespace) -> None:
     print("no regression in f1 / exact_rate")
 
 
+LEDGER_FIELDS = ("doc", "entity", "counterparty", "metric_code", "metric_name", "line_label", "value_raw", "unit_scale",
+                 "value_normalized", "currency", "period_start", "period_end", "period_granularity", "source_page",
+                 "scope", "scope_name", "unit", "value_type", "origin", "needs_review", "verification_level")
+
+
+def _ledger(path: Path) -> list[tuple]:
+    data = json.loads((path / "raw_dump.json").read_text())
+    rows = []
+    for o in data["observations"]:
+        dims = {k: v for k, v in (o.get("dimensions") or {}).items()}
+        checks = {k: v for k, v in (o.get("checks") or {}).items()}
+        rows.append(tuple(str(o.get(k)) for k in LEDGER_FIELDS) + (json.dumps(dims, sort_keys=True),
+                                                                   json.dumps(checks, sort_keys=True),
+                                                                   json.dumps(sorted(o.get("review_reasons") or []))))
+    return rows
+
+
+def cmd_ledger_diff(args: argparse.Namespace) -> None:
+    """Compares the stored ledgers of two runs row by row (every stored field except ids and
+    timestamps). With the same recorded LLM responses, two code versions that must not change
+    accuracy have to produce an empty diff."""
+    from collections import Counter
+    a, b = Counter(_ledger(Path(args.a))), Counter(_ledger(Path(args.b)))
+    only_a, only_b = a - b, b - a
+    report = {"rows_a": sum(a.values()), "rows_b": sum(b.values()), "only_in_a": sum(only_a.values()),
+              "only_in_b": sum(only_b.values()), "identical": not only_a and not only_b,
+              "examples_only_in_a": [dict(zip(LEDGER_FIELDS + ("dimensions", "checks", "review_reasons"), r))
+                                     for r in list(only_a)[:5]],
+              "examples_only_in_b": [dict(zip(LEDGER_FIELDS + ("dimensions", "checks", "review_reasons"), r))
+                                     for r in list(only_b)[:5]]}
+    text = json.dumps(report, indent=1)
+    if args.out:
+        Path(args.out).write_text(text + "\n")
+    print(text if not report["identical"] else json.dumps({k: report[k] for k in ("rows_a", "rows_b", "identical")}))
+
+
 def cmd_spread(args: argparse.Namespace) -> None:
     runs = [_load_summary(p)[0] for p in args.results]
     out: dict = {"runs": len(runs), "suite": runs[0].get("suite"), "per_run": [], "accuracy": {}, "totals": {}}
@@ -493,6 +529,12 @@ def main() -> None:
     c.add_argument("baseline")
     c.add_argument("--tolerance", type=float, default=0.0)
     c.set_defaults(func=cmd_compare)
+
+    ld = sub.add_parser("ledger-diff", help="diff the stored ledgers of two runs (replay proof)")
+    ld.add_argument("a")
+    ld.add_argument("b")
+    ld.add_argument("--out")
+    ld.set_defaults(func=cmd_ledger_diff)
 
     s = sub.add_parser("spread")
     s.add_argument("results", nargs="+")

@@ -1,0 +1,141 @@
+{
+ "kind": "corpus",
+ "corpus_root_on_host": "data/stress_corpus",
+ "corpus_root_in_container": "/corpus",
+ "corpus_manifest_sha256": "b49613d25b5f60adf09d1c60c1e29b58c81203633146a03f1b467a6629c0bb02",
+ "ingest": "one_request_per_file",
+ "entity_aliases": {
+  "barclays_bank_plc_ar_2025.pdf": [
+   "Barclays Bank Group"
+  ],
+  "h41_20261210.pdf": [
+   "Federal Reserve Banks",
+   "Board of Governors of the Federal Reserve System",
+   "Federal Reserve System"
+  ],
+  "houston_acfr_fy2025.pdf": [
+   "City of Houston"
+  ],
+  "houston_cus_acfr_fy2025.pdf": [
+   "Houston Combined Utility System",
+   "Combined Utility System",
+   "City of Houston Combined Utility System"
+  ],
+  "ibrd_fs_jun2025.pdf": [
+   "International Bank for Reconstruction and Development",
+   "IBRD",
+   "World Bank"
+  ],
+  "mts_202609.pdf": [
+   "U.S. Government",
+   "United States Government",
+   "US Government",
+   "Federal Government"
+  ],
+  "nbim_gpfg_ar_2025.pdf": [
+   "Government Pension Fund Global",
+   "Norges Bank Investment Management",
+   "GPFG"
+  ]
+ },
+ "entity_aliases_note": "Names the reporting entity is printed under in the document, added after reading the ledger's entity names; they name the same reporter as the corpus 'issuer' field. Deliberately not aliased: 'Barclays PLC' in the Barclays Bank PLC report, 'Brookfield Infrastructure Corporation' in the BIP 20-F, 'Blue Owl Capital Corporation' in the Blue Owl Capital Inc. 10-K (different legal entities).",
+ "name": "iter",
+ "description": "Iteration subset: 8 corpus documents and the 5 sample PDFs, one stack, about ten minutes. Use for measure-fix-measure; the full corpus (stress) is for final measurements. Corpus documents and why: apple_10k_fy2025 (US 10-K statements, parenthesised signs, periods in table titles); mts_202609 (Treasury tables with a '[$ millions]' caption: the scale misread of step 4, agency rows under one measure); derived_mixed_nvda_pr_q3fy27 (mixed scales, a scanned page, the quarter-start errors); wipro_q2fy27_pr (Indian fiscal quarters 'Q2 FY27', rupee glyph, printed-page citations); friars_990pf_2023 (IRS 990-PF form: '1,234.' amounts, no stated currency, columns (a)-(d)); toyota_summary_fy2025 (yen, billions, fiscal years named by end year); h41_20261210 (weekly Fed release: change columns, instants, page citations); wmf_audit_fy2025 (small audited statements where recall is zero: the parser's label-less fragments). Samples: adb, calpers, infosys, mff, ril (multi-fund tables, Indian grouping, segments, facilities). Recall is scored on the 8 corpus documents only.",
+ "documents": [
+  {
+   "corpus_doc": "apple_10k_fy2025",
+   "path": "/corpus/pdfs/apple_10k_fy2025.pdf",
+   "sha256": "3eb270b22acb7d8d8e9c32a43dc221dec3345f8e4bca02755fdbc1ee16c823de",
+   "pages": 80,
+   "issuer": "Apple Inc.",
+   "reporting_currency": "USD",
+   "pdf_encryption": "no",
+   "ground_truth_class": "sec-xbrl"
+  },
+  {
+   "corpus_doc": "toyota_summary_fy2025",
+   "path": "/corpus/pdfs/toyota_summary_fy2025.pdf",
+   "sha256": "1f2d5aea29e9afb502a2b110977c3ac2e5dba6d34cce291a9b4bd977e48276eb",
+   "pages": 30,
+   "issuer": "Toyota Motor Corporation",
+   "reporting_currency": "JPY",
+   "pdf_encryption": "yes (print:yes copy:yes change:no addNotes:no algorithm:RC4)",
+   "ground_truth_class": "sec-xbrl"
+  },
+  {
+   "corpus_doc": "wipro_q2fy27_pr",
+   "path": "/corpus/pdfs/wipro_q2fy27_pr.pdf",
+   "sha256": "a6a2b25062e476c97e8fc0170e4d9855ed5cfe032c1de6480682c29697b94ad4",
+   "pages": 16,
+   "issuer": "Wipro Limited",
+   "reporting_currency": "INR (plus USD convenience translation)",
+   "pdf_encryption": "no",
+   "ground_truth_class": "hand-read"
+  },
+  {
+   "corpus_doc": "wmf_audit_fy2025",
+   "path": "/corpus/pdfs/wmf_audit_fy2025.pdf",
+   "sha256": "38b0cfc7e0fc95dc171a3d5c9d3e027ffcd798f9a3c910a370ae290d73aa9c9e",
+   "pages": 20,
+   "issuer": "Wikimedia Foundation, Inc.",
+   "reporting_currency": "USD",
+   "pdf_encryption": "yes (print:yes copy:no change:no addNotes:no algorithm:AES)",
+   "ground_truth_class": "irs-990-structured(propublica)"
+  },
+  {
+   "corpus_doc": "friars_990pf_2023",
+   "path": "/corpus/pdfs/friars_990pf_2023.pdf",
+   "sha256": "11f48e2bc02dc0e94a21700d4b31e4f4cf855fd97ed812db8d7f9f0fa2c2615b",
+   "pages": 56,
+   "issuer": "The Friars Charitable Foundation",
+   "reporting_currency": "USD",
+   "pdf_encryption": "no",
+   "ground_truth_class": "irs-990-structured(propublica)"
+  },
+  {
+   "corpus_doc": "mts_202609",
+   "path": "/corpus/pdfs/mts_202609.pdf",
+   "sha256": "fcabeccdc7052960ffe8ec2c8a539aed9c1f49d47aedc2cbee39d50f0585e7db",
+   "pages": 39,
+   "issuer": "U.S. Department of the Treasury, Bureau of the Fiscal Service (reporting on the United States Government)",
+   "reporting_currency": "USD",
+   "pdf_encryption": "no",
+   "ground_truth_class": "treasury-fiscaldata-api"
+  },
+  {
+   "corpus_doc": "h41_20261210",
+   "path": "/corpus/pdfs/h41_20261210.pdf",
+   "sha256": "0a32ed5dec1eb37656ec6344d704b713fcf0efa2ad4979ea0f80f4280abd5552",
+   "pages": 11,
+   "issuer": "Board of Governors of the Federal Reserve System (Federal Reserve Banks)",
+   "reporting_currency": "USD",
+   "pdf_encryption": "no",
+   "ground_truth_class": "hand-read"
+  },
+  {
+   "corpus_doc": "derived_mixed_nvda_pr_q3fy27",
+   "path": "/corpus/pdfs/derived_mixed_nvda_pr_q3fy27.pdf",
+   "sha256": "c0a544065fcaca750ef6e3ef50226074451629a4c1675642eac191ca595bd28e",
+   "pages": 10,
+   "issuer": "NVIDIA Corporation",
+   "reporting_currency": "USD",
+   "pdf_encryption": "no",
+   "ground_truth_class": "sec-xbrl (inherited from nvda_pr_q3fy27)"
+  },
+  {
+   "path": "/samples/adb-financial-report-2025.pdf"
+  },
+  {
+   "path": "/samples/calpers_acfr_2024.pdf"
+  },
+  {
+   "path": "/samples/infosys-ar-26.pdf"
+  },
+  {
+   "path": "/samples/mff-ar-2025-progress-report.pdf"
+  },
+  {
+   "path": "/samples/ril_integrated_ar_2025_26.pdf"
+  }
+ ]
+}
