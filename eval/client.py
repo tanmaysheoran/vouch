@@ -118,6 +118,23 @@ async def wait_for_documents(pool: asyncpg.Pool, doc_ids: list[str], timeout_s: 
         await asyncio.sleep(1.0)
 
 
+async def pool_for_embeddings(args: argparse.Namespace) -> list[dict[str, Any]]:
+    conn = await asyncpg.connect(dsn=args.database_url if hasattr(args, "database_url") else os.environ["DATABASE_URL"])
+    try:
+        rows = await conn.fetch(
+            """
+            SELECT d.filename AS doc, n.page_num, n.reading_order, n.node_type, md5(n.raw_content) AS text_md5,
+                   n.embedding::text AS embedding
+            FROM staging.nodes n JOIN staging.documents d ON d.doc_id = n.doc_id
+            WHERE n.embedding IS NOT NULL
+            ORDER BY d.filename, n.page_num, n.reading_order
+            """
+        )
+    finally:
+        await conn.close()
+    return [dict(r) for r in rows]
+
+
 async def wait_for_discovery(pool: asyncpg.Pool, since: Any, timeout_s: float = 900.0) -> float:
     """Formula discovery runs once the worker is idle; wait for the run that covers this phase
     (a discovery run recorded after `since` whose timings are written)."""
@@ -879,6 +896,10 @@ async def run(args: argparse.Namespace) -> None:
     await pool.close()
 
     write_json(out_dir / "raw_dump.json", data)
+    if manifest.get("name") == "iter":
+        # stored node embeddings, to check that ingest changes keep the same vectors
+        embs = await pool_for_embeddings(args)
+        write_json(out_dir / "node_embeddings.json", embs)
     header = {
         "suite": manifest["name"],
         "mode": args.mode,
