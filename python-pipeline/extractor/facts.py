@@ -162,6 +162,9 @@ def read_cell(text: str | None) -> CellReading:
     markers = [c for c in text if c in _SUPERSCRIPTS]
     raw = "".join(c for c in text if c not in _SUPERSCRIPTS)
     t = unicodedata.normalize("NFKC", raw).replace("\u2212", "-").strip()
+    t = re.sub(r"^\(\s*-\s*\)\s*", "-", t)  # '(-) 1,234' is a negative number (Indian statements)
+    t = re.sub(r"(?<=\d)\.(?=\s*\)?\s*$)", "", t)  # '1,234.' as printed on forms: no decimals follow
+    t = re.sub(r"(?<=\d,)\s+(?=\d{3})", "", t)  # '9, 999,999': a stray space after a separator
     if not t or _NIL_CELL_RE.match(t) or _NOTED_NIL_RE.match(t):
         return CellReading(skip="blank")
     sup = unicodedata.normalize("NFKC", "".join(markers)) or None

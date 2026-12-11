@@ -66,6 +66,9 @@ def test_parse_quote_formats(text, values, scales) -> None:
         ("4,056 (2)", Decimal("4056")),
         ("0.38", Decimal("0.38")),
         ("(38)", Decimal("-38")),
+        ("1,234,567.", Decimal("1234567")),
+        ("(-) 4,056", Decimal("-4056")),
+        ("(1, 234,567)", Decimal("-1234567")),
         ("(2)", Decimal("-2")),
     ],
 )
