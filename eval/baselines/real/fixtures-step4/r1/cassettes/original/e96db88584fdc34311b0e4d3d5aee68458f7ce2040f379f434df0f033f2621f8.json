@@ -1,0 +1,148 @@
+{
+ "key": "e96db88584fdc34311b0e4d3d5aee68458f7ce2040f379f434df0f033f2621f8",
+ "recorded_at": "2026-12-11T06:53:05.605033+00:00",
+ "kind": "formula",
+ "model": "openai/gpt-6-luna",
+ "tier": "formula",
+ "context": {
+  "metrics": [
+   {
+    "canonical_code": "cost_of_revenue",
+    "display_name": "Cost of Revenue",
+    "category": "table_line_item",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "depreciation_and_amortization",
+    "display_name": "Depreciation & Amortization",
+    "category": "table_line_item",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "ebitda",
+    "display_name": "EBITDA",
+    "category": "table_line_item",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "gross_profit",
+    "display_name": "Gross Profit",
+    "category": "table_line_item",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "interest_expense",
+    "display_name": "Interest Expense",
+    "category": "table_line_item",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "net_income",
+    "display_name": "Net Income",
+    "category": "table_line_item",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "operating_expenses",
+    "display_name": "Operating Expenses",
+    "category": "table_line_item",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "operating_income",
+    "display_name": "Operating Income",
+    "category": "table_line_item",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "revenue",
+    "display_name": "Revenue",
+    "category": "table_line_item",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "tax_expense",
+    "display_name": "Tax Expense",
+    "category": "table_line_item",
+    "value_type": "currency"
+   }
+  ],
+  "existing_formulas": [],
+  "sample_observations": [
+   {
+    "entity": "Apex Infrastructure Fd. 2",
+    "entity_type": "fund",
+    "period_start": "2025-10-01",
+    "period_end": "2025-12-31",
+    "currency": "USD",
+    "metrics": {
+     "net_income": 54000000.0,
+     "operating_expenses": 22000000.0,
+     "operating_income": 74000000.0,
+     "depreciation_and_amortization": 10000000.0,
+     "ebitda": 84000000.0,
+     "interest_expense": 6000000.0,
+     "tax_expense": 14000000.0,
+     "revenue": 160000000.0,
+     "cost_of_revenue": 64000000.0,
+     "gross_profit": 96000000.0
+    }
+   },
+   {
+    "entity": "Apex Infrastructure Fd. 2",
+    "entity_type": "fund",
+    "period_start": "2025-07-01",
+    "period_end": "2025-09-30",
+    "currency": "USD",
+    "metrics": {
+     "cost_of_revenue": 56000000.0,
+     "gross_profit": 84000000.0,
+     "operating_expenses": 20000000.0,
+     "operating_income": 64000000.0,
+     "net_income": 42000000.0,
+     "revenue": 140000000.0
+    }
+   }
+  ]
+ },
+ "response": {
+  "formulas": [
+   {
+    "name": "Gross Profit from Revenue and Cost of Revenue",
+    "target_metric_code": "gross_profit",
+    "expression": "revenue - cost_of_revenue",
+    "scope_type": "global",
+    "scope_value": null,
+    "period_alignment": "same_period",
+    "refines_formula_id": null,
+    "rationale": "Universal income-statement identity on same-currency slices; matches both observed quarters."
+   },
+   {
+    "name": "Operating Income from Gross Profit and Operating Expenses",
+    "target_metric_code": "operating_income",
+    "expression": "gross_profit - operating_expenses",
+    "scope_type": "global",
+    "scope_value": null,
+    "period_alignment": "same_period",
+    "refines_formula_id": null,
+    "rationale": "Operating income equals gross profit less operating expenses; matches both observed quarters."
+   },
+   {
+    "name": "EBITDA from Operating Income and Depreciation & Amortization",
+    "target_metric_code": "ebitda",
+    "expression": "operating_income + depreciation_and_amortization",
+    "scope_type": "global",
+    "scope_value": null,
+    "period_alignment": "same_period",
+    "refines_formula_id": null,
+    "rationale": "EBITDA is operating income plus depreciation and amortization; matches the observed quarter."
+   }
+  ]
+ },
+ "usage": {
+  "model_used": "openai/gpt-6-luna",
+  "prompt_tokens": 1139,
+  "completion_tokens": 444,
+  "cost_usd": 0.0003359
+ }
+}

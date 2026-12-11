@@ -1,0 +1,404 @@
+{
+ "key": "4c1d0c72e6d5f92861dffde3766d13866b239a157b7bd903aa2c1f0ab71f6bfa",
+ "recorded_at": "2026-12-11T06:55:23.472007+00:00",
+ "kind": "formula",
+ "model": "openai/gpt-6-luna",
+ "tier": "formula",
+ "context": {
+  "metrics": [
+   {
+    "canonical_code": "basic_eps_rs_per_share",
+    "display_name": "Basic EPS (Rs. per share)",
+    "category": "table_line_item",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "cost_of_revenue",
+    "display_name": "Cost of Revenue",
+    "category": "table_line_item",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "depreciation_and_amortization",
+    "display_name": "Depreciation & Amortization",
+    "category": "table_line_item",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "diluted_eps",
+    "display_name": "Diluted EPS",
+    "category": "table_line_item",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "financing_cash_flow",
+    "display_name": "Financing Cash Flow",
+    "category": "table_line_item",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "gross_margin",
+    "display_name": "Gross Margin",
+    "category": "table_line_item",
+    "value_type": "percent"
+   },
+   {
+    "canonical_code": "gross_profit",
+    "display_name": "Gross Profit",
+    "category": "table_line_item",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "interest_expense",
+    "display_name": "Interest Expense",
+    "category": "table_line_item",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "investing_cash_flow",
+    "display_name": "Investing Cash Flow",
+    "category": "table_line_item",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "net_income",
+    "display_name": "Net Income",
+    "category": "table_line_item",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "operating_cash_flow",
+    "display_name": "Operating Cash Flow",
+    "category": "table_line_item",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "operating_expenses",
+    "display_name": "Operating Expenses",
+    "category": "table_line_item",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "operating_income",
+    "display_name": "Operating Income",
+    "category": "table_line_item",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "operating_revenue",
+    "display_name": "Total Operating Revenues",
+    "category": "table_line_item",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "operations_and_maintenance_expense",
+    "display_name": "Operations and Maintenance",
+    "category": "table_line_item",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "other_income_expense_net",
+    "display_name": "Other income (expense), net",
+    "category": "income_statement",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "profit_before_tax",
+    "display_name": "Profit Before Tax",
+    "category": "table_line_item",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "revenue",
+    "display_name": "Revenue",
+    "category": "table_line_item",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "tax_expense",
+    "display_name": "Tax Expense",
+    "category": "table_line_item",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "total_assets",
+    "display_name": "Total Assets",
+    "category": "table_line_item",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "total_equity",
+    "display_name": "Total Equity",
+    "category": "table_line_item",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "total_expenses",
+    "display_name": "Total Expenses",
+    "category": "table_line_item",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "total_liabilities",
+    "display_name": "Total Liabilities",
+    "category": "table_line_item",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "wastewater_fees",
+    "display_name": "Wastewater Fees",
+    "category": "table_line_item",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "water_sales_revenue",
+    "display_name": "Water Sales Revenue",
+    "category": "table_line_item",
+    "value_type": "currency"
+   }
+  ],
+  "existing_formulas": [
+   {
+    "formula_id": "7c3d12cd-8ef6-433c-96a8-2b105dd2aabd",
+    "name": "Water Utility Operating Revenue Composition",
+    "target_metric_code": "operating_revenue",
+    "expression": "water_sales_revenue + wastewater_fees",
+    "status": "candidate",
+    "version": 1
+   },
+   {
+    "formula_id": "5ba2a4d4-f4a0-49d5-a499-5558b6f0b7e3",
+    "name": "Gross Margin Validation",
+    "target_metric_code": "gross_margin",
+    "expression": "round(gross_profit / revenue * 100, 2)",
+    "status": "candidate",
+    "version": 1
+   },
+   {
+    "formula_id": "bc3a1e18-6b60-4293-8df2-2cf9cd89ad2e",
+    "name": "Balance Sheet Equation Validation",
+    "target_metric_code": "total_assets",
+    "expression": "total_liabilities + total_equity",
+    "status": "candidate",
+    "version": 1
+   },
+   {
+    "formula_id": "cfaf94f0-ca32-4a36-8540-1afe74ce5c8e",
+    "name": "Profit Before Tax Validation",
+    "target_metric_code": "profit_before_tax",
+    "expression": "revenue - total_expenses",
+    "status": "active",
+    "version": 1
+   },
+   {
+    "formula_id": "44175609-579b-46fb-b8ab-2a89184c4e20",
+    "name": "Net Income After Tax Validation",
+    "target_metric_code": "net_income",
+    "expression": "profit_before_tax - tax_expense",
+    "status": "active",
+    "version": 1
+   },
+   {
+    "formula_id": "e6a15dfa-204a-4112-b086-a1b859bcc245",
+    "name": "Operating Income Validation",
+    "target_metric_code": "operating_income",
+    "expression": "gross_profit - operating_expenses",
+    "status": "candidate",
+    "version": 1
+   },
+   {
+    "formula_id": "b7e92077-a874-400e-a5ec-f9577c115831",
+    "name": "Gross Profit Validation",
+    "target_metric_code": "gross_profit",
+    "expression": "revenue - cost_of_revenue",
+    "status": "candidate",
+    "version": 1
+   }
+  ],
+  "sample_observations": [
+   {
+    "entity": "Meridian Water Utility",
+    "entity_type": "company",
+    "period_start": "2025-01-01",
+    "period_end": "2025-12-31",
+    "currency": "USD",
+    "metrics": {
+     "water_sales_revenue": 210400000.0,
+     "wastewater_fees": 95300000.0,
+     "operating_revenue": 305700000.0,
+     "operations_and_maintenance_expense": 142800000.0,
+     "depreciation_and_amortization": 48600000.0,
+     "net_income": 92200000.0,
+     "total_expenses": 213500000.0,
+     "interest_expense": 22100000.0
+    }
+   },
+   {
+    "entity": "Meridian Water Utility",
+    "entity_type": "company",
+    "period_start": "2024-01-01",
+    "period_end": "2024-12-31",
+    "currency": "USD",
+    "metrics": {
+     "operating_revenue": 288700000.0,
+     "operations_and_maintenance_expense": 135200000.0,
+     "wastewater_fees": 90100000.0,
+     "water_sales_revenue": 198600000.0,
+     "depreciation_and_amortization": 45900000.0,
+     "interest_expense": 23400000.0,
+     "total_expenses": 204500000.0,
+     "net_income": 84200000.0
+    }
+   },
+   {
+    "entity": "Bharat Steel Limited",
+    "entity_type": "company",
+    "period_start": "2025-10-01",
+    "period_end": "2025-12-31",
+    "currency": "INR",
+    "metrics": {
+     "tax_expense": 3981000000.0,
+     "basic_eps_rs_per_share": 23.45,
+     "profit_before_tax": 15653500000.0,
+     "total_expenses": 109152000000.0,
+     "revenue": 124805500000.0,
+     "net_income": 11672500000.0
+    }
+   },
+   {
+    "entity": "Northwind Logistics Inc.",
+    "entity_type": "company",
+    "period_start": "2025-01-01",
+    "period_end": "2025-12-31",
+    "currency": "",
+    "metrics": {
+     "operating_income": 85330000.0,
+     "revenue": 482150000.0,
+     "operating_expenses": 95400000.0,
+     "gross_profit": 180730000.0,
+     "cost_of_revenue": 301420000.0,
+     "net_income": 61870000.0
+    }
+   },
+   {
+    "entity": "Crestline Software Corp.",
+    "entity_type": "company",
+    "period_start": "2025-04-01",
+    "period_end": "2025-06-30",
+    "currency": "",
+    "metrics": {
+     "revenue": 812400000.0,
+     "operating_income": -42700000.0,
+     "diluted_eps": -0.38,
+     "other_income_expense_net": -6100000.0,
+     "net_income": -51200000.0,
+     "gross_margin": 68.4
+    }
+   },
+   {
+    "entity": "Bharat Steel Limited",
+    "entity_type": "company",
+    "period_start": "2024-04-01",
+    "period_end": "2025-03-31",
+    "currency": "INR",
+    "metrics": {
+     "total_expenses": 413804500000.0,
+     "basic_eps_rs_per_share": 72.1,
+     "profit_before_tax": 48353500000.0,
+     "tax_expense": 12309000000.0,
+     "revenue": 462158000000.0,
+     "net_income": 36044500000.0
+    }
+   },
+   {
+    "entity": "Bharat Steel Limited",
+    "entity_type": "company",
+    "period_start": "2024-10-01",
+    "period_end": "2024-12-31",
+    "currency": "INR",
+    "metrics": {
+     "net_income": 9397500000.0,
+     "revenue": 119021000000.0,
+     "total_expenses": 106407500000.0,
+     "profit_before_tax": 12613500000.0,
+     "tax_expense": 3216000000.0,
+     "basic_eps_rs_per_share": 18.9
+    }
+   },
+   {
+    "entity": "Northwind Logistics Inc.",
+    "entity_type": "company",
+    "period_start": "2024-01-01",
+    "period_end": "2024-12-31",
+    "currency": "",
+    "metrics": {
+     "net_income": 52410000.0,
+     "operating_income": 73940000.0,
+     "operating_expenses": 91250000.0,
+     "gross_profit": 165190000.0,
+     "revenue": 455300000.0,
+     "cost_of_revenue": 290110000.0
+    }
+   },
+   {
+    "entity": "Crestline Software Corp.",
+    "entity_type": "company",
+    "period_start": "2024-04-01",
+    "period_end": "2024-06-30",
+    "currency": "",
+    "metrics": {
+     "gross_margin": 66.1,
+     "revenue": 745900000.0,
+     "diluted_eps": 0.11,
+     "operating_income": 18300000.0,
+     "other_income_expense_net": 2400000.0,
+     "net_income": 15000000.0
+    }
+   },
+   {
+    "entity": "Harbor Freight Partners LP",
+    "entity_type": "fund",
+    "period_start": "2025-01-01",
+    "period_end": "2025-12-31",
+    "currency": "USD",
+    "metrics": {
+     "financing_cash_flow": -31450000.0,
+     "operating_cash_flow": 143900000.0,
+     "investing_cash_flow": -88200000.0
+    }
+   },
+   {
+    "entity": "Harbor Freight Partners LP",
+    "entity_type": "fund",
+    "period_start": "2025-12-31",
+    "period_end": "2025-12-31",
+    "currency": "USD",
+    "metrics": {
+     "total_assets": 1284600000.0,
+     "total_liabilities": 702350000.0,
+     "total_equity": 582250000.0
+    }
+   },
+   {
+    "entity": "Summit Retail Group",
+    "entity_type": "company",
+    "period_start": "2024-01-01",
+    "period_end": "2024-12-31",
+    "currency": "USD",
+    "metrics": {
+     "net_income": 96500000.0,
+     "revenue": 1250000000.0
+    }
+   }
+  ]
+ },
+ "response": {
+  "formulas": []
+ },
+ "usage": {
+  "model_used": "openai/gpt-6-luna",
+  "prompt_tokens": 3631,
+  "completion_tokens": 822,
+  "cost_usd": 0.00045936999999999996
+ }
+}

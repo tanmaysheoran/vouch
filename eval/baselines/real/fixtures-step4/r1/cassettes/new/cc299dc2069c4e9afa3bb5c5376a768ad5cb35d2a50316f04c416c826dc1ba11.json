@@ -1,0 +1,293 @@
+{
+ "key": "cc299dc2069c4e9afa3bb5c5376a768ad5cb35d2a50316f04c416c826dc1ba11",
+ "recorded_at": "2026-12-11T06:54:31.851438+00:00",
+ "kind": "extract",
+ "model": "openai/gpt-6-luna",
+ "tier": "primary",
+ "doc_id": "e53a6dbb-5822-4305-8b58-c41db4c979ee",
+ "filename": "meridian_fy2025_continued.pdf",
+ "bundle_index": 1,
+ "pages": [
+  1,
+  2
+ ],
+ "node_ids": [
+  "ec4f9e7b-7b7c-495c-b785-777c3f3493ba",
+  "9f767832-82a5-4e77-a837-abc124fc6b80",
+  "6c06b92a-8260-4d1d-96b0-e44839c8cbf7"
+ ],
+ "error_feedback": [],
+ "image_sha256": [
+  "d8102fe592ddffb3f3f59542a832577d965209aa98610216b5c430335db90abc",
+  "f99e586c371d66ad336ffd8c671db63119dbbfc92a9304967cfa29ab72800228"
+ ],
+ "prompt": "Document: meridian_fy2025_continued.pdf\n\n--- [Node 9f767832-82a5-4e77-a837-abc124fc6b80 | Page 1 | Type: section | Section: Statement of Revenues and Expenses (in $ millions, fiscal years ended December 31)] ---\nStatement of Revenues and Expenses (in $ millions, fiscal years ended December 31)\n\n--- [Node 6c06b92a-8260-4d1d-96b0-e44839c8cbf7 | Page 2 | Type: prose_snippet | Section: Statement of Revenues and Expenses (in $ millions, fiscal years ended December 31)] ---\n\\| Depreciation & Amortization | 48.6 | 45.9 | | Interest Expense | 22.1 | 23.4 | | Total Expenses | 213.5 | 204.5 | | Net Income | 92.2 | 84.2 |\n\n--- [Node ec4f9e7b-7b7c-495c-b785-777c3f3493ba | Page 2 | Type: table | Section: Statement of Revenues and Expenses (in $ millions, fiscal years ended December 31)] ---\n| \\ |\n| Depreciation | & | Amortization | \\| 48.6 \\| 45.9 \\ |\n|---|---|---|---|---|\n| \\ |\n| Interest | Expense \\ |\n| 22.1 \\ |\n| 23.4 \\ |\n| \\| Total | Expenses | \\| 213.5 | \\ |\n| 204.5 \\ |\n| \\| Net | Income | \\| 92.2 \\ |\n| 84.2 \\ |",
+ "response": {
+  "entities": [
+   {
+    "name": "Meridian Water Utility",
+    "entity_type": "company",
+    "parent_entity_name": null
+   }
+  ],
+  "observations": [],
+  "tables": [
+   {
+    "entity_name": "Meridian Water Utility",
+    "table_title": "Statement of Revenues and Expenses (in $ millions, fiscal years ended December 31)",
+    "statement_type": "income_statement",
+    "statement_section": null,
+    "scope": "consolidated",
+    "scope_name": null,
+    "currency": "USD",
+    "unit_scale": "millions",
+    "unit": null,
+    "source_page": 2,
+    "columns": [
+     {
+      "key": "c1",
+      "header": "FY2025",
+      "period_label": "FY2025",
+      "period_kind": "for_period",
+      "period_start": "2025-01-01",
+      "period_end": "2025-12-31",
+      "period_granularity": "year",
+      "breakdown": null,
+      "entity_name": null,
+      "scope": null,
+      "scope_name": null,
+      "unit": null,
+      "value_type": null
+     },
+     {
+      "key": "c2",
+      "header": "FY2024",
+      "period_label": "FY2024",
+      "period_kind": "for_period",
+      "period_start": "2024-01-01",
+      "period_end": "2024-12-31",
+      "period_granularity": "year",
+      "breakdown": null,
+      "entity_name": null,
+      "scope": null,
+      "scope_name": null,
+      "unit": null,
+      "value_type": null
+     }
+    ],
+    "rows": [
+     {
+      "label": "Water Sales Revenue",
+      "group": null,
+      "metric_code": "revenue",
+      "value_type": "amount",
+      "unit_scale": null,
+      "unit": null,
+      "currency": null,
+      "breakdown": null,
+      "scope": null,
+      "scope_name": null,
+      "counterparty_name": null,
+      "period_label": null,
+      "period_start": null,
+      "period_end": null,
+      "period_granularity": null,
+      "source_page": null,
+      "is_total": false,
+      "sum_of_rows": [],
+      "cells": {
+       "c1": "210.4",
+       "c2": "198.6"
+      },
+      "footnote_refs": []
+     },
+     {
+      "label": "Wastewater Fees",
+      "group": null,
+      "metric_code": "wastewater_revenue",
+      "value_type": "amount",
+      "unit_scale": null,
+      "unit": null,
+      "currency": null,
+      "breakdown": null,
+      "scope": null,
+      "scope_name": null,
+      "counterparty_name": null,
+      "period_label": null,
+      "period_start": null,
+      "period_end": null,
+      "period_granularity": null,
+      "source_page": null,
+      "is_total": false,
+      "sum_of_rows": [],
+      "cells": {
+       "c1": "95.3",
+       "c2": "90.1"
+      },
+      "footnote_refs": []
+     },
+     {
+      "label": "Total Operating Revenues",
+      "group": null,
+      "metric_code": "operating_revenue",
+      "value_type": "amount",
+      "unit_scale": null,
+      "unit": null,
+      "currency": null,
+      "breakdown": null,
+      "scope": null,
+      "scope_name": null,
+      "counterparty_name": null,
+      "period_label": null,
+      "period_start": null,
+      "period_end": null,
+      "period_granularity": null,
+      "source_page": null,
+      "is_total": true,
+      "sum_of_rows": [
+       0,
+       1
+      ],
+      "cells": {
+       "c1": "305.7",
+       "c2": "288.7"
+      },
+      "footnote_refs": []
+     },
+     {
+      "label": "Operations and Maintenance",
+      "group": "Expenses",
+      "metric_code": "operating_expenses",
+      "value_type": "amount",
+      "unit_scale": null,
+      "unit": null,
+      "currency": null,
+      "breakdown": null,
+      "scope": null,
+      "scope_name": null,
+      "counterparty_name": null,
+      "period_label": null,
+      "period_start": null,
+      "period_end": null,
+      "period_granularity": null,
+      "source_page": null,
+      "is_total": false,
+      "sum_of_rows": [],
+      "cells": {
+       "c1": "142.8",
+       "c2": "135.2"
+      },
+      "footnote_refs": []
+     },
+     {
+      "label": "Depreciation & Amortization",
+      "group": "Expenses",
+      "metric_code": "depreciation_and_amortization",
+      "value_type": "amount",
+      "unit_scale": null,
+      "unit": null,
+      "currency": null,
+      "breakdown": null,
+      "scope": null,
+      "scope_name": null,
+      "counterparty_name": null,
+      "period_label": null,
+      "period_start": null,
+      "period_end": null,
+      "period_granularity": null,
+      "source_page": 2,
+      "is_total": false,
+      "sum_of_rows": [],
+      "cells": {
+       "c1": "48.6",
+       "c2": "45.9"
+      },
+      "footnote_refs": []
+     },
+     {
+      "label": "Interest Expense",
+      "group": "Expenses",
+      "metric_code": "interest_expense",
+      "value_type": "amount",
+      "unit_scale": null,
+      "unit": null,
+      "currency": null,
+      "breakdown": null,
+      "scope": null,
+      "scope_name": null,
+      "counterparty_name": null,
+      "period_label": null,
+      "period_start": null,
+      "period_end": null,
+      "period_granularity": null,
+      "source_page": 2,
+      "is_total": false,
+      "sum_of_rows": [],
+      "cells": {
+       "c1": "22.1",
+       "c2": "23.4"
+      },
+      "footnote_refs": []
+     },
+     {
+      "label": "Total Expenses",
+      "group": "Expenses",
+      "metric_code": "total_expenses",
+      "value_type": "amount",
+      "unit_scale": null,
+      "unit": null,
+      "currency": null,
+      "breakdown": null,
+      "scope": null,
+      "scope_name": null,
+      "counterparty_name": null,
+      "period_label": null,
+      "period_start": null,
+      "period_end": null,
+      "period_granularity": null,
+      "source_page": 2,
+      "is_total": true,
+      "sum_of_rows": [],
+      "cells": {
+       "c1": "213.5",
+       "c2": "204.5"
+      },
+      "footnote_refs": []
+     },
+     {
+      "label": "Net Income",
+      "group": null,
+      "metric_code": "net_income",
+      "value_type": "amount",
+      "unit_scale": null,
+      "unit": null,
+      "currency": null,
+      "breakdown": null,
+      "scope": null,
+      "scope_name": null,
+      "counterparty_name": null,
+      "period_label": null,
+      "period_start": null,
+      "period_end": null,
+      "period_granularity": null,
+      "source_page": 2,
+      "is_total": false,
+      "sum_of_rows": [],
+      "cells": {
+       "c1": "92.2",
+       "c2": "84.2"
+      },
+      "footnote_refs": []
+     }
+    ]
+   }
+  ],
+  "notes": ""
+ },
+ "usage": {
+  "model_used": "openai/gpt-6-luna",
+  "prompt_tokens": 5856,
+  "completion_tokens": 544,
+  "cost_usd": 0.000598265
+ }
+}

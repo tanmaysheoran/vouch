@@ -1,0 +1,312 @@
+{
+ "key": "5dff088a7caf24a3b5debc6c6ecc91cd69c7a613f6c79f9dd1002c14693ed83c",
+ "recorded_at": "2026-12-11T06:56:31.808154+00:00",
+ "kind": "extract",
+ "model": "openai/gpt-6-luna",
+ "tier": "primary",
+ "doc_id": "78680664-0d25-4d6f-8cef-ecaebe5cd7ec",
+ "filename": "apex_q4_2025_expanded.pdf",
+ "bundle_index": 0,
+ "pages": [
+  1
+ ],
+ "node_ids": [
+  "9e7376e5-e0e4-4166-9d14-7c6410992a2f",
+  "8c6563b2-9558-4e50-b6d5-96e51b33a1dd"
+ ],
+ "error_feedback": [],
+ "image_sha256": [
+  "ad591e85399e7beb2b6ad519433aea62287de6ef3d388ad100af3af0ae257ed8"
+ ],
+ "prompt": "Document: apex_q4_2025_expanded.pdf\n\n--- [Node 8c6563b2-9558-4e50-b6d5-96e51b33a1dd | Page 1 | Type: prose_snippet] ---\nApex Infra Fund II - Q4 2025 Expanded Financial Statements Consolidated Financial Summary (in $ millions) |:---------------------------|:-------| | Operating Expenses          | 22.0    | | Operating Income            | 74.0    | | Depreciation & Amortization | 10.0    | | Interest Expense            | 6.0     || Net Income | 54.0 |\n\n--- [Node 9e7376e5-e0e4-4166-9d14-7c6410992a2f | Page 1 | Type: table] ---\n| Apex Infra | Fund II - | Q4 2025 Expanded Financial Statements |\n|---|---|---|\n| **Consolidated** | **Financial** | **Summary (in $ millions)** |\n| \\| Metric | \\| Q4 | 2025 \\ |\n|  | \\|:---------------------------\\|:-------\\ |\n| \\| Revenue | \\| 160.0 | \\ |\n| \\| Cost of Revenue | \\| 64.0 | \\ |\n| \\| Gross Profit | \\| 96.0 | \\ |\n| \\| Operating Expenses | \\| 22.0 | \\ |\n| \\| Operating Income | \\| 74.0 | \\ |\n| \\| Depreciation & | Amortization \\| 10.0 | \\ |\n| \\| EBITDA | \\| 84.0 | \\ |\n| \\| Interest Expense | \\| 6.0 | \\ |\n| \\| Tax Expense | \\| 14.0 | \\ |\n| \\| Net Income | \\| 54.0 | \\ |\n| Metric | Q4 2025 |\n| Revenue | 160.0 |\n| Cost of Revenue | 64.0 |\n| Gross Profit | 96.0 |\n| EBITDA | 84.0 |\n| Tax Expense | 14.0 |",
+ "response": {
+  "entities": [
+   {
+    "name": "Apex Infra Fund II",
+    "entity_type": "fund",
+    "parent_entity_name": null
+   }
+  ],
+  "observations": [],
+  "tables": [
+   {
+    "entity_name": "Apex Infra Fund II",
+    "table_title": "Consolidated Financial Summary (in $ millions)",
+    "statement_type": "income_statement",
+    "statement_section": null,
+    "scope": "consolidated",
+    "scope_name": null,
+    "currency": "USD",
+    "unit_scale": "millions",
+    "unit": null,
+    "source_page": 1,
+    "columns": [
+     {
+      "key": "c1",
+      "header": "Q4 2025",
+      "period_label": "Q4 2025",
+      "period_kind": "for_period",
+      "period_start": "2025-10-01",
+      "period_end": "2025-12-31",
+      "period_granularity": "quarter",
+      "breakdown": null,
+      "entity_name": null,
+      "scope": null,
+      "scope_name": null,
+      "unit": null,
+      "value_type": null
+     }
+    ],
+    "rows": [
+     {
+      "label": "Revenue",
+      "group": null,
+      "metric_code": "revenue",
+      "value_type": "amount",
+      "unit_scale": null,
+      "unit": null,
+      "currency": null,
+      "breakdown": null,
+      "scope": null,
+      "scope_name": null,
+      "counterparty_name": null,
+      "period_label": null,
+      "period_start": null,
+      "period_end": null,
+      "period_granularity": null,
+      "source_page": null,
+      "is_total": false,
+      "sum_of_rows": [],
+      "cells": {
+       "c1": "160.0"
+      },
+      "footnote_refs": []
+     },
+     {
+      "label": "Cost of Revenue",
+      "group": null,
+      "metric_code": "cost_of_revenue",
+      "value_type": "amount",
+      "unit_scale": null,
+      "unit": null,
+      "currency": null,
+      "breakdown": null,
+      "scope": null,
+      "scope_name": null,
+      "counterparty_name": null,
+      "period_label": null,
+      "period_start": null,
+      "period_end": null,
+      "period_granularity": null,
+      "source_page": null,
+      "is_total": false,
+      "sum_of_rows": [],
+      "cells": {
+       "c1": "64.0"
+      },
+      "footnote_refs": []
+     },
+     {
+      "label": "Gross Profit",
+      "group": null,
+      "metric_code": "gross_profit",
+      "value_type": "amount",
+      "unit_scale": null,
+      "unit": null,
+      "currency": null,
+      "breakdown": null,
+      "scope": null,
+      "scope_name": null,
+      "counterparty_name": null,
+      "period_label": null,
+      "period_start": null,
+      "period_end": null,
+      "period_granularity": null,
+      "source_page": null,
+      "is_total": false,
+      "sum_of_rows": [],
+      "cells": {
+       "c1": "96.0"
+      },
+      "footnote_refs": []
+     },
+     {
+      "label": "Operating Expenses",
+      "group": null,
+      "metric_code": "operating_expenses",
+      "value_type": "amount",
+      "unit_scale": null,
+      "unit": null,
+      "currency": null,
+      "breakdown": null,
+      "scope": null,
+      "scope_name": null,
+      "counterparty_name": null,
+      "period_label": null,
+      "period_start": null,
+      "period_end": null,
+      "period_granularity": null,
+      "source_page": null,
+      "is_total": false,
+      "sum_of_rows": [],
+      "cells": {
+       "c1": "22.0"
+      },
+      "footnote_refs": []
+     },
+     {
+      "label": "Operating Income",
+      "group": null,
+      "metric_code": "operating_income",
+      "value_type": "amount",
+      "unit_scale": null,
+      "unit": null,
+      "currency": null,
+      "breakdown": null,
+      "scope": null,
+      "scope_name": null,
+      "counterparty_name": null,
+      "period_label": null,
+      "period_start": null,
+      "period_end": null,
+      "period_granularity": null,
+      "source_page": null,
+      "is_total": false,
+      "sum_of_rows": [],
+      "cells": {
+       "c1": "74.0"
+      },
+      "footnote_refs": []
+     },
+     {
+      "label": "Depreciation & Amortization",
+      "group": null,
+      "metric_code": "depreciation_and_amortization",
+      "value_type": "amount",
+      "unit_scale": null,
+      "unit": null,
+      "currency": null,
+      "breakdown": null,
+      "scope": null,
+      "scope_name": null,
+      "counterparty_name": null,
+      "period_label": null,
+      "period_start": null,
+      "period_end": null,
+      "period_granularity": null,
+      "source_page": null,
+      "is_total": false,
+      "sum_of_rows": [],
+      "cells": {
+       "c1": "10.0"
+      },
+      "footnote_refs": []
+     },
+     {
+      "label": "EBITDA",
+      "group": null,
+      "metric_code": "ebitda",
+      "value_type": "amount",
+      "unit_scale": null,
+      "unit": null,
+      "currency": null,
+      "breakdown": null,
+      "scope": null,
+      "scope_name": null,
+      "counterparty_name": null,
+      "period_label": null,
+      "period_start": null,
+      "period_end": null,
+      "period_granularity": null,
+      "source_page": null,
+      "is_total": false,
+      "sum_of_rows": [],
+      "cells": {
+       "c1": "84.0"
+      },
+      "footnote_refs": []
+     },
+     {
+      "label": "Interest Expense",
+      "group": null,
+      "metric_code": "interest_expense",
+      "value_type": "amount",
+      "unit_scale": null,
+      "unit": null,
+      "currency": null,
+      "breakdown": null,
+      "scope": null,
+      "scope_name": null,
+      "counterparty_name": null,
+      "period_label": null,
+      "period_start": null,
+      "period_end": null,
+      "period_granularity": null,
+      "source_page": null,
+      "is_total": false,
+      "sum_of_rows": [],
+      "cells": {
+       "c1": "6.0"
+      },
+      "footnote_refs": []
+     },
+     {
+      "label": "Tax Expense",
+      "group": null,
+      "metric_code": "tax_expense",
+      "value_type": "amount",
+      "unit_scale": null,
+      "unit": null,
+      "currency": null,
+      "breakdown": null,
+      "scope": null,
+      "scope_name": null,
+      "counterparty_name": null,
+      "period_label": null,
+      "period_start": null,
+      "period_end": null,
+      "period_granularity": null,
+      "source_page": null,
+      "is_total": false,
+      "sum_of_rows": [],
+      "cells": {
+       "c1": "14.0"
+      },
+      "footnote_refs": []
+     },
+     {
+      "label": "Net Income",
+      "group": null,
+      "metric_code": "net_income",
+      "value_type": "amount",
+      "unit_scale": null,
+      "unit": null,
+      "currency": null,
+      "breakdown": null,
+      "scope": null,
+      "scope_name": null,
+      "counterparty_name": null,
+      "period_label": null,
+      "period_start": null,
+      "period_end": null,
+      "period_granularity": null,
+      "source_page": null,
+      "is_total": false,
+      "sum_of_rows": [],
+      "cells": {
+       "c1": "54.0"
+      },
+      "footnote_refs": []
+     }
+    ]
+   }
+  ],
+  "notes": ""
+ },
+ "usage": {
+  "model_used": "openai/gpt-6-luna",
+  "prompt_tokens": 5019,
+  "completion_tokens": 428,
+  "cost_usd": 0.00043564
+ }
+}

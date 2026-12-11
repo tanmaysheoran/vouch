@@ -1,0 +1,123 @@
+{
+ "key": "5b136e94c524d2f3da47634ddf5e22776247b50ad2d9abe7fa37d81dac7d4a62",
+ "recorded_at": "2026-12-11T06:55:43.130028+00:00",
+ "kind": "extract",
+ "model": "openai/gpt-6-luna",
+ "tier": "fallback",
+ "doc_id": "6d0b28c1-5eb5-4a2f-8da5-5f9dc42401b5",
+ "filename": "summit_fy2024_restated.pdf",
+ "bundle_index": 0,
+ "pages": [
+  1
+ ],
+ "node_ids": [
+  "3c89b3ce-2a3e-4e47-9552-0f9ad1c174ae",
+  "0769d925-2d92-4b23-be49-c4c1e4e4f75a"
+ ],
+ "error_feedback": [
+  "table 0 row 0 'Revenue' column c1 = '1,212.0' (page 1, 2023-01-01..2023-12-31): column 'FY2024' names 2024 but its period ends 2023-12-31",
+  "table 0 row 1 'Net Income' column c1 = '81.3' (page 1, 2023-01-01..2023-12-31): column 'FY2024' names 2024 but its period ends 2023-12-31"
+ ],
+ "image_sha256": [
+  "913ed02c785bebb3eae776276e721e30e84a60bb2012380b1fd3b9c14def1fba"
+ ],
+ "prompt": "Document: summit_fy2024_restated.pdf\n\n--- [Node 0769d925-2d92-4b23-be49-c4c1e4e4f75a | Page 1 | Type: section | Section: Consolidated Income Statement - As Restated (in $ millions)] ---\nConsolidated Income Statement - As Restated (in $ millions)\n\n--- [Node 3c89b3ce-2a3e-4e47-9552-0f9ad1c174ae | Page 1 | Type: table | Section: Consolidated Income Statement - As Restated (in $ millions)] ---\n| Metric | FY2024 |\n|:----------|:-------|\n| Revenue | 1,212.0 |\n| Net Income | 81.3 |\n\nYOUR PREVIOUS ANSWER FAILED THESE CHECKS. Return the full answer again with these fixed (quote the exact cell or text each number comes from, cite the page it is on, give every table column a period):\n- table 0 row 0 'Revenue' column c1 = '1,212.0' (page 1, 2023-01-01..2023-12-31): column 'FY2024' names 2024 but its period ends 2023-12-31\n- table 0 row 1 'Net Income' column c1 = '81.3' (page 1, 2023-01-01..2023-12-31): column 'FY2024' names 2024 but its period ends 2023-12-31",
+ "response": {
+  "entities": [
+   {
+    "name": "Summit Retail Group",
+    "entity_type": "company",
+    "parent_entity_name": null
+   }
+  ],
+  "observations": [],
+  "tables": [
+   {
+    "entity_name": "Summit Retail Group",
+    "table_title": "Consolidated Income Statement - As Restated (in $ millions)",
+    "statement_type": "income_statement",
+    "statement_section": null,
+    "scope": "consolidated",
+    "scope_name": null,
+    "currency": "USD",
+    "unit_scale": "millions",
+    "unit": null,
+    "source_page": 1,
+    "columns": [
+     {
+      "key": "c1",
+      "header": "FY2024",
+      "period_label": "FY2024",
+      "period_kind": "for_period",
+      "period_start": "2023-01-01",
+      "period_end": "2023-12-31",
+      "period_granularity": "year",
+      "breakdown": null,
+      "entity_name": null,
+      "scope": null,
+      "scope_name": null,
+      "unit": null,
+      "value_type": null
+     }
+    ],
+    "rows": [
+     {
+      "label": "Revenue",
+      "group": null,
+      "metric_code": "revenue",
+      "value_type": "amount",
+      "unit_scale": null,
+      "unit": null,
+      "currency": null,
+      "breakdown": null,
+      "scope": null,
+      "scope_name": null,
+      "counterparty_name": null,
+      "period_label": null,
+      "period_start": null,
+      "period_end": null,
+      "period_granularity": null,
+      "source_page": 1,
+      "is_total": false,
+      "sum_of_rows": [],
+      "cells": {
+       "c1": "1,212.0"
+      },
+      "footnote_refs": []
+     },
+     {
+      "label": "Net Income",
+      "group": null,
+      "metric_code": "net_income",
+      "value_type": "amount",
+      "unit_scale": null,
+      "unit": null,
+      "currency": null,
+      "breakdown": null,
+      "scope": null,
+      "scope_name": null,
+      "counterparty_name": null,
+      "period_label": null,
+      "period_start": null,
+      "period_end": null,
+      "period_granularity": null,
+      "source_page": 1,
+      "is_total": false,
+      "sum_of_rows": [],
+      "cells": {
+       "c1": "81.3"
+      },
+      "footnote_refs": []
+     }
+    ]
+   }
+  ],
+  "notes": ""
+ },
+ "usage": {
+  "model_used": "openai/gpt-6-luna",
+  "prompt_tokens": 4895,
+  "completion_tokens": 211,
+  "cost_usd": 0.00031163999999999996
+ }
+}

@@ -1,0 +1,187 @@
+{
+ "key": "e238f651173bf0328f5f90f949184f313fb4b590121b22ab47765bde67f0fbc9",
+ "recorded_at": "2026-12-11T06:54:31.834842+00:00",
+ "kind": "extract",
+ "model": "openai/gpt-6-luna",
+ "tier": "primary",
+ "doc_id": "e53a6dbb-5822-4305-8b58-c41db4c979ee",
+ "filename": "meridian_fy2025_continued.pdf",
+ "bundle_index": 0,
+ "pages": [
+  1
+ ],
+ "node_ids": [
+  "138002e0-5f52-4831-8ce2-9eaaaf74ec3b",
+  "9f767832-82a5-4e77-a837-abc124fc6b80"
+ ],
+ "error_feedback": [],
+ "image_sha256": [
+  "d8102fe592ddffb3f3f59542a832577d965209aa98610216b5c430335db90abc"
+ ],
+ "prompt": "Document: meridian_fy2025_continued.pdf\n\n--- [Node 138002e0-5f52-4831-8ce2-9eaaaf74ec3b | Page 1 | Type: table | Section: Statement of Revenues and Expenses (in $ millions, fiscal years ended December 31)] ---\n| Line Item | FY2025 | FY2024 |\n|:--------------------------|:------|:------|\n| Water Sales Revenue | 210.4 | 198.6 |\n| Wastewater Fees | 95.3 | 90.1 |\n| Total Operating Revenues | 305.7 | 288.7 |\n| Operations and Maintenance | 142.8 | 135.2 |\n\n--- [Node 9f767832-82a5-4e77-a837-abc124fc6b80 | Page 1 | Type: section | Section: Statement of Revenues and Expenses (in $ millions, fiscal years ended December 31)] ---\nStatement of Revenues and Expenses (in $ millions, fiscal years ended December 31)",
+ "response": {
+  "entities": [
+   {
+    "name": "Meridian Water Utility",
+    "entity_type": "company",
+    "parent_entity_name": null
+   }
+  ],
+  "observations": [],
+  "tables": [
+   {
+    "entity_name": "Meridian Water Utility",
+    "table_title": "Statement of Revenues and Expenses",
+    "statement_type": "income_statement",
+    "statement_section": null,
+    "scope": "consolidated",
+    "scope_name": null,
+    "currency": "USD",
+    "unit_scale": "millions",
+    "unit": null,
+    "source_page": 1,
+    "columns": [
+     {
+      "key": "c1",
+      "header": "FY2025",
+      "period_label": "FY2025",
+      "period_kind": "for_period",
+      "period_start": "2025-01-01",
+      "period_end": "2025-12-31",
+      "period_granularity": "year",
+      "breakdown": null,
+      "entity_name": null,
+      "scope": null,
+      "scope_name": null,
+      "unit": null,
+      "value_type": null
+     },
+     {
+      "key": "c2",
+      "header": "FY2024",
+      "period_label": "FY2024",
+      "period_kind": "for_period",
+      "period_start": "2024-01-01",
+      "period_end": "2024-12-31",
+      "period_granularity": "year",
+      "breakdown": null,
+      "entity_name": null,
+      "scope": null,
+      "scope_name": null,
+      "unit": null,
+      "value_type": null
+     }
+    ],
+    "rows": [
+     {
+      "label": "Water Sales Revenue",
+      "group": null,
+      "metric_code": "water_sales_revenue",
+      "value_type": "amount",
+      "unit_scale": null,
+      "unit": null,
+      "currency": null,
+      "breakdown": null,
+      "scope": null,
+      "scope_name": null,
+      "counterparty_name": null,
+      "period_label": null,
+      "period_start": null,
+      "period_end": null,
+      "period_granularity": null,
+      "source_page": null,
+      "is_total": false,
+      "sum_of_rows": [],
+      "cells": {
+       "c1": "210.4",
+       "c2": "198.6"
+      },
+      "footnote_refs": []
+     },
+     {
+      "label": "Wastewater Fees",
+      "group": null,
+      "metric_code": "wastewater_fees",
+      "value_type": "amount",
+      "unit_scale": null,
+      "unit": null,
+      "currency": null,
+      "breakdown": null,
+      "scope": null,
+      "scope_name": null,
+      "counterparty_name": null,
+      "period_label": null,
+      "period_start": null,
+      "period_end": null,
+      "period_granularity": null,
+      "source_page": null,
+      "is_total": false,
+      "sum_of_rows": [],
+      "cells": {
+       "c1": "95.3",
+       "c2": "90.1"
+      },
+      "footnote_refs": []
+     },
+     {
+      "label": "Total Operating Revenues",
+      "group": null,
+      "metric_code": "operating_revenue",
+      "value_type": "amount",
+      "unit_scale": null,
+      "unit": null,
+      "currency": null,
+      "breakdown": null,
+      "scope": null,
+      "scope_name": null,
+      "counterparty_name": null,
+      "period_label": null,
+      "period_start": null,
+      "period_end": null,
+      "period_granularity": null,
+      "source_page": null,
+      "is_total": false,
+      "sum_of_rows": [],
+      "cells": {
+       "c1": "305.7",
+       "c2": "288.7"
+      },
+      "footnote_refs": []
+     },
+     {
+      "label": "Operations and Maintenance",
+      "group": null,
+      "metric_code": "operations_and_maintenance_expense",
+      "value_type": "amount",
+      "unit_scale": null,
+      "unit": null,
+      "currency": null,
+      "breakdown": null,
+      "scope": null,
+      "scope_name": null,
+      "counterparty_name": null,
+      "period_label": null,
+      "period_start": null,
+      "period_end": null,
+      "period_granularity": null,
+      "source_page": null,
+      "is_total": false,
+      "sum_of_rows": [],
+      "cells": {
+       "c1": "142.8",
+       "c2": "135.2"
+      },
+      "footnote_refs": []
+     }
+    ]
+   }
+  ],
+  "notes": ""
+ },
+ "usage": {
+  "model_used": "openai/gpt-6-luna",
+  "prompt_tokens": 4787,
+  "completion_tokens": 338,
+  "cost_usd": 0.00036164
+ }
+}

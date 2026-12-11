@@ -1,0 +1,237 @@
+{
+ "key": "d5a14fafce3a8f1ae2bf670a99cc0d560bf3d1cc83519253a6ad560b8095633d",
+ "recorded_at": "2026-12-11T06:54:28.694763+00:00",
+ "kind": "extract",
+ "model": "openai/gpt-6-luna",
+ "tier": "primary",
+ "doc_id": "3b24c9af-5547-4ffb-88ca-9e242722acca",
+ "filename": "northwind_fy2025_thousands.pdf",
+ "bundle_index": 0,
+ "pages": [
+  1
+ ],
+ "node_ids": [
+  "bb1e9929-3b77-41b4-94a7-4232621ea0af",
+  "34aeeba7-01b0-490a-abf9-b69ba1315425"
+ ],
+ "error_feedback": [],
+ "image_sha256": [
+  "636c5a5fa0c2e3a76f633e0e28cfe3f6d7c7644253a53371563476df1b2fc711"
+ ],
+ "prompt": "Document: northwind_fy2025_thousands.pdf\n\n--- [Node 34aeeba7-01b0-490a-abf9-b69ba1315425 | Page 1 | Type: table] ---\n| Northwind |  | Logistics | Inc. - Annual Report 2025 |\n|---|---|---|---|\n| All figures are | for the fiscal years | ended | December 31, 2025 and 2024. |\n| **Consolidated** | **Statement** | **of** | **Operations** |\n| (in thousands) |  |  |  |\n| \\| Line Item | \\| FY2025 | \\| FY2024 | \\ |\n|  | \\|:------------------\\|:-------\\|:-------\\ |\n| \\| Revenue | \\| 482,150 | \\| 455,300 | \\ |\n| \\| Cost of | Revenue \\| 301,420 | \\| 290,110 | \\ |\n| \\| Gross | Profit \\| 180,730 | \\| 165,190 | \\ |\n| \\| Operating | Expenses \\| 95,400 | \\| 91,250 | \\ |\n| \\| Operating | Income \\| 85,330 | \\| 73,940 | \\ |\n| \\| Net Income | \\| 61,870 | \\| 52,410 | \\ |\n\n--- [Node bb1e9929-3b77-41b4-94a7-4232621ea0af | Page 1 | Type: prose_snippet] ---\nNorthwind Logistics Inc. - Annual Report 2025 All figures are for the fiscal years ended December 31, 2025 and 2024. Consolidated Statement of Operations | Line Item          | FY2025  | FY2024  | |:------------------|:-------|:-------| | Revenue            | 482,150 | 455,300 | | Cost of Revenue    | 301,420 | 290,110 | | Gross Profit       | 180,730 | 165,190 | | Operating Expenses | 95,400  | 91,250  | | Operating Income   | 85,330  | 73,940  | | Net Income         | 61,870  | 52,410  |",
+ "response": {
+  "entities": [
+   {
+    "name": "Northwind Logistics Inc.",
+    "entity_type": "company",
+    "parent_entity_name": null
+   }
+  ],
+  "observations": [],
+  "tables": [
+   {
+    "entity_name": "Northwind Logistics Inc.",
+    "table_title": "Consolidated Statement of Operations",
+    "statement_type": "income_statement",
+    "statement_section": null,
+    "scope": "consolidated",
+    "scope_name": null,
+    "currency": null,
+    "unit_scale": "thousands",
+    "unit": null,
+    "source_page": 1,
+    "columns": [
+     {
+      "key": "c1",
+      "header": "FY2025",
+      "period_label": "FY2025",
+      "period_kind": "for_period",
+      "period_start": "2025-01-01",
+      "period_end": "2025-12-31",
+      "period_granularity": "year",
+      "breakdown": null,
+      "entity_name": null,
+      "scope": null,
+      "scope_name": null,
+      "unit": null,
+      "value_type": null
+     },
+     {
+      "key": "c2",
+      "header": "FY2024",
+      "period_label": "FY2024",
+      "period_kind": "for_period",
+      "period_start": "2024-01-01",
+      "period_end": "2024-12-31",
+      "period_granularity": "year",
+      "breakdown": null,
+      "entity_name": null,
+      "scope": null,
+      "scope_name": null,
+      "unit": null,
+      "value_type": null
+     }
+    ],
+    "rows": [
+     {
+      "label": "Revenue",
+      "group": null,
+      "metric_code": "revenue",
+      "value_type": "amount",
+      "unit_scale": null,
+      "unit": null,
+      "currency": null,
+      "breakdown": null,
+      "scope": null,
+      "scope_name": null,
+      "counterparty_name": null,
+      "period_label": null,
+      "period_start": null,
+      "period_end": null,
+      "period_granularity": null,
+      "source_page": null,
+      "is_total": false,
+      "sum_of_rows": [],
+      "cells": {
+       "c1": "482,150",
+       "c2": "455,300"
+      },
+      "footnote_refs": []
+     },
+     {
+      "label": "Cost of Revenue",
+      "group": null,
+      "metric_code": "cost_of_revenue",
+      "value_type": "amount",
+      "unit_scale": null,
+      "unit": null,
+      "currency": null,
+      "breakdown": null,
+      "scope": null,
+      "scope_name": null,
+      "counterparty_name": null,
+      "period_label": null,
+      "period_start": null,
+      "period_end": null,
+      "period_granularity": null,
+      "source_page": null,
+      "is_total": false,
+      "sum_of_rows": [],
+      "cells": {
+       "c1": "301,420",
+       "c2": "290,110"
+      },
+      "footnote_refs": []
+     },
+     {
+      "label": "Gross Profit",
+      "group": null,
+      "metric_code": "gross_profit",
+      "value_type": "amount",
+      "unit_scale": null,
+      "unit": null,
+      "currency": null,
+      "breakdown": null,
+      "scope": null,
+      "scope_name": null,
+      "counterparty_name": null,
+      "period_label": null,
+      "period_start": null,
+      "period_end": null,
+      "period_granularity": null,
+      "source_page": null,
+      "is_total": false,
+      "sum_of_rows": [],
+      "cells": {
+       "c1": "180,730",
+       "c2": "165,190"
+      },
+      "footnote_refs": []
+     },
+     {
+      "label": "Operating Expenses",
+      "group": null,
+      "metric_code": "operating_expenses",
+      "value_type": "amount",
+      "unit_scale": null,
+      "unit": null,
+      "currency": null,
+      "breakdown": null,
+      "scope": null,
+      "scope_name": null,
+      "counterparty_name": null,
+      "period_label": null,
+      "period_start": null,
+      "period_end": null,
+      "period_granularity": null,
+      "source_page": null,
+      "is_total": false,
+      "sum_of_rows": [],
+      "cells": {
+       "c1": "95,400",
+       "c2": "91,250"
+      },
+      "footnote_refs": []
+     },
+     {
+      "label": "Operating Income",
+      "group": null,
+      "metric_code": "operating_income",
+      "value_type": "amount",
+      "unit_scale": null,
+      "unit": null,
+      "currency": null,
+      "breakdown": null,
+      "scope": null,
+      "scope_name": null,
+      "counterparty_name": null,
+      "period_label": null,
+      "period_start": null,
+      "period_end": null,
+      "period_granularity": null,
+      "source_page": null,
+      "is_total": false,
+      "sum_of_rows": [],
+      "cells": {
+       "c1": "85,330",
+       "c2": "73,940"
+      },
+      "footnote_refs": []
+     },
+     {
+      "label": "Net Income",
+      "group": null,
+      "metric_code": "net_income",
+      "value_type": "amount",
+      "unit_scale": null,
+      "unit": null,
+      "currency": null,
+      "breakdown": null,
+      "scope": null,
+      "scope_name": null,
+      "counterparty_name": null,
+      "period_label": null,
+      "period_start": null,
+      "period_end": null,
+      "period_granularity": null,
+      "source_page": null,
+      "is_total": false,
+      "sum_of_rows": [],
+      "cells": {
+       "c1": "61,870",
+       "c2": "52,410"
+      },
+      "footnote_refs": []
+     }
+    ]
+   }
+  ],
+  "notes": ""
+ },
+ "usage": {
+  "model_used": "openai/gpt-6-luna",
+  "prompt_tokens": 5053,
+  "completion_tokens": 393,
+  "cost_usd": 0.00042239
+ }
+}

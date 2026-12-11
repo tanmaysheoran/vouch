@@ -1,0 +1,110 @@
+{
+ "key": "ae813599a07b440bea7481668c755e6e8c1a0ba92351e78b1c048fdab329718d",
+ "recorded_at": "2026-12-11T07:01:30.121464+00:00",
+ "kind": "formula",
+ "model": "openai/gpt-6-luna",
+ "tier": "formula",
+ "context": {
+  "metrics": [
+   {
+    "canonical_code": "cost_of_revenue",
+    "display_name": "Cost of Revenue",
+    "category": "table_line_item",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "gross_profit",
+    "display_name": "Gross Profit",
+    "category": "table_line_item",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "net_income",
+    "display_name": "Net Income",
+    "category": "table_line_item",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "operating_expenses",
+    "display_name": "Operating Expenses",
+    "category": "table_line_item",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "operating_income",
+    "display_name": "Operating Income",
+    "category": "table_line_item",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "revenue",
+    "display_name": "Revenue",
+    "category": "table_line_item",
+    "value_type": "currency"
+   }
+  ],
+  "existing_formulas": [],
+  "sample_observations": [
+   {
+    "entity": "Northwind Logistics Inc.",
+    "entity_type": "company",
+    "period_start": "2025-01-01",
+    "period_end": "2025-12-31",
+    "currency": "",
+    "metrics": {
+     "revenue": 482150000.0,
+     "cost_of_revenue": 301420000.0,
+     "gross_profit": 180730000.0,
+     "operating_expenses": 95400000.0,
+     "operating_income": 85330000.0,
+     "net_income": 61870000.0
+    }
+   },
+   {
+    "entity": "Northwind Logistics Inc.",
+    "entity_type": "company",
+    "period_start": "2024-01-01",
+    "period_end": "2024-12-31",
+    "currency": "",
+    "metrics": {
+     "operating_income": 73940000.0,
+     "revenue": 455300000.0,
+     "operating_expenses": 91250000.0,
+     "cost_of_revenue": 290110000.0,
+     "net_income": 52410000.0,
+     "gross_profit": 165190000.0
+    }
+   }
+  ]
+ },
+ "response": {
+  "formulas": [
+   {
+    "name": "Gross Profit from Revenue and Cost of Revenue",
+    "target_metric_code": "gross_profit",
+    "expression": "revenue - cost_of_revenue",
+    "scope_type": "global",
+    "scope_value": null,
+    "period_alignment": "same_period",
+    "refines_formula_id": null,
+    "rationale": "Universal income-statement identity; observed values match in both sample periods."
+   },
+   {
+    "name": "Operating Income from Gross Profit and Operating Expenses",
+    "target_metric_code": "operating_income",
+    "expression": "gross_profit - operating_expenses",
+    "scope_type": "global",
+    "scope_value": null,
+    "period_alignment": "same_period",
+    "refines_formula_id": null,
+    "rationale": "Universal operating income identity; observed values match in both sample periods."
+   }
+  ]
+ },
+ "usage": {
+  "model_used": "openai/gpt-6-luna",
+  "prompt_tokens": 901,
+  "completion_tokens": 171,
+  "cost_usd": 0.00017559999999999999
+ }
+}

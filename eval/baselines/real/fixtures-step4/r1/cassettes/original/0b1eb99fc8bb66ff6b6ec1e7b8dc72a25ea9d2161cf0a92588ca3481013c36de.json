@@ -1,0 +1,237 @@
+{
+ "key": "0b1eb99fc8bb66ff6b6ec1e7b8dc72a25ea9d2161cf0a92588ca3481013c36de",
+ "recorded_at": "2026-12-11T06:52:53.547485+00:00",
+ "kind": "extract",
+ "model": "openai/gpt-6-luna",
+ "tier": "primary",
+ "doc_id": "94eb9668-260b-4d1e-a69a-2c4f012a1d3f",
+ "filename": "apex_q1_q2_2025.pdf",
+ "bundle_index": 1,
+ "pages": [
+  1
+ ],
+ "node_ids": [
+  "fb6514ed-d54c-4c47-b0c8-a6066ea84eb4",
+  "a001f1ec-fd02-426a-9019-983a0c28dec0"
+ ],
+ "error_feedback": [],
+ "image_sha256": [
+  "e7fc5050b61a64af7b5db78ab22a0fc1be286ccc132746d0f7e86d67986ee257"
+ ],
+ "prompt": "Document: apex_q1_q2_2025.pdf\n\n--- [Node a001f1ec-fd02-426a-9019-983a0c28dec0 | Page 1 | Type: table | Section: Consolidated Financial Summary (in $ millions)] ---\n| Metric | Q1 2025 | Q2 2025 |\n|:------------------|:-------|:-------|\n| Revenue | 100.0 | 120.0 |\n| Cost of Revenue | 40.0 | 48.0 |\n| Gross Profit | 60.0 | 72.0 |\n| Operating Expenses | 15.0 | 18.0 |\n| Operating Income | 45.0 | 54.0 |\n| Net Income | 30.0 | 36.0 |\n\n--- [Node fb6514ed-d54c-4c47-b0c8-a6066ea84eb4 | Page 1 | Type: section | Section: Consolidated Financial Summary (in $ millions)] ---\nConsolidated Financial Summary (in $ millions)",
+ "response": {
+  "entities": [
+   {
+    "name": "Apex Infra Fund II",
+    "entity_type": "fund",
+    "parent_entity_name": null
+   }
+  ],
+  "observations": [],
+  "tables": [
+   {
+    "entity_name": "Apex Infra Fund II",
+    "table_title": "Consolidated Financial Summary (in $ millions)",
+    "statement_type": "income_statement",
+    "statement_section": null,
+    "scope": "consolidated",
+    "scope_name": null,
+    "currency": "USD",
+    "unit_scale": "millions",
+    "unit": null,
+    "source_page": 1,
+    "columns": [
+     {
+      "key": "c1",
+      "header": "Q1 2025",
+      "period_label": "Q1 2025",
+      "period_kind": "for_period",
+      "period_start": "2025-01-01",
+      "period_end": "2025-03-31",
+      "period_granularity": "quarter",
+      "breakdown": null,
+      "entity_name": null,
+      "scope": null,
+      "scope_name": null,
+      "unit": null,
+      "value_type": null
+     },
+     {
+      "key": "c2",
+      "header": "Q2 2025",
+      "period_label": "Q2 2025",
+      "period_kind": "for_period",
+      "period_start": "2025-04-01",
+      "period_end": "2025-06-30",
+      "period_granularity": "quarter",
+      "breakdown": null,
+      "entity_name": null,
+      "scope": null,
+      "scope_name": null,
+      "unit": null,
+      "value_type": null
+     }
+    ],
+    "rows": [
+     {
+      "label": "Revenue",
+      "group": null,
+      "metric_code": "revenue",
+      "value_type": "amount",
+      "unit_scale": null,
+      "unit": null,
+      "currency": null,
+      "breakdown": null,
+      "scope": null,
+      "scope_name": null,
+      "counterparty_name": null,
+      "period_label": null,
+      "period_start": null,
+      "period_end": null,
+      "period_granularity": null,
+      "source_page": null,
+      "is_total": false,
+      "sum_of_rows": [],
+      "cells": {
+       "c1": "100.0",
+       "c2": "120.0"
+      },
+      "footnote_refs": []
+     },
+     {
+      "label": "Cost of Revenue",
+      "group": null,
+      "metric_code": "cost_of_revenue",
+      "value_type": "amount",
+      "unit_scale": null,
+      "unit": null,
+      "currency": null,
+      "breakdown": null,
+      "scope": null,
+      "scope_name": null,
+      "counterparty_name": null,
+      "period_label": null,
+      "period_start": null,
+      "period_end": null,
+      "period_granularity": null,
+      "source_page": null,
+      "is_total": false,
+      "sum_of_rows": [],
+      "cells": {
+       "c1": "40.0",
+       "c2": "48.0"
+      },
+      "footnote_refs": []
+     },
+     {
+      "label": "Gross Profit",
+      "group": null,
+      "metric_code": "gross_profit",
+      "value_type": "amount",
+      "unit_scale": null,
+      "unit": null,
+      "currency": null,
+      "breakdown": null,
+      "scope": null,
+      "scope_name": null,
+      "counterparty_name": null,
+      "period_label": null,
+      "period_start": null,
+      "period_end": null,
+      "period_granularity": null,
+      "source_page": null,
+      "is_total": false,
+      "sum_of_rows": [],
+      "cells": {
+       "c1": "60.0",
+       "c2": "72.0"
+      },
+      "footnote_refs": []
+     },
+     {
+      "label": "Operating Expenses",
+      "group": null,
+      "metric_code": "operating_expenses",
+      "value_type": "amount",
+      "unit_scale": null,
+      "unit": null,
+      "currency": null,
+      "breakdown": null,
+      "scope": null,
+      "scope_name": null,
+      "counterparty_name": null,
+      "period_label": null,
+      "period_start": null,
+      "period_end": null,
+      "period_granularity": null,
+      "source_page": null,
+      "is_total": false,
+      "sum_of_rows": [],
+      "cells": {
+       "c1": "15.0",
+       "c2": "18.0"
+      },
+      "footnote_refs": []
+     },
+     {
+      "label": "Operating Income",
+      "group": null,
+      "metric_code": "operating_income",
+      "value_type": "amount",
+      "unit_scale": null,
+      "unit": null,
+      "currency": null,
+      "breakdown": null,
+      "scope": null,
+      "scope_name": null,
+      "counterparty_name": null,
+      "period_label": null,
+      "period_start": null,
+      "period_end": null,
+      "period_granularity": null,
+      "source_page": null,
+      "is_total": false,
+      "sum_of_rows": [],
+      "cells": {
+       "c1": "45.0",
+       "c2": "54.0"
+      },
+      "footnote_refs": []
+     },
+     {
+      "label": "Net Income",
+      "group": null,
+      "metric_code": "net_income",
+      "value_type": "amount",
+      "unit_scale": null,
+      "unit": null,
+      "currency": null,
+      "breakdown": null,
+      "scope": null,
+      "scope_name": null,
+      "counterparty_name": null,
+      "period_label": null,
+      "period_start": null,
+      "period_end": null,
+      "period_granularity": null,
+      "source_page": null,
+      "is_total": false,
+      "sum_of_rows": [],
+      "cells": {
+       "c1": "30.0",
+       "c2": "36.0"
+      },
+      "footnote_refs": []
+     }
+    ]
+   }
+  ],
+  "notes": "The document image also contains a Schedule of Disbursements with one row: SolarGrid Holdings, Tranche A, Q1 2025, $14.5. Its table header and units/currency are not specified in the excerpt beyond the amount's dollar sign."
+ },
+ "usage": {
+  "model_used": "openai/gpt-6-luna",
+  "prompt_tokens": 4783,
+  "completion_tokens": 465,
+  "cost_usd": 0.00042464
+ }
+}

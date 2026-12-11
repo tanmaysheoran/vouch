@@ -1,0 +1,3072 @@
+{
+ "faulty_rows": 85,
+ "by_status": {
+  "verified": 26,
+  "gone": 37,
+  "unverified": 17,
+  "not_retested": 2,
+  "flagged": 3
+ },
+ "by_doc": {
+  "adb-financial-report-2025.pdf": {
+   "verified": 11,
+   "gone": 2
+  },
+  "calpers_acfr_2024.pdf": {
+   "verified": 10
+  },
+  "infosys-ar-26.pdf": {
+   "gone": 2,
+   "unverified": 3,
+   "verified": 2
+  },
+  "mff-ar-2025-progress-report.pdf": {
+   "verified": 1,
+   "gone": 5,
+   "unverified": 10,
+   "not_retested": 2
+  },
+  "ril_integrated_ar_2025_26.pdf": {
+   "unverified": 2,
+   "gone": 14,
+   "flagged": 3,
+   "verified": 2
+  },
+  "toyota_20f_fy2025.pdf": {
+   "gone": 6,
+   "unverified": 2
+  },
+  "wipro_20f_fy2025.pdf": {
+   "gone": 8
+  }
+ },
+ "by_kind": {
+  "currency": {
+   "gone": 1
+  },
+  "duplicate": {
+   "verified": 7
+  },
+  "entity/scope": {
+   "verified": 5,
+   "gone": 6,
+   "unverified": 2,
+   "flagged": 1
+  },
+  "metric/label": {
+   "verified": 12,
+   "gone": 19,
+   "unverified": 12,
+   "not_retested": 2,
+   "flagged": 1
+  },
+  "other": {
+   "unverified": 2
+  },
+  "period": {
+   "verified": 2,
+   "unverified": 2,
+   "gone": 15,
+   "flagged": 1
+  },
+  "scale/unit": {
+   "verified": 4,
+   "unverified": 1,
+   "gone": 4
+  },
+  "value": {
+   "gone": 2
+  }
+ },
+ "rows": [
+  {
+   "doc": "adb-financial-report-2025.pdf",
+   "faults": [
+    "wrong metric: metric_name \"Sovereign Regular\" but the row is \"Sovereign Concessional\" (line_label correct)"
+   ],
+   "kinds": [
+    "metric/label"
+   ],
+   "old": {
+    "metric_name": "Sovereign Regular",
+    "line_label": "Sovereign Concessional",
+    "value_raw": "56",
+    "unit_scale": "units",
+    "currency": null,
+    "period_start": "2024-01-01",
+    "period_end": "2024-12-31",
+    "period_granularity": "year",
+    "scope": null,
+    "source_page": 19
+   },
+   "new": {
+    "metric_name": "Sovereign Concessional",
+    "display_label": "Sovereign Concessional",
+    "line_label": "Sovereign Concessional",
+    "value_raw": "56",
+    "unit_scale": "units",
+    "unit": null,
+    "currency": null,
+    "period_start": "2024-01-01",
+    "period_end": "2024-12-31",
+    "period_granularity": "year",
+    "scope": "consolidated",
+    "scope_name": null,
+    "source_page": 19,
+    "verification_level": 1,
+    "unverified_reasons": [],
+    "review_reasons": []
+   },
+   "copies": 1,
+   "status": "verified",
+   "addressed": {
+    "metric/label": "yes"
+   }
+  },
+  {
+   "doc": "adb-financial-report-2025.pdf",
+   "faults": [
+    "wrong metric: metric_name \"Project\" but row is the subtotal \"Sovereign Concessional\" (line_label correct)"
+   ],
+   "kinds": [
+    "metric/label"
+   ],
+   "old": {
+    "metric_name": "Project",
+    "line_label": "Sovereign Concessional",
+    "value_raw": "2015",
+    "unit_scale": "millions",
+    "currency": "USD",
+    "period_start": "2025-01-01",
+    "period_end": "2025-12-31",
+    "period_granularity": "year",
+    "scope": null,
+    "source_page": 19
+   },
+   "new": {
+    "metric_name": "Sovereign Concessional",
+    "display_label": "Sovereign Concessional",
+    "line_label": "Sovereign Concessional",
+    "value_raw": "2015",
+    "unit_scale": "millions",
+    "unit": null,
+    "currency": "USD",
+    "period_start": "2025-01-01",
+    "period_end": "2025-12-31",
+    "period_granularity": "year",
+    "scope": "consolidated",
+    "scope_name": null,
+    "source_page": 19,
+    "verification_level": 1,
+    "unverified_reasons": [],
+    "review_reasons": []
+   },
+   "copies": 1,
+   "status": "verified",
+   "addressed": {
+    "metric/label": "yes"
+   }
+  },
+  {
+   "doc": "adb-financial-report-2025.pdf",
+   "faults": [
+    "unit: amount in $ million stored with currency null (checks.currency=not_stated); sub-heading reads \"Operational Highlights ($ million)\""
+   ],
+   "kinds": [
+    "scale/unit"
+   ],
+   "old": {
+    "metric_name": "Loans, EI, and ODS Disbursements",
+    "line_label": "Loans, EI, and ODS Disbursements",
+    "value_raw": "17911",
+    "unit_scale": "millions",
+    "currency": null,
+    "period_start": "2024-01-01",
+    "period_end": "2024-12-31",
+    "period_granularity": "year",
+    "scope": null,
+    "source_page": 14
+   },
+   "new": {
+    "metric_name": "Loans, EI, and ODS Disbursements",
+    "display_label": "Loans, EI, and ODS Disbursements",
+    "line_label": "Loans, EI, and ODS Disbursements",
+    "value_raw": "17911",
+    "unit_scale": "millions",
+    "unit": null,
+    "currency": "USD",
+    "period_start": "2024-01-01",
+    "period_end": "2024-12-31",
+    "period_granularity": "year",
+    "scope": "consolidated",
+    "scope_name": null,
+    "source_page": 14,
+    "verification_level": 1,
+    "unverified_reasons": [],
+    "review_reasons": []
+   },
+   "copies": 1,
+   "status": "verified",
+   "addressed": {
+    "scale/unit": "same"
+   }
+  },
+  {
+   "doc": "adb-financial-report-2025.pdf",
+   "faults": [
+    "wrong metric: metric_name \"Project\" but row is \"Policy-based\" (line_label correct)"
+   ],
+   "kinds": [
+    "metric/label"
+   ],
+   "old": {
+    "metric_name": "Project",
+    "line_label": "Policy-based",
+    "value_raw": "4294",
+    "unit_scale": "millions",
+    "currency": "USD",
+    "period_start": "2024-01-01",
+    "period_end": "2024-12-31",
+    "period_granularity": "year",
+    "scope": null,
+    "source_page": 19
+   },
+   "new": {
+    "metric_name": "Policy-based",
+    "display_label": "Policy-based",
+    "line_label": "Policy-based",
+    "value_raw": "4294",
+    "unit_scale": "millions",
+    "unit": null,
+    "currency": "USD",
+    "period_start": "2024-01-01",
+    "period_end": "2024-12-31",
+    "period_granularity": "year",
+    "scope": "consolidated",
+    "scope_name": null,
+    "source_page": 19,
+    "verification_level": 1,
+    "unverified_reasons": [],
+    "review_reasons": []
+   },
+   "copies": 1,
+   "status": "verified",
+   "addressed": {
+    "metric/label": "yes"
+   }
+  },
+  {
+   "doc": "adb-financial-report-2025.pdf",
+   "faults": [
+    "wrong metric: metric_name \"Total equity\" on the Capital Stock column of the Balance row (Total equity at 31 Dec 2025 is 58,010 in the Total column)"
+   ],
+   "kinds": [
+    "metric/label"
+   ],
+   "old": {
+    "metric_name": "Total equity",
+    "line_label": "Balance, 31 December 2025",
+    "value_raw": "7294",
+    "unit_scale": "millions",
+    "currency": "USD",
+    "period_start": "2025-12-31",
+    "period_end": "2025-12-31",
+    "period_granularity": "point_in_time",
+    "scope": null,
+    "source_page": 67
+   },
+   "new": {
+    "metric_name": "Balance, 31 December 2025",
+    "display_label": "Balance, 31 December 2025",
+    "line_label": "Balance, 31 December 2025",
+    "value_raw": "7294",
+    "unit_scale": "millions",
+    "unit": null,
+    "currency": "USD",
+    "period_start": "2025-12-31",
+    "period_end": "2025-12-31",
+    "period_granularity": "point_in_time",
+    "scope": "fund",
+    "scope_name": "Ordinary Capital Resources",
+    "source_page": 67,
+    "verification_level": 1,
+    "unverified_reasons": [],
+    "review_reasons": []
+   },
+   "copies": 1,
+   "status": "verified",
+   "addressed": {
+    "metric/label": "yes"
+   }
+  },
+  {
+   "doc": "adb-financial-report-2025.pdf",
+   "faults": [
+    "wrong metric: metric_name \"Project\" but row is \"Results-based\" (line_label correct)"
+   ],
+   "kinds": [
+    "metric/label"
+   ],
+   "old": {
+    "metric_name": "Project",
+    "line_label": "Results-based",
+    "value_raw": "212",
+    "unit_scale": "millions",
+    "currency": "USD",
+    "period_start": "2024-01-01",
+    "period_end": "2024-12-31",
+    "period_granularity": "year",
+    "scope": null,
+    "source_page": 19
+   },
+   "new": {
+    "metric_name": "Results-based",
+    "display_label": "Results-based",
+    "line_label": "Results-based",
+    "value_raw": "212",
+    "unit_scale": "millions",
+    "unit": null,
+    "currency": "USD",
+    "period_start": "2024-01-01",
+    "period_end": "2024-12-31",
+    "period_granularity": "year",
+    "scope": "consolidated",
+    "scope_name": null,
+    "source_page": 19,
+    "verification_level": 1,
+    "unverified_reasons": [],
+    "review_reasons": []
+   },
+   "copies": 1,
+   "status": "verified",
+   "addressed": {
+    "metric/label": "yes"
+   }
+  },
+  {
+   "doc": "adb-financial-report-2025.pdf",
+   "faults": [
+    "wrong metric: metric_name \"Sovereign Regular\" but the row is Sovereign Concessional > Project (group and line_label correct)"
+   ],
+   "kinds": [
+    "metric/label"
+   ],
+   "old": {
+    "metric_name": "Sovereign Regular",
+    "line_label": "Project",
+    "value_raw": "-1084",
+    "unit_scale": "millions",
+    "currency": "USD",
+    "period_start": "2024-01-01",
+    "period_end": "2025-12-31",
+    "period_granularity": "year",
+    "scope": null,
+    "source_page": 19
+   },
+   "status": "gone"
+  },
+  {
+   "doc": "adb-financial-report-2025.pdf",
+   "faults": [
+    "wrong metric: metric_name \"Total equity\" on the Net Notional Maintenance of Value column"
+   ],
+   "kinds": [
+    "metric/label"
+   ],
+   "old": {
+    "metric_name": "Total equity",
+    "line_label": "Balance, 31 December 2024",
+    "value_raw": "-1481",
+    "unit_scale": "millions",
+    "currency": "USD",
+    "period_start": "2024-12-31",
+    "period_end": "2024-12-31",
+    "period_granularity": "point_in_time",
+    "scope": null,
+    "source_page": 67
+   },
+   "new": {
+    "metric_name": "Balance, 31 December 2024",
+    "display_label": "Balance, 31 December 2024",
+    "line_label": "Balance, 31 December 2024",
+    "value_raw": "-1481",
+    "unit_scale": "millions",
+    "unit": null,
+    "currency": "USD",
+    "period_start": "2024-12-31",
+    "period_end": "2024-12-31",
+    "period_granularity": "point_in_time",
+    "scope": "fund",
+    "scope_name": "Ordinary Capital Resources",
+    "source_page": 67,
+    "verification_level": 1,
+    "unverified_reasons": [],
+    "review_reasons": []
+   },
+   "copies": 1,
+   "status": "verified",
+   "addressed": {
+    "metric/label": "yes"
+   }
+  },
+  {
+   "doc": "adb-financial-report-2025.pdf",
+   "faults": [
+    "wrong metric (minor): metric_name \"Sovereign Regular\" where the row is Sovereign Regular > Project"
+   ],
+   "kinds": [
+    "metric/label"
+   ],
+   "old": {
+    "metric_name": "Sovereign Regular",
+    "line_label": "Project",
+    "value_raw": "9047",
+    "unit_scale": "millions",
+    "currency": "USD",
+    "period_start": "2025-01-01",
+    "period_end": "2025-12-31",
+    "period_granularity": "year",
+    "scope": null,
+    "source_page": 19
+   },
+   "new": {
+    "metric_name": "Project",
+    "display_label": "Project",
+    "line_label": "Project",
+    "value_raw": "9047",
+    "unit_scale": "millions",
+    "unit": null,
+    "currency": "USD",
+    "period_start": "2025-01-01",
+    "period_end": "2025-12-31",
+    "period_granularity": "year",
+    "scope": "consolidated",
+    "scope_name": null,
+    "source_page": 19,
+    "verification_level": 1,
+    "unverified_reasons": [],
+    "review_reasons": []
+   },
+   "copies": 1,
+   "status": "verified",
+   "addressed": {
+    "metric/label": "yes"
+   }
+  },
+  {
+   "doc": "adb-financial-report-2025.pdf",
+   "faults": [
+    "unit: amount in $ million stored with currency null (checks.currency=not_stated)"
+   ],
+   "kinds": [
+    "scale/unit"
+   ],
+   "old": {
+    "metric_name": "Total",
+    "line_label": "Total",
+    "value_raw": "316",
+    "unit_scale": "millions",
+    "currency": null,
+    "period_start": "2025-01-01",
+    "period_end": "2025-12-31",
+    "period_granularity": "year",
+    "scope": null,
+    "source_page": 13
+   },
+   "new": {
+    "metric_name": "Table 2: Details of Net Unrealized Gains (Losses) for the Years Ended 31 December ($ million): Total",
+    "display_label": "Table 2: Details of Net Unrealized Gains (Losses) for the Years Ended 31 December ($ million): Total",
+    "line_label": "Total",
+    "value_raw": "316",
+    "unit_scale": "millions",
+    "unit": null,
+    "currency": "USD",
+    "period_start": "2025-01-01",
+    "period_end": "2025-12-31",
+    "period_granularity": "year",
+    "scope": "consolidated",
+    "scope_name": null,
+    "source_page": 13,
+    "verification_level": 1,
+    "unverified_reasons": [],
+    "review_reasons": []
+   },
+   "copies": 2,
+   "status": "verified",
+   "addressed": {
+    "scale/unit": "same"
+   }
+  },
+  {
+   "doc": "adb-financial-report-2025.pdf",
+   "faults": [
+    "unit: amount in $ million stored with currency null (checks.currency=not_stated)"
+   ],
+   "kinds": [
+    "scale/unit"
+   ],
+   "old": {
+    "metric_name": "Total",
+    "line_label": "Total",
+    "value_raw": "36",
+    "unit_scale": "millions",
+    "currency": null,
+    "period_start": "2024-01-01",
+    "period_end": "2024-12-31",
+    "period_granularity": "year",
+    "scope": null,
+    "source_page": 13
+   },
+   "new": {
+    "metric_name": "Table 2: Details of Net Unrealized Gains (Losses) for the Years Ended 31 December ($ million): Total",
+    "display_label": "Table 2: Details of Net Unrealized Gains (Losses) for the Years Ended 31 December ($ million): Total",
+    "line_label": "Total",
+    "value_raw": "36",
+    "unit_scale": "millions",
+    "unit": null,
+    "currency": "USD",
+    "period_start": "2024-01-01",
+    "period_end": "2024-12-31",
+    "period_granularity": "year",
+    "scope": "consolidated",
+    "scope_name": null,
+    "source_page": 13,
+    "verification_level": 1,
+    "unverified_reasons": [],
+    "review_reasons": []
+   },
+   "copies": 2,
+   "status": "verified",
+   "addressed": {
+    "scale/unit": "same"
+   }
+  },
+  {
+   "doc": "adb-financial-report-2025.pdf",
+   "faults": [
+    "wrong metric: metric_name \"Total equity\" on the Ordinary Reserve column"
+   ],
+   "kinds": [
+    "metric/label"
+   ],
+   "old": {
+    "metric_name": "Total equity",
+    "line_label": "Balance, 31 December 2024",
+    "value_raw": "47540",
+    "unit_scale": "millions",
+    "currency": "USD",
+    "period_start": "2024-12-31",
+    "period_end": "2024-12-31",
+    "period_granularity": "point_in_time",
+    "scope": null,
+    "source_page": 67
+   },
+   "new": {
+    "metric_name": "Balance, 31 December 2024",
+    "display_label": "Balance, 31 December 2024",
+    "line_label": "Balance, 31 December 2024",
+    "value_raw": "47540",
+    "unit_scale": "millions",
+    "unit": null,
+    "currency": "USD",
+    "period_start": "2024-12-31",
+    "period_end": "2024-12-31",
+    "period_granularity": "point_in_time",
+    "scope": "fund",
+    "scope_name": "Ordinary Capital Resources",
+    "source_page": 67,
+    "verification_level": 1,
+    "unverified_reasons": [],
+    "review_reasons": []
+   },
+   "copies": 1,
+   "status": "verified",
+   "addressed": {
+    "metric/label": "yes"
+   }
+  },
+  {
+   "doc": "adb-financial-report-2025.pdf",
+   "faults": [
+    "wrong value (row shift): stored -3651 under INCREASE (DECREASE) IN NET ASSETS, 2024; printed value is (3,689)"
+   ],
+   "kinds": [
+    "value"
+   ],
+   "old": {
+    "metric_name": "INCREASE (DECREASE) IN NET ASSETS",
+    "line_label": "INCREASE (DECREASE) IN NET ASSETS",
+    "value_raw": "-3651",
+    "unit_scale": "thousands",
+    "currency": "USD",
+    "period_start": "2024-01-01",
+    "period_end": "2024-12-31",
+    "period_granularity": "year",
+    "scope": null,
+    "source_page": 250
+   },
+   "status": "gone"
+  },
+  {
+   "doc": "calpers_acfr_2024.pdf",
+   "faults": [
+    "fund_column_not_recorded: Stored with no column/fund field; value is the Totals 2024 column (HCF ($16,054), CRF $0, LTCF ($156,002), Totals ($172,056)). A second copy of the same cell exists with column 'Totals'.",
+    "duplicate_sibling: same cell stored twice (extractions e91ad770 and bc5d75f4)"
+   ],
+   "kinds": [
+    "duplicate",
+    "entity/scope"
+   ],
+   "old": {
+    "metric_name": "Noncash Increase/(Decrease) in Fair Value of Investments",
+    "line_label": "Noncash Increase/(Decrease) in Fair Value of Investments",
+    "value_raw": "-172056",
+    "unit_scale": "thousands",
+    "currency": "USD",
+    "period_start": "2023-07-01",
+    "period_end": "2024-06-30",
+    "period_granularity": "year",
+    "scope": null,
+    "source_page": 56
+   },
+   "new": {
+    "metric_name": "Noncash Increase/(Decrease) in Fair Value of Investments",
+    "display_label": "Noncash Increase/(Decrease) in Fair Value of Investments",
+    "line_label": "Noncash Increase/(Decrease) in Fair Value of Investments",
+    "value_raw": "-172056",
+    "unit_scale": "thousands",
+    "unit": null,
+    "currency": "USD",
+    "period_start": "2023-07-01",
+    "period_end": "2024-06-30",
+    "period_granularity": "year",
+    "scope": "fund",
+    "scope_name": "Proprietary Funds",
+    "source_page": 56,
+    "verification_level": 1,
+    "unverified_reasons": [],
+    "review_reasons": []
+   },
+   "copies": 1,
+   "status": "verified",
+   "addressed": {
+    "entity/scope": "scope stated"
+   }
+  },
+  {
+   "doc": "calpers_acfr_2024.pdf",
+   "faults": [
+    "fund_column_not_recorded: No column recorded; ($108,821) is the Totals 2023 column (HCF $1,522 / CRF $135,900 / LTCF ($840,664) / Totals 2024 ($703,242) / Totals 2023 ($108,821)).",
+    "duplicate_sibling: duplicate of the Totals-labelled row"
+   ],
+   "kinds": [
+    "duplicate",
+    "entity/scope"
+   ],
+   "old": {
+    "metric_name": "Net Cash Provided by (Used for) Operating Activities",
+    "line_label": "Net Cash Provided by (Used for) Operating Activities",
+    "value_raw": "-108821",
+    "unit_scale": "thousands",
+    "currency": "USD",
+    "period_start": "2022-07-01",
+    "period_end": "2023-06-30",
+    "period_granularity": "year",
+    "scope": null,
+    "source_page": 56
+   },
+   "new": {
+    "metric_name": "Net Cash Provided by (Used for) Operating Activities",
+    "display_label": "Net Cash Provided by (Used for) Operating Activities",
+    "line_label": "Net Cash Provided by (Used for) Operating Activities",
+    "value_raw": "-108821",
+    "unit_scale": "thousands",
+    "unit": null,
+    "currency": "USD",
+    "period_start": "2022-07-01",
+    "period_end": "2023-06-30",
+    "period_granularity": "year",
+    "scope": "fund",
+    "scope_name": "Proprietary Funds",
+    "source_page": 56,
+    "verification_level": 1,
+    "unverified_reasons": [],
+    "review_reasons": []
+   },
+   "copies": 2,
+   "status": "verified",
+   "addressed": {
+    "entity/scope": "scope stated"
+   }
+  },
+  {
+   "doc": "calpers_acfr_2024.pdf",
+   "faults": [
+    "duplicate_sibling: each p34 cell stored twice: instant row (scope None) and a fiscal-year-span row (scope 'combined') from a second extraction"
+   ],
+   "kinds": [
+    "duplicate"
+   ],
+   "old": {
+    "metric_name": "Retirement Benefits, Investment Settlement & Other",
+    "line_label": "Retirement Benefits, Investment Settlement & Other",
+    "value_raw": "191",
+    "unit_scale": "thousands",
+    "currency": "USD",
+    "period_start": "2023-06-30",
+    "period_end": "2023-06-30",
+    "period_granularity": "point_in_time",
+    "scope": null,
+    "source_page": 34
+   },
+   "new": {
+    "metric_name": "Retirement Benefits, Investment Settlement & Other",
+    "display_label": "Retirement Benefits, Investment Settlement & Other",
+    "line_label": "Retirement Benefits, Investment Settlement & Other",
+    "value_raw": "191",
+    "unit_scale": "thousands",
+    "unit": null,
+    "currency": "USD",
+    "period_start": "2023-06-30",
+    "period_end": "2023-06-30",
+    "period_granularity": "point_in_time",
+    "scope": "fund",
+    "scope_name": "Other Defined Benefit Plan Funds",
+    "source_page": 34,
+    "verification_level": 1,
+    "unverified_reasons": [],
+    "review_reasons": []
+   },
+   "copies": 1,
+   "status": "verified",
+   "addressed": {}
+  },
+  {
+   "doc": "calpers_acfr_2024.pdf",
+   "faults": [
+    "metric_name_misleading: metric_name is 'Consolidated cash and investments' but the number is the CRF column only ($874,357 under CRF; HCF $346,604, LTCF $176,654); line_label is correct"
+   ],
+   "kinds": [
+    "metric/label"
+   ],
+   "old": {
+    "metric_name": "Consolidated cash and investments",
+    "line_label": "Cash & Cash Equivalents & Short-Term Investments",
+    "value_raw": "874357",
+    "unit_scale": "thousands",
+    "currency": "USD",
+    "period_start": "2024-06-30",
+    "period_end": "2024-06-30",
+    "period_granularity": "point_in_time",
+    "scope": null,
+    "source_page": 46
+   },
+   "new": {
+    "metric_name": "Cash & Cash Equivalents & Short-Term Investments",
+    "display_label": "Cash & Cash Equivalents & Short-Term Investments",
+    "line_label": "Cash & Cash Equivalents & Short-Term Investments",
+    "value_raw": "874357",
+    "unit_scale": "thousands",
+    "unit": null,
+    "currency": "USD",
+    "period_start": "2024-06-30",
+    "period_end": "2024-06-30",
+    "period_granularity": "point_in_time",
+    "scope": "fund",
+    "scope_name": "Enterprise Funds",
+    "source_page": 46,
+    "verification_level": 1,
+    "unverified_reasons": [],
+    "review_reasons": []
+   },
+   "copies": 1,
+   "status": "verified",
+   "addressed": {
+    "metric/label": "yes"
+   }
+  },
+  {
+   "doc": "calpers_acfr_2024.pdf",
+   "faults": [
+    "balance_stored_as_fiscal_year_span: Cash & Cash Equivalents is a June 30 balance but this copy has period 2023-07-01..2024-06-30 (scope 'combined'); an instant copy 954826ab also exists",
+    "duplicate_sibling: duplicated cell"
+   ],
+   "kinds": [
+    "duplicate",
+    "period"
+   ],
+   "old": {
+    "metric_name": "Cash & Cash Equivalents",
+    "line_label": "Cash & Cash Equivalents",
+    "value_raw": "1395",
+    "unit_scale": "thousands",
+    "currency": "USD",
+    "period_start": "2023-07-01",
+    "period_end": "2024-06-30",
+    "period_granularity": "year",
+    "scope": "combined",
+    "source_page": 34
+   },
+   "new": {
+    "metric_name": "Cash & Cash Equivalents",
+    "display_label": "Cash & Cash Equivalents",
+    "line_label": "Cash & Cash Equivalents",
+    "value_raw": "1395",
+    "unit_scale": "thousands",
+    "unit": null,
+    "currency": "USD",
+    "period_start": "2024-06-30",
+    "period_end": "2024-06-30",
+    "period_granularity": "point_in_time",
+    "scope": "fund",
+    "scope_name": "Other Defined Benefit Plan Funds",
+    "source_page": 34,
+    "verification_level": 1,
+    "unverified_reasons": [],
+    "review_reasons": []
+   },
+   "copies": 1,
+   "status": "verified",
+   "addressed": {
+    "period": "yes (now an instant)"
+   }
+  },
+  {
+   "doc": "calpers_acfr_2024.pdf",
+   "faults": [
+    "duplicate_sibling: flow cell stored twice with identical period (scope None and scope combined)"
+   ],
+   "kinds": [
+    "duplicate"
+   ],
+   "old": {
+    "metric_name": "Administrative expenses",
+    "line_label": "Administrative Expenses",
+    "value_raw": "663",
+    "unit_scale": "thousands",
+    "currency": "USD",
+    "period_start": "2023-07-01",
+    "period_end": "2024-06-30",
+    "period_granularity": "year",
+    "scope": null,
+    "source_page": 34
+   },
+   "new": {
+    "metric_name": "Administrative Expenses",
+    "display_label": "Administrative Expenses",
+    "line_label": "Administrative Expenses",
+    "value_raw": "663",
+    "unit_scale": "thousands",
+    "unit": null,
+    "currency": "USD",
+    "period_start": "2023-07-01",
+    "period_end": "2024-06-30",
+    "period_granularity": "year",
+    "scope": "fund",
+    "scope_name": "Other Defined Benefit Plan Funds",
+    "source_page": 34,
+    "verification_level": 1,
+    "unverified_reasons": [],
+    "review_reasons": []
+   },
+   "copies": 1,
+   "status": "verified",
+   "addressed": {}
+  },
+  {
+   "doc": "calpers_acfr_2024.pdf",
+   "faults": [
+    "balance_stored_as_fiscal_year_span: 'Beginning of Year' $424 (2022 column) is a balance but stored 2021-07-01..2022-06-30"
+   ],
+   "kinds": [
+    "period"
+   ],
+   "old": {
+    "metric_name": "Beginning of Year",
+    "line_label": "Beginning of Year",
+    "value_raw": "424",
+    "unit_scale": "thousands",
+    "currency": "USD",
+    "period_start": "2021-07-01",
+    "period_end": "2022-06-30",
+    "period_granularity": "year",
+    "scope": null,
+    "source_page": 177
+   },
+   "new": {
+    "metric_name": "Beginning of Year",
+    "display_label": "Beginning of Year",
+    "line_label": "Beginning of Year",
+    "value_raw": "424",
+    "unit_scale": "thousands",
+    "unit": null,
+    "currency": "USD",
+    "period_start": "2021-06-30",
+    "period_end": "2021-06-30",
+    "period_granularity": "point_in_time",
+    "scope": "fund",
+    "scope_name": "RBF",
+    "source_page": 177,
+    "verification_level": 1,
+    "unverified_reasons": [],
+    "review_reasons": []
+   },
+   "copies": 2,
+   "status": "verified",
+   "addressed": {
+    "period": "yes (now an instant)"
+   }
+  },
+  {
+   "doc": "calpers_acfr_2024.pdf",
+   "faults": [
+    "duplicate_sibling: instant copy plus a fiscal-year-span copy (scope combined)"
+   ],
+   "kinds": [
+    "duplicate"
+   ],
+   "old": {
+    "metric_name": "Total Liabilities",
+    "line_label": "Total Liabilities",
+    "value_raw": "6855",
+    "unit_scale": "thousands",
+    "currency": "USD",
+    "period_start": "2023-06-30",
+    "period_end": "2023-06-30",
+    "period_granularity": "point_in_time",
+    "scope": null,
+    "source_page": 34
+   },
+   "new": {
+    "metric_name": "Total Liabilities",
+    "display_label": "Total Liabilities",
+    "line_label": "Total Liabilities",
+    "value_raw": "6855",
+    "unit_scale": "thousands",
+    "unit": null,
+    "currency": "USD",
+    "period_start": "2023-06-30",
+    "period_end": "2023-06-30",
+    "period_granularity": "point_in_time",
+    "scope": "fund",
+    "scope_name": "Other Defined Benefit Plan Funds",
+    "source_page": 34,
+    "verification_level": 1,
+    "unverified_reasons": [],
+    "review_reasons": []
+   },
+   "copies": 1,
+   "status": "verified",
+   "addressed": {}
+  },
+  {
+   "doc": "calpers_acfr_2024.pdf",
+   "faults": [
+    "fund_column_not_recorded: No column recorded; (41,584) is the Totals 2023 column (HCF (152,386), CRF (153,992), LTCF (160,313), Totals 2024 (466,691), Totals 2023 (41,584)).",
+    "duplicate_sibling: duplicate of the Totals-labelled row"
+   ],
+   "kinds": [
+    "duplicate",
+    "entity/scope"
+   ],
+   "old": {
+    "metric_name": "Net Change in Short-Term Investments",
+    "line_label": "Net Change in Short-Term Investments",
+    "value_raw": "-41584",
+    "unit_scale": "thousands",
+    "currency": "USD",
+    "period_start": "2022-07-01",
+    "period_end": "2023-06-30",
+    "period_granularity": "year",
+    "scope": null,
+    "source_page": 56
+   },
+   "new": {
+    "metric_name": "Net Change in Short-Term Investments",
+    "display_label": "Net Change in Short-Term Investments",
+    "line_label": "Net Change in Short-Term Investments",
+    "value_raw": "-41584",
+    "unit_scale": "thousands",
+    "unit": null,
+    "currency": "USD",
+    "period_start": "2022-07-01",
+    "period_end": "2023-06-30",
+    "period_granularity": "year",
+    "scope": "fund",
+    "scope_name": "Proprietary Funds",
+    "source_page": 56,
+    "verification_level": 1,
+    "unverified_reasons": [],
+    "review_reasons": []
+   },
+   "copies": 1,
+   "status": "verified",
+   "addressed": {
+    "entity/scope": "scope stated"
+   }
+  },
+  {
+   "doc": "calpers_acfr_2024.pdf",
+   "faults": [
+    "label_truncated: stored label 'Investment Income/' ; page label is 'Investment Income/(Loss)' printed on two lines"
+   ],
+   "kinds": [
+    "metric/label"
+   ],
+   "old": {
+    "metric_name": "Investment Income",
+    "line_label": "Investment Income/",
+    "value_raw": "-324365",
+    "unit_scale": "thousands",
+    "currency": "USD",
+    "period_start": "2021-07-01",
+    "period_end": "2022-06-30",
+    "period_granularity": "year",
+    "scope": "consolidated",
+    "source_page": 174
+   },
+   "new": {
+    "metric_name": "Investment Income/(Loss)",
+    "display_label": "Investment Income/(Loss)",
+    "line_label": "Investment Income/(Loss)",
+    "value_raw": "-324365",
+    "unit_scale": "thousands",
+    "unit": null,
+    "currency": "USD",
+    "period_start": "2021-07-01",
+    "period_end": "2022-06-30",
+    "period_granularity": "year",
+    "scope": "fund",
+    "scope_name": "JRF II",
+    "source_page": 174,
+    "verification_level": 1,
+    "unverified_reasons": [],
+    "review_reasons": []
+   },
+   "copies": 1,
+   "status": "verified",
+   "addressed": {
+    "metric/label": "yes"
+   }
+  },
+  {
+   "doc": "infosys-ar-26.pdf",
+   "faults": [
+    "wrong value",
+    "wrong metric",
+    "wrong entity",
+    "wrong period (mild: point-in-time rate stored as a full-year span with label \"exchange rate\")"
+   ],
+   "kinds": [
+    "entity/scope",
+    "metric/label",
+    "value"
+   ],
+   "old": {
+    "metric_name": "GBP to INR exchange rate",
+    "line_label": "GBP to INR exchange rate",
+    "value_raw": "1312",
+    "unit_scale": "units",
+    "currency": "INR",
+    "period_start": "2025-04-01",
+    "period_end": "2026-03-31",
+    "period_granularity": "year",
+    "scope": null,
+    "source_page": 45
+   },
+   "status": "gone"
+  },
+  {
+   "doc": "infosys-ar-26.pdf",
+   "faults": [
+    "wrong metric"
+   ],
+   "kinds": [
+    "metric/label"
+   ],
+   "old": {
+    "metric_name": "Income Tax",
+    "line_label": "Service Tax",
+    "value_raw": "2",
+    "unit_scale": "crores",
+    "currency": "INR",
+    "period_start": "2026-03-31",
+    "period_end": "2026-03-31",
+    "period_granularity": "point_in_time",
+    "scope": "standalone",
+    "source_page": 204
+   },
+   "new": {
+    "metric_name": "Finance Act, 1994",
+    "display_label": "Finance Act, 1994",
+    "line_label": "Finance Act, 1994",
+    "value_raw": "2",
+    "unit_scale": "crores",
+    "unit": null,
+    "currency": "INR",
+    "period_start": "2026-03-31",
+    "period_end": "2026-03-31",
+    "period_granularity": "point_in_time",
+    "scope": "standalone",
+    "scope_name": null,
+    "source_page": 204,
+    "verification_level": 0,
+    "unverified_reasons": [
+     "currency:not_on_page"
+    ],
+    "review_reasons": []
+   },
+   "copies": 1,
+   "status": "unverified",
+   "addressed": {
+    "metric/label": "yes"
+   }
+  },
+  {
+   "doc": "infosys-ar-26.pdf",
+   "faults": [
+    "wrong metric",
+    "wrong entity/scope (implies a geographic segment)"
+   ],
+   "kinds": [
+    "entity/scope",
+    "metric/label"
+   ],
+   "old": {
+    "metric_name": "Rest of the World growth",
+    "line_label": "Revenue growth year-over-year",
+    "value_raw": "9.6",
+    "unit_scale": "units",
+    "currency": null,
+    "period_start": "2025-04-01",
+    "period_end": "2026-03-31",
+    "period_granularity": "year",
+    "scope": "consolidated",
+    "source_page": 16
+   },
+   "new": {
+    "metric_name": "growth Y-o-Y",
+    "display_label": "growth Y-o-Y",
+    "line_label": "growth Y-o-Y",
+    "value_raw": "9.6",
+    "unit_scale": "units",
+    "unit": null,
+    "currency": null,
+    "period_start": "2025-04-01",
+    "period_end": "2026-03-31",
+    "period_granularity": "year",
+    "scope": "consolidated",
+    "scope_name": null,
+    "source_page": 16,
+    "verification_level": 0,
+    "unverified_reasons": [
+     "period:not_stated"
+    ],
+    "review_reasons": []
+   },
+   "copies": 1,
+   "status": "unverified",
+   "addressed": {
+    "entity/scope": "scope stated",
+    "metric/label": "yes"
+   }
+  },
+  {
+   "doc": "infosys-ar-26.pdf",
+   "faults": [
+    "wrong metric (metric_code)"
+   ],
+   "kinds": [
+    "metric/label"
+   ],
+   "old": {
+    "metric_name": "Other",
+    "line_label": "Other",
+    "value_raw": "18",
+    "unit_scale": "units",
+    "currency": null,
+    "period_start": "2026-03-31",
+    "period_end": "2026-03-31",
+    "period_granularity": "point_in_time",
+    "scope": null,
+    "source_page": 341
+   },
+   "new": {
+    "metric_name": "Details of major plan assets into various categories \u2014 Pension: Other",
+    "display_label": "Details of major plan assets into various categories \u2014 Pension: Other",
+    "line_label": "Other",
+    "value_raw": "18",
+    "unit_scale": "units",
+    "unit": null,
+    "currency": null,
+    "period_start": "2026-03-31",
+    "period_end": "2026-03-31",
+    "period_granularity": "point_in_time",
+    "scope": "consolidated",
+    "scope_name": null,
+    "source_page": 341,
+    "verification_level": 1,
+    "unverified_reasons": [],
+    "review_reasons": []
+   },
+   "copies": 1,
+   "status": "verified",
+   "addressed": {
+    "metric/label": "check"
+   }
+  },
+  {
+   "doc": "infosys-ar-26.pdf",
+   "faults": [
+    "wrong metric"
+   ],
+   "kinds": [
+    "metric/label"
+   ],
+   "old": {
+    "metric_name": "Infrastructure",
+    "line_label": "Vehicles",
+    "value_raw": "0.1",
+    "unit_scale": "units",
+    "currency": null,
+    "period_start": "2024-04-01",
+    "period_end": "2025-03-31",
+    "period_granularity": "year",
+    "scope": "consolidated",
+    "source_page": 37
+   },
+   "status": "gone"
+  },
+  {
+   "doc": "infosys-ar-26.pdf",
+   "faults": [
+    "wrong metric (metric_code)"
+   ],
+   "kinds": [
+    "metric/label"
+   ],
+   "old": {
+    "metric_name": "Other",
+    "line_label": "Other",
+    "value_raw": "9",
+    "unit_scale": "units",
+    "currency": null,
+    "period_start": "2025-03-31",
+    "period_end": "2025-03-31",
+    "period_granularity": "point_in_time",
+    "scope": null,
+    "source_page": 341
+   },
+   "new": {
+    "metric_name": "Details of major plan assets into various categories \u2014 Pension: Other",
+    "display_label": "Details of major plan assets into various categories \u2014 Pension: Other",
+    "line_label": "Other",
+    "value_raw": "9",
+    "unit_scale": "units",
+    "unit": null,
+    "currency": null,
+    "period_start": "2025-03-31",
+    "period_end": "2025-03-31",
+    "period_granularity": "point_in_time",
+    "scope": "consolidated",
+    "scope_name": null,
+    "source_page": 341,
+    "verification_level": 1,
+    "unverified_reasons": [],
+    "review_reasons": []
+   },
+   "copies": 1,
+   "status": "verified",
+   "addressed": {
+    "metric/label": "check"
+   }
+  },
+  {
+   "doc": "infosys-ar-26.pdf",
+   "faults": [
+    "wrong metric"
+   ],
+   "kinds": [
+    "metric/label"
+   ],
+   "old": {
+    "metric_name": "Income Tax",
+    "line_label": "Service Tax",
+    "value_raw": "267",
+    "unit_scale": "crores",
+    "currency": "INR",
+    "period_start": "2026-03-31",
+    "period_end": "2026-03-31",
+    "period_granularity": "point_in_time",
+    "scope": "standalone",
+    "source_page": 204
+   },
+   "new": {
+    "metric_name": "Finance Act, 1994",
+    "display_label": "Finance Act, 1994",
+    "line_label": "Finance Act, 1994",
+    "value_raw": "267",
+    "unit_scale": "crores",
+    "unit": null,
+    "currency": "INR",
+    "period_start": "2026-03-31",
+    "period_end": "2026-03-31",
+    "period_granularity": "point_in_time",
+    "scope": "standalone",
+    "scope_name": null,
+    "source_page": 204,
+    "verification_level": 0,
+    "unverified_reasons": [
+     "on_page:number_only",
+     "currency:not_on_page"
+    ],
+    "review_reasons": []
+   },
+   "copies": 1,
+   "status": "unverified",
+   "addressed": {
+    "metric/label": "yes"
+   }
+  },
+  {
+   "doc": "mff-ar-2025-progress-report.pdf",
+   "faults": [
+    "wrong entity: attached to Chittagong-Cox's Bazar Railway Project, Phase 1 (p.14 report); page 13 is the tail of the Flood and Riverbank Erosion Risk Management Investment Program report"
+   ],
+   "kinds": [
+    "entity/scope"
+   ],
+   "old": {
+    "metric_name": "Partial cancellation of loan proceeds",
+    "line_label": "Partial cancellation of loan proceeds",
+    "value_raw": "30",
+    "unit_scale": "millions",
+    "currency": "USD",
+    "period_start": "2024-01-16",
+    "period_end": "2024-01-16",
+    "period_granularity": "point_in_time",
+    "scope": null,
+    "source_page": 13
+   },
+   "new": {
+    "metric_name": "partial cancellation of loan proceeds",
+    "display_label": "partial cancellation of loan proceeds",
+    "line_label": "partial cancellation of loan proceeds",
+    "value_raw": "30",
+    "unit_scale": "millions",
+    "unit": null,
+    "currency": "USD",
+    "period_start": "2024-01-16",
+    "period_end": "2024-01-16",
+    "period_granularity": "day",
+    "scope": "project",
+    "scope_name": "Flood and Riverbank Erosion Risk Management Investment Program",
+    "source_page": 13,
+    "verification_level": 1,
+    "unverified_reasons": [],
+    "review_reasons": []
+   },
+   "copies": 1,
+   "status": "verified",
+   "addressed": {
+    "entity/scope": "scope stated"
+   }
+  },
+  {
+   "doc": "mff-ar-2025-progress-report.pdf",
+   "faults": [
+    "wrong metric: label 'Total MFF Amount ($ Million)' on the cell under column 'ADB's own resources' (value 1780 equals the total here, so the number is right but the identity is ambiguous)"
+   ],
+   "kinds": [
+    "metric/label"
+   ],
+   "old": {
+    "metric_name": "Total MFF Amount ($ Million)",
+    "line_label": "Total MFF Amount ($ Million)",
+    "value_raw": "1780",
+    "unit_scale": "millions",
+    "currency": "USD",
+    "period_start": "2025-12-31",
+    "period_end": "2025-12-31",
+    "period_granularity": "point_in_time",
+    "scope": "other",
+    "source_page": 16
+   },
+   "status": "gone"
+  },
+  {
+   "doc": "mff-ar-2025-progress-report.pdf",
+   "faults": [
+    "wrong metric: metric_name 'Tamil Nadu Urban Flagship Investment Program - Tranche 1(Active)' on a Ulaanbaatar Tranche 2 row (line_label correct)"
+   ],
+   "kinds": [
+    "metric/label"
+   ],
+   "old": {
+    "metric_name": "Tamil Nadu Urban Flagship Investment Program - Tranche 1(Active)",
+    "line_label": "Ulaanbaatar Urban Services and Ger Areas Development Investment Program - Tranche 2 (Active)",
+    "value_raw": "100",
+    "unit_scale": "units",
+    "currency": null,
+    "period_start": "2025-12-31",
+    "period_end": "2025-12-31",
+    "period_granularity": "point_in_time",
+    "scope": "other",
+    "source_page": 49
+   },
+   "new": {
+    "metric_name": "Ulaanbaatar Urban Services and Ger Areas Development Investment Program - Tranche 2(Active)",
+    "display_label": "Ulaanbaatar Urban Services and Ger Areas Development Investment Program - Tranche 2(Active)",
+    "line_label": "Ulaanbaatar Urban Services and Ger Areas Development Investment Program - Tranche 2(Active)",
+    "value_raw": "100",
+    "unit_scale": "units",
+    "unit": null,
+    "currency": null,
+    "period_start": "2025-12-31",
+    "period_end": "2025-12-31",
+    "period_granularity": "point_in_time",
+    "scope": "project",
+    "scope_name": "Ulaanbaatar Urban Services and Ger Areas Development Investment Program",
+    "source_page": 49,
+    "verification_level": 0,
+    "unverified_reasons": [
+     "on_page:number_only",
+     "period:not_stated"
+    ],
+    "review_reasons": []
+   },
+   "copies": 1,
+   "status": "unverified",
+   "addressed": {
+    "metric/label": "yes"
+   }
+  },
+  {
+   "doc": "mff-ar-2025-progress-report.pdf",
+   "faults": [
+    "wrong metric: 'Total MFF Amount ($ Million)' = 0 is the ADB-administered funds figure; Total MFF Amount on the page is 1780"
+   ],
+   "kinds": [
+    "metric/label"
+   ],
+   "old": {
+    "metric_name": "Total MFF Amount ($ Million)",
+    "line_label": "Total MFF Amount ($ Million)",
+    "value_raw": "0",
+    "unit_scale": "millions",
+    "currency": "USD",
+    "period_start": "2025-12-31",
+    "period_end": "2025-12-31",
+    "period_granularity": "point_in_time",
+    "scope": "other",
+    "source_page": 16
+   },
+   "status": "gone"
+  },
+  {
+   "doc": "mff-ar-2025-progress-report.pdf",
+   "faults": [
+    "wrong period (low confidence): period set to the tranche's actual completion date 2025-05-06; the report is 'as of 31 December 2025' and the page gives no date for this amount"
+   ],
+   "kinds": [
+    "period"
+   ],
+   "old": {
+    "metric_name": "Assam Power Sector Investment Program - Tranche 3 (Closed(1))",
+    "line_label": "Assam Power Sector Investment Program - Tranche 3 (Closed(1))",
+    "value_raw": "0.0",
+    "unit_scale": "millions",
+    "currency": "USD",
+    "period_start": "2025-05-06",
+    "period_end": "2025-05-06",
+    "period_granularity": "point_in_time",
+    "scope": null,
+    "source_page": 30
+   },
+   "new": {
+    "metric_name": "Assam Power Sector Investment Program - Tranche 3 (Closed(1))",
+    "display_label": "Assam Power Sector Investment Program - Tranche 3 (Closed(1))",
+    "line_label": "Assam Power Sector Investment Program - Tranche 3 (Closed(1))",
+    "value_raw": "0.0",
+    "unit_scale": "millions",
+    "unit": null,
+    "currency": "USD",
+    "period_start": "2020-12-07",
+    "period_end": "2025-05-06",
+    "period_granularity": "inception_to_date",
+    "scope": "project",
+    "scope_name": "Assam Power Sector Investment Program - Tranche 3",
+    "source_page": 30,
+    "verification_level": 0,
+    "unverified_reasons": [
+     "on_page:number_only",
+     "period:not_stated"
+    ],
+    "review_reasons": []
+   },
+   "copies": 1,
+   "status": "unverified",
+   "addressed": {
+    "period": "changed"
+   }
+  },
+  {
+   "doc": "mff-ar-2025-progress-report.pdf",
+   "faults": [
+    "wrong tranche: metric_name says Tranche 1 but 100 is Tranche 2's Disb % (Tranche 1 Disb % is 96.9504); line_label truncated to 'South Asia Subregional Economic Cooperation'"
+   ],
+   "kinds": [
+    "metric/label"
+   ],
+   "old": {
+    "metric_name": "South Asia Subregional Economic Cooperation Chittagong-Cox's Bazar Railway Project, Phase 1 - Tranche 1 (Active)",
+    "line_label": "South Asia Subregional Economic Cooperation",
+    "value_raw": "100",
+    "unit_scale": "units",
+    "currency": null,
+    "period_start": "2025-12-31",
+    "period_end": "2025-12-31",
+    "period_granularity": "point_in_time",
+    "scope": null,
+    "source_page": 14
+   },
+   "new": {
+    "metric_name": "South Asia Subregional Economic Cooperation",
+    "display_label": "South Asia Subregional Economic Cooperation",
+    "line_label": "South Asia Subregional Economic Cooperation",
+    "value_raw": "100",
+    "unit_scale": "units",
+    "unit": null,
+    "currency": null,
+    "period_start": "2025-12-31",
+    "period_end": "2025-12-31",
+    "period_granularity": "point_in_time",
+    "scope": "project",
+    "scope_name": "South Asia Subregional Economic Cooperation Chittagong-Cox's Bazar Railway Project, Phase 1",
+    "source_page": 14,
+    "verification_level": 0,
+    "unverified_reasons": [
+     "period:not_stated"
+    ],
+    "review_reasons": []
+   },
+   "copies": 2,
+   "status": "unverified",
+   "addressed": {
+    "metric/label": "yes"
+   }
+  },
+  {
+   "doc": "mff-ar-2025-progress-report.pdf",
+   "faults": [
+    "wrong metric: 'Total MFF Amount' = 31.04 is the ADB-administered funds figure; Total MFF Amount is 184.24",
+    "wrong entity/scope: entity is 'Asian Development Bank'; no facility name in entity, label or dimensions (page is 49001-002 FIJ Urban Water Supply and Wastewater Management Investment Program)",
+    "unit: amount in $ million stored with currency null (checks.currency=not_stated)"
+   ],
+   "kinds": [
+    "metric/label",
+    "scale/unit"
+   ],
+   "old": {
+    "metric_name": "Total MFF Amount",
+    "line_label": "Total MFF Amount ($ Million)",
+    "value_raw": "31.04",
+    "unit_scale": "millions",
+    "currency": null,
+    "period_start": "2025-12-31",
+    "period_end": "2025-12-31",
+    "period_granularity": "point_in_time",
+    "scope": "other",
+    "source_page": 24
+   },
+   "new": {
+    "metric_name": "ADB-administered funds ($ million)",
+    "display_label": "ADB-administered funds ($ million)",
+    "line_label": "ADB-administered funds ($ million)",
+    "value_raw": "31.04",
+    "unit_scale": "millions",
+    "unit": null,
+    "currency": "USD",
+    "period_start": "2025-12-31",
+    "period_end": "2025-12-31",
+    "period_granularity": "point_in_time",
+    "scope": "project",
+    "scope_name": "Urban Water Supply and Wastewater Management Investment Program",
+    "source_page": 24,
+    "verification_level": 0,
+    "unverified_reasons": [
+     "on_page:number_only"
+    ],
+    "review_reasons": []
+   },
+   "copies": 1,
+   "status": "unverified",
+   "addressed": {
+    "metric/label": "yes",
+    "scale/unit": "same"
+   }
+  },
+  {
+   "doc": "mff-ar-2025-progress-report.pdf",
+   "faults": [
+    "wrong metric: metric_name '...Tranche 1(Active)' on a Tranche 2 row (line_label correct)"
+   ],
+   "kinds": [
+    "metric/label"
+   ],
+   "old": {
+    "metric_name": "Tamil Nadu Urban Flagship Investment Program - Tranche 1(Active)",
+    "line_label": "Tamil Nadu Urban Flagship Investment Program- Tranche 2(Active)",
+    "value_raw": "0.0",
+    "unit_scale": "millions",
+    "currency": "USD",
+    "period_start": "2025-12-31",
+    "period_end": "2025-12-31",
+    "period_granularity": "point_in_time",
+    "scope": null,
+    "source_page": 33
+   },
+   "new": {
+    "metric_name": "Tamil Nadu Urban Flagship Investment Program- Tranche 2 (Active)",
+    "display_label": "Tamil Nadu Urban Flagship Investment Program- Tranche 2 (Active)",
+    "line_label": "Tamil Nadu Urban Flagship Investment Program- Tranche 2 (Active)",
+    "value_raw": "0.0",
+    "unit_scale": "millions",
+    "unit": null,
+    "currency": "USD",
+    "period_start": "2025-12-31",
+    "period_end": "2025-12-31",
+    "period_granularity": "point_in_time",
+    "scope": "project",
+    "scope_name": "Tamil Nadu Urban Flagship Investment Program",
+    "source_page": 33,
+    "verification_level": 0,
+    "unverified_reasons": [
+     "period:not_stated"
+    ],
+    "review_reasons": []
+   },
+   "copies": 3,
+   "status": "unverified",
+   "addressed": {
+    "metric/label": "yes"
+   }
+  },
+  {
+   "doc": "mff-ar-2025-progress-report.pdf",
+   "faults": [
+    "wrong metric: metric_name 'Investment Project - Tranche 3 (Active)' on a Tranche 1 row (line_label and row dimension say Tranche 1)",
+    "entity 'Asian Development Bank' rather than the facility (facility only in line_label)"
+   ],
+   "kinds": [
+    "metric/label"
+   ],
+   "old": {
+    "metric_name": "Investment Project - Tranche 3 (Active)",
+    "line_label": "South Asia Subregional Economic Cooperation Dhaka-Northwest Corridor Road Project, Phase 2 - Tranche 1(Active)",
+    "value_raw": "98.4818",
+    "unit_scale": "units",
+    "currency": null,
+    "period_start": "2025-12-31",
+    "period_end": "2025-12-31",
+    "period_granularity": "point_in_time",
+    "scope": "other",
+    "source_page": 6
+   },
+   "status": "not_retested"
+  },
+  {
+   "doc": "mff-ar-2025-progress-report.pdf",
+   "faults": [
+    "wrong metric: metric_name '...Tranche 1(Active)' on a Tranche 2 row (line_label correct)"
+   ],
+   "kinds": [
+    "metric/label"
+   ],
+   "old": {
+    "metric_name": "Tamil Nadu Urban Flagship Investment Program - Tranche 1(Active)",
+    "line_label": "Tamil Nadu Urban Flagship Investment Program- Tranche 2(Active)",
+    "value_raw": "96.5059",
+    "unit_scale": "units",
+    "currency": null,
+    "period_start": "2025-12-31",
+    "period_end": "2025-12-31",
+    "period_granularity": "point_in_time",
+    "scope": null,
+    "source_page": 33
+   },
+   "new": {
+    "metric_name": "Tamil Nadu Urban Flagship Investment Program- Tranche 2 (Active)",
+    "display_label": "Tamil Nadu Urban Flagship Investment Program- Tranche 2 (Active)",
+    "line_label": "Tamil Nadu Urban Flagship Investment Program- Tranche 2 (Active)",
+    "value_raw": "96.5059",
+    "unit_scale": "units",
+    "unit": null,
+    "currency": null,
+    "period_start": "2025-12-31",
+    "period_end": "2025-12-31",
+    "period_granularity": "point_in_time",
+    "scope": "project",
+    "scope_name": "Tamil Nadu Urban Flagship Investment Program",
+    "source_page": 33,
+    "verification_level": 0,
+    "unverified_reasons": [
+     "period:not_stated"
+    ],
+    "review_reasons": []
+   },
+   "copies": 1,
+   "status": "unverified",
+   "addressed": {
+    "metric/label": "yes"
+   }
+  },
+  {
+   "doc": "mff-ar-2025-progress-report.pdf",
+   "faults": [
+    "wrong metric: metric_name names 'Tamil Nadu Urban Flagship Investment Program - Tranche 1(Active)' on a Ulaanbaatar row; line_label is the truncated 'Ulaanbaatar Urban' so the tranche is not stated anywhere in the row (it is Tranche 1)"
+   ],
+   "kinds": [
+    "metric/label"
+   ],
+   "old": {
+    "metric_name": "Tamil Nadu Urban Flagship Investment Program - Tranche 1(Active)",
+    "line_label": "Ulaanbaatar Urban",
+    "value_raw": "98.5968",
+    "unit_scale": "units",
+    "currency": null,
+    "period_start": "2025-12-31",
+    "period_end": "2025-12-31",
+    "period_granularity": "point_in_time",
+    "scope": "other",
+    "source_page": 48
+   },
+   "status": "gone"
+  },
+  {
+   "doc": "mff-ar-2025-progress-report.pdf",
+   "faults": [
+    "wrong entity/scope: entity 'Asian Development Bank', no facility name anywhere in the row (page is 48404-002 PAK CAREC Corridor Development Investment Program)"
+   ],
+   "kinds": [
+    "entity/scope"
+   ],
+   "old": {
+    "metric_name": "ADB-administered funds ($ Million)",
+    "line_label": "ADB-administered funds ($ million)",
+    "value_raw": "0",
+    "unit_scale": "millions",
+    "currency": "USD",
+    "period_start": "2025-12-31",
+    "period_end": "2025-12-31",
+    "period_granularity": "point_in_time",
+    "scope": null,
+    "source_page": 59
+   },
+   "new": {
+    "metric_name": "Central Asia Regional Economic Cooperation Corridor Development Investment Program (Tranche 2)(Active)",
+    "display_label": "Central Asia Regional Economic Cooperation Corridor Development Investment Program (Tranche 2)(Active)",
+    "line_label": "Central Asia Regional Economic Cooperation Corridor Development Investment Program (Tranche 2)(Active)",
+    "value_raw": "0.0",
+    "unit_scale": "millions",
+    "unit": null,
+    "currency": "USD",
+    "period_start": "2025-12-31",
+    "period_end": "2025-12-31",
+    "period_granularity": "point_in_time",
+    "scope": "project",
+    "scope_name": "Central Asia Regional Economic Cooperation Corridor Development Investment Program",
+    "source_page": 59,
+    "verification_level": 0,
+    "unverified_reasons": [
+     "on_page:number_only",
+     "period:not_stated"
+    ],
+    "review_reasons": []
+   },
+   "copies": 3,
+   "status": "unverified",
+   "addressed": {
+    "entity/scope": "scope stated"
+   }
+  },
+  {
+   "doc": "mff-ar-2025-progress-report.pdf",
+   "faults": [
+    "wrong metric: metric_name 'Tamil Nadu ... Tranche 1(Active)' on a Ulaanbaatar Tranche 3 row (line_label correct)"
+   ],
+   "kinds": [
+    "metric/label"
+   ],
+   "old": {
+    "metric_name": "Tamil Nadu Urban Flagship Investment Program - Tranche 1(Active)",
+    "line_label": "Ulaanbaatar Urban Services and Ger Areas Development Investment Program - Tranche 3 (Active)",
+    "value_raw": "93.1725",
+    "unit_scale": "units",
+    "currency": null,
+    "period_start": "2025-12-31",
+    "period_end": "2025-12-31",
+    "period_granularity": "point_in_time",
+    "scope": "other",
+    "source_page": 49
+   },
+   "new": {
+    "metric_name": "Ulaanbaatar Urban Services and Ger Areas Development Investment Program - Tranche 3(Active)",
+    "display_label": "Ulaanbaatar Urban Services and Ger Areas Development Investment Program - Tranche 3(Active)",
+    "line_label": "Ulaanbaatar Urban Services and Ger Areas Development Investment Program - Tranche 3(Active)",
+    "value_raw": "93.1725",
+    "unit_scale": "units",
+    "unit": null,
+    "currency": null,
+    "period_start": "2025-12-31",
+    "period_end": "2025-12-31",
+    "period_granularity": "point_in_time",
+    "scope": "project",
+    "scope_name": "Ulaanbaatar Urban Services and Ger Areas Development Investment Program",
+    "source_page": 49,
+    "verification_level": 0,
+    "unverified_reasons": [
+     "on_page:number_only",
+     "period:not_stated"
+    ],
+    "review_reasons": []
+   },
+   "copies": 1,
+   "status": "unverified",
+   "addressed": {
+    "metric/label": "yes"
+   }
+  },
+  {
+   "doc": "mff-ar-2025-progress-report.pdf",
+   "faults": [
+    "wrong tranche: metric_name says Tranche 1 but 332.0 is Tranche 2's ADB own sources (Tranche 1 is 275.9); line_label truncated"
+   ],
+   "kinds": [
+    "metric/label"
+   ],
+   "old": {
+    "metric_name": "South Asia Subregional Economic Cooperation Chittagong-Cox's Bazar Railway Project, Phase 1 - Tranche 1 (Active)",
+    "line_label": "South Asia Subregional Economic Cooperation",
+    "value_raw": "332.0",
+    "unit_scale": "millions",
+    "currency": "USD",
+    "period_start": "2025-12-31",
+    "period_end": "2025-12-31",
+    "period_granularity": "point_in_time",
+    "scope": null,
+    "source_page": 14
+   },
+   "status": "gone"
+  },
+  {
+   "doc": "mff-ar-2025-progress-report.pdf",
+   "faults": [
+    "wrong period (low confidence): period = actual completion date 2025-02-05, not an as-of date",
+    "entity 'Asian Development Bank' rather than the facility (facility only in line_label)"
+   ],
+   "kinds": [
+    "metric/label",
+    "period"
+   ],
+   "old": {
+    "metric_name": "Green Power Development and Energy Efficiency Improvement Investment Program - Tranche 2 Closed(1)",
+    "line_label": "Green Power Development and Energy Efficiency Improvement Investment Program - Tranche 2 Closed(1)",
+    "value_raw": "143.2",
+    "unit_scale": "millions",
+    "currency": "USD",
+    "period_start": "2025-02-05",
+    "period_end": "2025-02-05",
+    "period_granularity": "point_in_time",
+    "scope": null,
+    "source_page": 81
+   },
+   "status": "gone"
+  },
+  {
+   "doc": "mff-ar-2025-progress-report.pdf",
+   "faults": [
+    "wrong metric: metric_name 'Tamil Nadu ... Tranche 1(Active)' on a Ulaanbaatar Tranche 2 row (line_label correct)"
+   ],
+   "kinds": [
+    "metric/label"
+   ],
+   "old": {
+    "metric_name": "Tamil Nadu Urban Flagship Investment Program - Tranche 1(Active)",
+    "line_label": "Ulaanbaatar Urban Services and Ger Areas Development Investment Program - Tranche 2 (Active)",
+    "value_raw": "0.0",
+    "unit_scale": "millions",
+    "currency": "USD",
+    "period_start": "2025-12-31",
+    "period_end": "2025-12-31",
+    "period_granularity": "point_in_time",
+    "scope": "other",
+    "source_page": 49
+   },
+   "new": {
+    "metric_name": "Ulaanbaatar Urban Services and Ger Areas Development Investment Program - Tranche 2(Active)",
+    "display_label": "Ulaanbaatar Urban Services and Ger Areas Development Investment Program - Tranche 2(Active)",
+    "line_label": "Ulaanbaatar Urban Services and Ger Areas Development Investment Program - Tranche 2(Active)",
+    "value_raw": "0.0",
+    "unit_scale": "millions",
+    "unit": null,
+    "currency": "USD",
+    "period_start": "2025-12-31",
+    "period_end": "2025-12-31",
+    "period_granularity": "point_in_time",
+    "scope": "project",
+    "scope_name": "Ulaanbaatar Urban Services and Ger Areas Development Investment Program",
+    "source_page": 49,
+    "verification_level": 0,
+    "unverified_reasons": [
+     "on_page:number_only",
+     "period:not_stated"
+    ],
+    "review_reasons": []
+   },
+   "copies": 2,
+   "status": "unverified",
+   "addressed": {
+    "metric/label": "yes"
+   }
+  },
+  {
+   "doc": "mff-ar-2025-progress-report.pdf",
+   "faults": [
+    "wrong metric (minor): metric_name and line_label are just 'Amount'; the identity (ADB's own resources) exists only in dimensions.column"
+   ],
+   "kinds": [
+    "metric/label"
+   ],
+   "old": {
+    "metric_name": "Amount",
+    "line_label": "Amount",
+    "value_raw": "273",
+    "unit_scale": "millions",
+    "currency": "USD",
+    "period_start": "2025-12-31",
+    "period_end": "2025-12-31",
+    "period_granularity": "point_in_time",
+    "scope": null,
+    "source_page": 52
+   },
+   "new": {
+    "metric_name": "ADB's own resources ($ million)",
+    "display_label": "ADB's own resources ($ million)",
+    "line_label": "ADB's own resources ($ million)",
+    "value_raw": "273",
+    "unit_scale": "millions",
+    "unit": null,
+    "currency": "USD",
+    "period_start": "2025-12-31",
+    "period_end": "2025-12-31",
+    "period_granularity": "point_in_time",
+    "scope": "project",
+    "scope_name": "Aimags and Soums Green Regional Development Investment Program",
+    "source_page": 52,
+    "verification_level": 0,
+    "unverified_reasons": [
+     "on_page:number_only",
+     "period:not_stated"
+    ],
+    "review_reasons": []
+   },
+   "copies": 1,
+   "status": "unverified",
+   "addressed": {
+    "metric/label": "check"
+   }
+  },
+  {
+   "doc": "mff-ar-2025-progress-report.pdf",
+   "faults": [
+    "entity 'Asian Development Bank' rather than the facility (facility only in line_label)"
+   ],
+   "kinds": [
+    "metric/label"
+   ],
+   "old": {
+    "metric_name": "Investment Project - Tranche 3 (Active)",
+    "line_label": "South Asia Subregional Economic Cooperation Dhaka-Northwest Corridor Road Project, Phase 2 (Tranche 3)(Active)",
+    "value_raw": "97.3656",
+    "unit_scale": "units",
+    "currency": null,
+    "period_start": "2025-12-31",
+    "period_end": "2025-12-31",
+    "period_granularity": "point_in_time",
+    "scope": "other",
+    "source_page": 6
+   },
+   "status": "not_retested"
+  },
+  {
+   "doc": "ril_integrated_ar_2025_26.pdf",
+   "faults": [
+    "wrong metric",
+    "label"
+   ],
+   "kinds": [
+    "metric/label"
+   ],
+   "old": {
+    "metric_name": "Group share of net profit",
+    "line_label": "Group share of net profit",
+    "value_raw": "70",
+    "unit_scale": "crores",
+    "currency": "INR",
+    "period_start": "2025-04-01",
+    "period_end": "2026-03-31",
+    "period_granularity": "year",
+    "scope": "consolidated",
+    "source_page": 96
+   },
+   "new": {
+    "metric_name": "Group\u2019s share of net profit",
+    "display_label": "Group\u2019s share of net profit",
+    "line_label": "Group\u2019s share of net profit",
+    "value_raw": "70",
+    "unit_scale": "crores",
+    "unit": null,
+    "currency": "INR",
+    "period_start": "2025-04-01",
+    "period_end": "2026-03-31",
+    "period_granularity": "year",
+    "scope": "consolidated",
+    "scope_name": null,
+    "source_page": 96,
+    "verification_level": 0,
+    "unverified_reasons": [
+     "period:not_stated"
+    ],
+    "review_reasons": []
+   },
+   "copies": 1,
+   "status": "unverified",
+   "addressed": {
+    "metric/label": "check"
+   }
+  },
+  {
+   "doc": "ril_integrated_ar_2025_26.pdf",
+   "faults": [
+    "wrong scale",
+    "scale_unit",
+    "label"
+   ],
+   "kinds": [
+    "metric/label",
+    "scale/unit"
+   ],
+   "old": {
+    "metric_name": "Gasoil",
+    "line_label": "PX and By-products",
+    "value_raw": "1.4",
+    "unit_scale": "units",
+    "currency": null,
+    "period_start": "2025-04-01",
+    "period_end": "2026-03-31",
+    "period_granularity": "year",
+    "scope": null,
+    "source_page": 13
+   },
+   "status": "gone"
+  },
+  {
+   "doc": "ril_integrated_ar_2025_26.pdf",
+   "faults": [
+    "wrong period",
+    "period"
+   ],
+   "kinds": [
+    "period"
+   ],
+   "old": {
+    "metric_name": "Current prepaid finance charges included",
+    "line_label": "Current prepaid finance charges included",
+    "value_raw": "250",
+    "unit_scale": "crores",
+    "currency": "INR",
+    "period_start": "2025-04-01",
+    "period_end": "2026-03-31",
+    "period_granularity": "year",
+    "scope": null,
+    "source_page": 73
+   },
+   "status": "gone"
+  },
+  {
+   "doc": "ril_integrated_ar_2025_26.pdf",
+   "faults": [
+    "wrong period",
+    "period"
+   ],
+   "kinds": [
+    "period"
+   ],
+   "old": {
+    "metric_name": "Secured borrowings by hypothecation of plant and machinery and related assets",
+    "line_label": "Previous-year secured borrowings hypothecated at Hazira and Dahej",
+    "value_raw": "1000",
+    "unit_scale": "crores",
+    "currency": "INR",
+    "period_start": "2024-04-01",
+    "period_end": "2025-03-31",
+    "period_granularity": "year",
+    "scope": null,
+    "source_page": 73
+   },
+   "status": "gone"
+  },
+  {
+   "doc": "ril_integrated_ar_2025_26.pdf",
+   "faults": [
+    "wrong entity",
+    "entity_scope"
+   ],
+   "kinds": [
+    "entity/scope"
+   ],
+   "old": {
+    "metric_name": "Revenue from Operations",
+    "line_label": "Revenue",
+    "value_raw": "662401",
+    "unit_scale": "crores",
+    "currency": "INR",
+    "period_start": "2025-04-01",
+    "period_end": "2026-03-31",
+    "period_granularity": "year",
+    "scope": null,
+    "source_page": 13
+   },
+   "new": {
+    "metric_name": "O2C Revenue",
+    "display_label": "O2C Revenue",
+    "line_label": "O2C Revenue",
+    "value_raw": "662401",
+    "unit_scale": "crores",
+    "unit": null,
+    "currency": "INR",
+    "period_start": "2025-04-01",
+    "period_end": "2026-03-31",
+    "period_granularity": "year",
+    "scope": "segment",
+    "scope_name": "Oil to Chemicals",
+    "source_page": 13,
+    "verification_level": 0,
+    "unverified_reasons": [
+     "period:not_stated",
+     "currency:contradicted",
+     "needs_review"
+    ],
+    "review_reasons": [
+     "currency_contradicted"
+    ]
+   },
+   "copies": 1,
+   "status": "flagged",
+   "addressed": {
+    "entity/scope": "scope stated"
+   }
+  },
+  {
+   "doc": "ril_integrated_ar_2025_26.pdf",
+   "faults": [
+    "wrong period",
+    "period"
+   ],
+   "kinds": [
+    "period"
+   ],
+   "old": {
+    "metric_name": "Secured borrowings by hypothecation of plant and machinery and related assets",
+    "line_label": "Previous-year secured borrowings hypothecated at Hazira, Dahej, Patalganga, Nagothane and Silvassa",
+    "value_raw": "20415",
+    "unit_scale": "crores",
+    "currency": "INR",
+    "period_start": "2024-04-01",
+    "period_end": "2025-03-31",
+    "period_granularity": "year",
+    "scope": null,
+    "source_page": 73
+   },
+   "status": "gone"
+  },
+  {
+   "doc": "ril_integrated_ar_2025_26.pdf",
+   "faults": [
+    "wrong entity",
+    "entity_scope"
+   ],
+   "kinds": [
+    "entity/scope"
+   ],
+   "old": {
+    "metric_name": "Global ethylene demand growth",
+    "line_label": "Global ethylene demand growth",
+    "value_raw": "1.7",
+    "unit_scale": "units",
+    "currency": null,
+    "period_start": "2025-01-01",
+    "period_end": "2025-12-31",
+    "period_granularity": "year",
+    "scope": "other",
+    "source_page": 13
+   },
+   "status": "gone"
+  },
+  {
+   "doc": "ril_integrated_ar_2025_26.pdf",
+   "faults": [
+    "missing currency",
+    "currency",
+    "period"
+   ],
+   "kinds": [
+    "currency",
+    "period"
+   ],
+   "old": {
+    "metric_name": "Sale of goods to Directors & KMP of the Company / Subsidiaries and relatives",
+    "line_label": "Sale of goods to Directors & KMP of the Company / Subsidiaries and relatives",
+    "value_raw": "253",
+    "unit_scale": "crores",
+    "currency": null,
+    "period_start": "2025-04-01",
+    "period_end": "2026-03-31",
+    "period_granularity": "year",
+    "scope": null,
+    "source_page": 120
+   },
+   "status": "gone"
+  },
+  {
+   "doc": "ril_integrated_ar_2025_26.pdf",
+   "faults": [
+    "wrong entity",
+    "entity_scope"
+   ],
+   "kinds": [
+    "entity/scope"
+   ],
+   "old": {
+    "metric_name": "EBITDA margin*",
+    "line_label": "EBITDA margin*",
+    "value_raw": "8.2",
+    "unit_scale": "units",
+    "currency": null,
+    "period_start": "2025-04-01",
+    "period_end": "2026-03-31",
+    "period_granularity": "year",
+    "scope": "segment",
+    "source_page": 7
+   },
+   "new": {
+    "metric_name": "EBITDA margin*",
+    "display_label": "EBITDA margin*",
+    "line_label": "EBITDA margin*",
+    "value_raw": "8.2",
+    "unit_scale": "units",
+    "unit": null,
+    "currency": null,
+    "period_start": "2025-04-01",
+    "period_end": "2026-03-31",
+    "period_granularity": "year",
+    "scope": "segment",
+    "scope_name": "Retail",
+    "source_page": 7,
+    "verification_level": 1,
+    "unverified_reasons": [],
+    "review_reasons": []
+   },
+   "copies": 1,
+   "status": "verified",
+   "addressed": {
+    "entity/scope": "scope stated"
+   }
+  },
+  {
+   "doc": "ril_integrated_ar_2025_26.pdf",
+   "faults": [
+    "wrong entity",
+    "entity_scope",
+    "period"
+   ],
+   "kinds": [
+    "entity/scope",
+    "period"
+   ],
+   "old": {
+    "metric_name": "Unsecured bond interest rate",
+    "line_label": "Unsecured bond interest rate",
+    "value_raw": "7.63",
+    "unit_scale": "units",
+    "currency": null,
+    "period_start": "2025-04-01",
+    "period_end": "2026-03-31",
+    "period_granularity": "year",
+    "scope": "standalone",
+    "source_page": 113
+   },
+   "status": "gone"
+  },
+  {
+   "doc": "ril_integrated_ar_2025_26.pdf",
+   "faults": [
+    "wrong scale",
+    "scale_unit"
+   ],
+   "kinds": [
+    "scale/unit"
+   ],
+   "old": {
+    "metric_name": "Condensate (US$/bbl)",
+    "line_label": "Condensate (US$/bbl)",
+    "value_raw": "79.80",
+    "unit_scale": "units",
+    "currency": "USD",
+    "period_start": "2024-04-01",
+    "period_end": "2025-03-31",
+    "period_granularity": "year",
+    "scope": "segment",
+    "source_page": 14
+   },
+   "new": {
+    "metric_name": "EBITDA margin",
+    "display_label": "EBITDA margin",
+    "line_label": "EBITDA margin",
+    "value_raw": "79.8",
+    "unit_scale": "units",
+    "unit": null,
+    "currency": null,
+    "period_start": "2025-04-01",
+    "period_end": "2026-03-31",
+    "period_granularity": "year",
+    "scope": "segment",
+    "scope_name": "Oil and Gas",
+    "source_page": 14,
+    "verification_level": 1,
+    "unverified_reasons": [],
+    "review_reasons": []
+   },
+   "copies": 1,
+   "status": "verified",
+   "addressed": {
+    "scale/unit": "same"
+   }
+  },
+  {
+   "doc": "ril_integrated_ar_2025_26.pdf",
+   "faults": [
+    "wrong period",
+    "period"
+   ],
+   "kinds": [
+    "period"
+   ],
+   "old": {
+    "metric_name": "Fair valuation impact excluded from amount",
+    "line_label": "Fair valuation impact excluded from amount",
+    "value_raw": "545",
+    "unit_scale": "crores",
+    "currency": "INR",
+    "period_start": "2025-04-01",
+    "period_end": "2026-03-31",
+    "period_granularity": "year",
+    "scope": "standalone",
+    "source_page": 73
+   },
+   "status": "gone"
+  },
+  {
+   "doc": "ril_integrated_ar_2025_26.pdf",
+   "faults": [
+    "wrong metric",
+    "label"
+   ],
+   "kinds": [
+    "metric/label"
+   ],
+   "old": {
+    "metric_name": "Revenue from Operations",
+    "line_label": "Retail revenue",
+    "value_raw": "371085",
+    "unit_scale": "crores",
+    "currency": "INR",
+    "period_start": "2025-04-01",
+    "period_end": "2026-03-31",
+    "period_granularity": "year",
+    "scope": "segment",
+    "source_page": 3
+   },
+   "new": {
+    "metric_name": "Revenue",
+    "display_label": "Revenue",
+    "line_label": "Revenue",
+    "value_raw": "371085",
+    "unit_scale": "crores",
+    "unit": null,
+    "currency": "INR",
+    "period_start": "2025-04-01",
+    "period_end": "2026-03-31",
+    "period_granularity": "year",
+    "scope": "segment",
+    "scope_name": "Retail",
+    "source_page": 3,
+    "verification_level": 0,
+    "unverified_reasons": [
+     "period:not_stated",
+     "currency:contradicted",
+     "needs_review"
+    ],
+    "review_reasons": [
+     "currency_contradicted",
+     "conflicting_value"
+    ]
+   },
+   "copies": 1,
+   "status": "flagged",
+   "addressed": {
+    "metric/label": "yes"
+   }
+  },
+  {
+   "doc": "ril_integrated_ar_2025_26.pdf",
+   "faults": [
+    "wrong entity",
+    "entity_scope",
+    "period"
+   ],
+   "kinds": [
+    "entity/scope",
+    "period"
+   ],
+   "old": {
+    "metric_name": "Unsecured bond interest rate",
+    "line_label": "Unsecured bond interest rate",
+    "value_raw": "2.88",
+    "unit_scale": "units",
+    "currency": null,
+    "period_start": "2025-04-01",
+    "period_end": "2026-03-31",
+    "period_granularity": "year",
+    "scope": "standalone",
+    "source_page": 113
+   },
+   "status": "gone"
+  },
+  {
+   "doc": "ril_integrated_ar_2025_26.pdf",
+   "faults": [
+    "wrong scale",
+    "scale_unit",
+    "label"
+   ],
+   "kinds": [
+    "metric/label",
+    "scale/unit"
+   ],
+   "old": {
+    "metric_name": "Gasoil",
+    "line_label": "ATF",
+    "value_raw": "5.3",
+    "unit_scale": "units",
+    "currency": null,
+    "period_start": "2024-04-01",
+    "period_end": "2025-03-31",
+    "period_granularity": "year",
+    "scope": null,
+    "source_page": 13
+   },
+   "status": "gone"
+  },
+  {
+   "doc": "ril_integrated_ar_2025_26.pdf",
+   "faults": [
+    "wrong entity",
+    "entity_scope"
+   ],
+   "kinds": [
+    "entity/scope"
+   ],
+   "old": {
+    "metric_name": "Revenue from Operations",
+    "line_label": "Revenue from Operations",
+    "value_raw": "291043",
+    "unit_scale": "crores",
+    "currency": "INR",
+    "period_start": "2024-04-01",
+    "period_end": "2025-03-31",
+    "period_granularity": "year",
+    "scope": null,
+    "source_page": 7
+   },
+   "status": "gone"
+  },
+  {
+   "doc": "ril_integrated_ar_2025_26.pdf",
+   "faults": [
+    "wrong entity",
+    "entity_scope",
+    "period"
+   ],
+   "kinds": [
+    "entity/scope",
+    "period"
+   ],
+   "old": {
+    "metric_name": "Prepaid Finance Charges",
+    "line_label": "Prepaid finance charges",
+    "value_raw": "2",
+    "unit_scale": "crores",
+    "currency": "INR",
+    "period_start": "2025-04-01",
+    "period_end": "2026-03-31",
+    "period_granularity": "year",
+    "scope": "standalone",
+    "source_page": 113
+   },
+   "status": "gone"
+  },
+  {
+   "doc": "ril_integrated_ar_2025_26.pdf",
+   "faults": [
+    "wrong scale",
+    "scale_unit"
+   ],
+   "kinds": [
+    "scale/unit"
+   ],
+   "old": {
+    "metric_name": "KG D6 Gas (US$/mmbtu)",
+    "line_label": "KG D6 Gas price realisation",
+    "value_raw": "9.81",
+    "unit_scale": "units",
+    "currency": "USD",
+    "period_start": "2025-04-01",
+    "period_end": "2026-03-31",
+    "period_granularity": "year",
+    "scope": "segment",
+    "source_page": 14
+   },
+   "status": "gone"
+  },
+  {
+   "doc": "ril_integrated_ar_2025_26.pdf",
+   "faults": [
+    "wrong period",
+    "period"
+   ],
+   "kinds": [
+    "period"
+   ],
+   "old": {
+    "metric_name": "Prepaid Finance Charges",
+    "line_label": "Prepaid Finance Charges",
+    "value_raw": "2407",
+    "unit_scale": "crores",
+    "currency": "INR",
+    "period_start": "2024-04-01",
+    "period_end": "2025-03-31",
+    "period_granularity": "year",
+    "scope": null,
+    "source_page": 126
+   },
+   "new": {
+    "metric_name": "Prepaid Finance Charges",
+    "display_label": "Prepaid Finance Charges",
+    "line_label": "Prepaid Finance Charges",
+    "value_raw": "2407",
+    "unit_scale": "crores",
+    "unit": null,
+    "currency": "INR",
+    "period_start": "2024-04-01",
+    "period_end": "2025-03-31",
+    "period_granularity": "year",
+    "scope": "consolidated",
+    "scope_name": null,
+    "source_page": 126,
+    "verification_level": 0,
+    "unverified_reasons": [
+     "period:not_stated"
+    ],
+    "review_reasons": []
+   },
+   "copies": 1,
+   "status": "unverified",
+   "addressed": {
+    "period": "same"
+   }
+  },
+  {
+   "doc": "ril_integrated_ar_2025_26.pdf",
+   "faults": [
+    "wrong period",
+    "period"
+   ],
+   "kinds": [
+    "period"
+   ],
+   "old": {
+    "metric_name": "Maximum interest rate on unsecured term loans",
+    "line_label": "Maximum interest rate on unsecured term loans",
+    "value_raw": "6.99",
+    "unit_scale": "units",
+    "currency": null,
+    "period_start": "2025-04-01",
+    "period_end": "2026-03-31",
+    "period_granularity": "year",
+    "scope": "standalone",
+    "source_page": 73
+   },
+   "new": {
+    "metric_name": "Interest rates on unsecured term loans",
+    "display_label": "Interest rates on unsecured term loans",
+    "line_label": "Interest rates on unsecured term loans",
+    "value_raw": "6.99",
+    "unit_scale": "units",
+    "unit": null,
+    "currency": null,
+    "period_start": "2025-04-01",
+    "period_end": "2026-03-31",
+    "period_granularity": "year",
+    "scope": "standalone",
+    "scope_name": null,
+    "source_page": 73,
+    "verification_level": 0,
+    "unverified_reasons": [
+     "period:not_stated",
+     "needs_review"
+    ],
+    "review_reasons": [
+     "conflicting_value"
+    ]
+   },
+   "copies": 1,
+   "status": "flagged",
+   "addressed": {
+    "period": "same"
+   }
+  },
+  {
+   "doc": "ril_integrated_ar_2025_26.pdf",
+   "faults": [
+    "wrong scale",
+    "scale_unit",
+    "label"
+   ],
+   "kinds": [
+    "metric/label",
+    "scale/unit"
+   ],
+   "old": {
+    "metric_name": "Gasoil",
+    "line_label": "Benzene and Derivatives",
+    "value_raw": "0.5",
+    "unit_scale": "units",
+    "currency": null,
+    "period_start": "2024-04-01",
+    "period_end": "2025-03-31",
+    "period_granularity": "year",
+    "scope": null,
+    "source_page": 13
+   },
+   "status": "gone"
+  },
+  {
+   "doc": "toyota_20f_fy2025.pdf",
+   "faults": [
+    "period columns swapped (page prints Mar-2024 first)"
+   ],
+   "kinds": [
+    "period"
+   ],
+   "old": {
+    "metric_name": "Cash",
+    "line_label": "Cash and cash equivalents",
+    "value_raw": "6090957",
+    "unit_scale": "millions",
+    "currency": "JPY",
+    "period_start": "2024-03-31",
+    "period_end": "2024-03-31",
+    "period_granularity": "point_in_time",
+    "scope": null,
+    "source_page": 198
+   },
+   "status": "gone"
+  },
+  {
+   "doc": "toyota_20f_fy2025.pdf",
+   "faults": [
+    "period columns swapped (page prints Mar-2024 first)"
+   ],
+   "kinds": [
+    "period"
+   ],
+   "old": {
+    "metric_name": "Other current assets",
+    "line_label": "Other current assets",
+    "value_raw": "805940",
+    "unit_scale": "millions",
+    "currency": "JPY",
+    "period_start": "2025-03-31",
+    "period_end": "2025-03-31",
+    "period_granularity": "point_in_time",
+    "scope": null,
+    "source_page": 198
+   },
+   "status": "gone"
+  },
+  {
+   "doc": "toyota_20f_fy2025.pdf",
+   "faults": [
+    "period columns swapped (page prints Mar-2024 first)"
+   ],
+   "kinds": [
+    "period"
+   ],
+   "old": {
+    "metric_name": "Other current assets",
+    "line_label": "Other current assets",
+    "value_raw": "414216",
+    "unit_scale": "millions",
+    "currency": "JPY",
+    "period_start": "2024-03-31",
+    "period_end": "2024-03-31",
+    "period_granularity": "point_in_time",
+    "scope": null,
+    "source_page": 198
+   },
+   "status": "gone"
+  },
+  {
+   "doc": "toyota_20f_fy2025.pdf",
+   "faults": [
+    "period columns swapped (page prints Mar-2024 first)"
+   ],
+   "kinds": [
+    "period"
+   ],
+   "old": {
+    "metric_name": "Other current liabilities",
+    "line_label": "Other current liabilities",
+    "value_raw": "2219104",
+    "unit_scale": "millions",
+    "currency": "JPY",
+    "period_start": "2025-03-31",
+    "period_end": "2025-03-31",
+    "period_granularity": "point_in_time",
+    "scope": null,
+    "source_page": 199
+   },
+   "status": "gone"
+  },
+  {
+   "doc": "toyota_20f_fy2025.pdf",
+   "faults": [
+    "period columns swapped (page prints Mar-2024 first)"
+   ],
+   "kinds": [
+    "period"
+   ],
+   "old": {
+    "metric_name": "Other current liabilities",
+    "line_label": "Other current liabilities",
+    "value_raw": "3495075",
+    "unit_scale": "millions",
+    "currency": "JPY",
+    "period_start": "2024-03-31",
+    "period_end": "2024-03-31",
+    "period_granularity": "point_in_time",
+    "scope": null,
+    "source_page": 199
+   },
+   "status": "gone"
+  },
+  {
+   "doc": "toyota_20f_fy2025.pdf",
+   "faults": [
+    "outflow stored positive"
+   ],
+   "kinds": [
+    "other"
+   ],
+   "old": {
+    "metric_name": "Cash generated by investing activities",
+    "line_label": "Net cash used in investing activities",
+    "value_raw": "4189.7",
+    "unit_scale": "billions",
+    "currency": "JPY",
+    "period_start": "2024-04-01",
+    "period_end": "2025-03-31",
+    "period_granularity": "year",
+    "scope": null,
+    "source_page": 111
+   },
+   "new": {
+    "metric_name": "Net cash used in investing activities",
+    "display_label": "Net cash used in investing activities",
+    "line_label": "Net cash used in investing activities",
+    "value_raw": "4189.7",
+    "unit_scale": "billions",
+    "unit": null,
+    "currency": "JPY",
+    "period_start": "2024-04-01",
+    "period_end": "2025-03-31",
+    "period_granularity": "year",
+    "scope": "consolidated",
+    "scope_name": null,
+    "source_page": 111,
+    "verification_level": 0,
+    "unverified_reasons": [
+     "sign:direction_in_words"
+    ],
+    "review_reasons": []
+   },
+   "copies": 1,
+   "status": "unverified",
+   "addressed": {}
+  },
+  {
+   "doc": "toyota_20f_fy2025.pdf",
+   "faults": [
+    "outflow stored positive"
+   ],
+   "kinds": [
+    "other"
+   ],
+   "old": {
+    "metric_name": "Cash generated by investing activities",
+    "line_label": "Net cash used in investing activities",
+    "value_raw": "4998.7",
+    "unit_scale": "billions",
+    "currency": "JPY",
+    "period_start": "2023-04-01",
+    "period_end": "2024-03-31",
+    "period_granularity": "year",
+    "scope": null,
+    "source_page": 111
+   },
+   "new": {
+    "metric_name": "Net cash used in investing activities",
+    "display_label": "Net cash used in investing activities",
+    "line_label": "Net cash used in investing activities",
+    "value_raw": "4998.7",
+    "unit_scale": "billions",
+    "unit": null,
+    "currency": "JPY",
+    "period_start": "2023-04-01",
+    "period_end": "2024-03-31",
+    "period_granularity": "year",
+    "scope": "consolidated",
+    "scope_name": null,
+    "source_page": 111,
+    "verification_level": 0,
+    "unverified_reasons": [
+     "sign:direction_in_words"
+    ],
+    "review_reasons": []
+   },
+   "copies": 1,
+   "status": "unverified",
+   "addressed": {}
+  },
+  {
+   "doc": "toyota_20f_fy2025.pdf",
+   "faults": [
+    "period columns swapped (page prints Mar-2024 first)"
+   ],
+   "kinds": [
+    "period"
+   ],
+   "old": {
+    "metric_name": "Inventories",
+    "line_label": "Inventories",
+    "value_raw": "4605368",
+    "unit_scale": "millions",
+    "currency": "JPY",
+    "period_start": "2025-03-31",
+    "period_end": "2025-03-31",
+    "period_granularity": "point_in_time",
+    "scope": null,
+    "source_page": 198
+   },
+   "status": "gone"
+  },
+  {
+   "doc": "wipro_20f_fy2025.pdf",
+   "faults": [
+    "INR number labelled USD, scope segment/APMEA stale"
+   ],
+   "kinds": [
+    "metric/label"
+   ],
+   "old": {
+    "metric_name": "Revenue",
+    "line_label": "Revenue (1)",
+    "value_raw": "897603",
+    "unit_scale": "millions",
+    "currency": "USD",
+    "period_start": "2023-04-01",
+    "period_end": "2024-03-31",
+    "period_granularity": "year",
+    "scope": "segment",
+    "source_page": 47
+   },
+   "status": "gone"
+  },
+  {
+   "doc": "wipro_20f_fy2025.pdf",
+   "faults": [
+    "INR number labelled USD, scope segment/APMEA stale"
+   ],
+   "kinds": [
+    "metric/label"
+   ],
+   "old": {
+    "metric_name": "Results from operating activities",
+    "line_label": "Operating income",
+    "value_raw": "151271",
+    "unit_scale": "millions",
+    "currency": "USD",
+    "period_start": "2024-04-01",
+    "period_end": "2025-03-31",
+    "period_granularity": "year",
+    "scope": "segment",
+    "source_page": 47
+   },
+   "status": "gone"
+  },
+  {
+   "doc": "wipro_20f_fy2025.pdf",
+   "faults": [
+    "INR number labelled USD, scope segment/APMEA stale"
+   ],
+   "kinds": [
+    "metric/label"
+   ],
+   "old": {
+    "metric_name": "Results from operating activities",
+    "line_label": "Operating income",
+    "value_raw": "136099",
+    "unit_scale": "millions",
+    "currency": "USD",
+    "period_start": "2023-04-01",
+    "period_end": "2024-03-31",
+    "period_granularity": "year",
+    "scope": "segment",
+    "source_page": 47
+   },
+   "status": "gone"
+  },
+  {
+   "doc": "wipro_20f_fy2025.pdf",
+   "faults": [
+    "INR number labelled USD, scope segment/APMEA stale"
+   ],
+   "kinds": [
+    "metric/label"
+   ],
+   "old": {
+    "metric_name": "Net income",
+    "line_label": "Net income",
+    "value_raw": "131354",
+    "unit_scale": "millions",
+    "currency": "USD",
+    "period_start": "2024-04-01",
+    "period_end": "2025-03-31",
+    "period_granularity": "year",
+    "scope": "segment",
+    "source_page": 47
+   },
+   "status": "gone"
+  },
+  {
+   "doc": "wipro_20f_fy2025.pdf",
+   "faults": [
+    "INR number labelled USD, scope segment/APMEA stale"
+   ],
+   "kinds": [
+    "metric/label"
+   ],
+   "old": {
+    "metric_name": "Net income",
+    "line_label": "Net income",
+    "value_raw": "110452",
+    "unit_scale": "millions",
+    "currency": "USD",
+    "period_start": "2023-04-01",
+    "period_end": "2024-03-31",
+    "period_granularity": "year",
+    "scope": "segment",
+    "source_page": 47
+   },
+   "status": "gone"
+  },
+  {
+   "doc": "wipro_20f_fy2025.pdf",
+   "faults": [
+    "INR number labelled USD, scope segment/APMEA stale"
+   ],
+   "kinds": [
+    "metric/label"
+   ],
+   "old": {
+    "metric_name": "Revenue",
+    "line_label": "Revenue (1)",
+    "value_raw": "890916",
+    "unit_scale": "millions",
+    "currency": "USD",
+    "period_start": "2024-04-01",
+    "period_end": "2025-03-31",
+    "period_granularity": "year",
+    "scope": "segment",
+    "source_page": 47
+   },
+   "status": "gone"
+  },
+  {
+   "doc": "wipro_20f_fy2025.pdf",
+   "faults": [
+    "INR number labelled USD, scope segment/APMEA stale"
+   ],
+   "kinds": [
+    "metric/label"
+   ],
+   "old": {
+    "metric_name": "GAAP cost of revenue",
+    "line_label": "Cost of revenue",
+    "value_raw": "-617802",
+    "unit_scale": "millions",
+    "currency": "USD",
+    "period_start": "2024-04-01",
+    "period_end": "2025-03-31",
+    "period_granularity": "year",
+    "scope": "segment",
+    "source_page": 47
+   },
+   "status": "gone"
+  },
+  {
+   "doc": "wipro_20f_fy2025.pdf",
+   "faults": [
+    "INR number labelled USD, scope segment/APMEA stale"
+   ],
+   "kinds": [
+    "metric/label"
+   ],
+   "old": {
+    "metric_name": "Gross profit",
+    "line_label": "Gross profit",
+    "value_raw": "273114",
+    "unit_scale": "millions",
+    "currency": "USD",
+    "period_start": "2024-04-01",
+    "period_end": "2025-03-31",
+    "period_granularity": "year",
+    "scope": "segment",
+    "source_page": 47
+   },
+   "status": "gone"
+  }
+ ]
+}

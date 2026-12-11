@@ -1,0 +1,237 @@
+{
+ "key": "6b476e80c4b9984d1686c8f93fe34a4be1f1ff8bc24be645ef462134fc3c9b57",
+ "recorded_at": "2026-12-11T07:01:33.843644+00:00",
+ "kind": "formula",
+ "model": "openai/gpt-6-luna",
+ "tier": "formula",
+ "context": {
+  "metrics": [
+   {
+    "canonical_code": "cost_of_revenue",
+    "display_name": "Cost of Revenue",
+    "category": "table_line_item",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "financing_cash_flow",
+    "display_name": "Financing Cash Flow",
+    "category": "table_line_item",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "gross_profit",
+    "display_name": "Gross Profit",
+    "category": "table_line_item",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "investing_cash_flow",
+    "display_name": "Investing Cash Flow",
+    "category": "table_line_item",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "net_income",
+    "display_name": "Net Income",
+    "category": "table_line_item",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "operating_cash_flow",
+    "display_name": "Operating Cash Flow",
+    "category": "table_line_item",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "operating_expenses",
+    "display_name": "Operating Expenses",
+    "category": "table_line_item",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "operating_income",
+    "display_name": "Operating Income",
+    "category": "table_line_item",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "operations_and_maintenance_expense",
+    "display_name": "Operations and Maintenance",
+    "category": "table_line_item",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "revenue",
+    "display_name": "Revenue",
+    "category": "table_line_item",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "total_assets",
+    "display_name": "Total Assets",
+    "category": "table_line_item",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "total_equity",
+    "display_name": "Total Equity",
+    "category": "table_line_item",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "total_liabilities",
+    "display_name": "Total Liabilities",
+    "category": "table_line_item",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "total_operating_revenues",
+    "display_name": "Total Operating Revenues",
+    "category": "table_line_item",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "wastewater_fees",
+    "display_name": "Wastewater Fees",
+    "category": "table_line_item",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "water_sales_revenue",
+    "display_name": "Water Sales Revenue",
+    "category": "table_line_item",
+    "value_type": "currency"
+   }
+  ],
+  "existing_formulas": [
+   {
+    "formula_id": "4334cf6c-0424-4b96-8129-195aec0acf11",
+    "name": "Operating Income from Gross Profit and Operating Expenses",
+    "target_metric_code": "operating_income",
+    "expression": "gross_profit - operating_expenses",
+    "status": "candidate",
+    "version": 1
+   },
+   {
+    "formula_id": "a93042f2-65b6-40e1-aa87-7b5f0d1ecd1b",
+    "name": "Gross Profit from Revenue and Cost of Revenue",
+    "target_metric_code": "gross_profit",
+    "expression": "revenue - cost_of_revenue",
+    "status": "candidate",
+    "version": 1
+   }
+  ],
+  "sample_observations": [
+   {
+    "entity": "Northwind Logistics Inc.",
+    "entity_type": "company",
+    "period_start": "2025-01-01",
+    "period_end": "2025-12-31",
+    "currency": "",
+    "metrics": {
+     "revenue": 482150000.0,
+     "cost_of_revenue": 301420000.0,
+     "gross_profit": 180730000.0,
+     "operating_expenses": 95400000.0,
+     "operating_income": 85330000.0,
+     "net_income": 61870000.0
+    }
+   },
+   {
+    "entity": "Northwind Logistics Inc.",
+    "entity_type": "company",
+    "period_start": "2024-01-01",
+    "period_end": "2024-12-31",
+    "currency": "",
+    "metrics": {
+     "net_income": 52410000.0,
+     "operating_income": 73940000.0,
+     "operating_expenses": 91250000.0,
+     "gross_profit": 165190000.0,
+     "cost_of_revenue": 290110000.0,
+     "revenue": 455300000.0
+    }
+   },
+   {
+    "entity": "Meridian Water Utility",
+    "entity_type": "company",
+    "period_start": "2025-01-01",
+    "period_end": "2025-12-31",
+    "currency": "USD",
+    "metrics": {
+     "water_sales_revenue": 210400000.0,
+     "operations_and_maintenance_expense": 142800000.0,
+     "wastewater_fees": 95300000.0,
+     "total_operating_revenues": 305700000.0
+    }
+   },
+   {
+    "entity": "Meridian Water Utility",
+    "entity_type": "company",
+    "period_start": "2024-01-01",
+    "period_end": "2024-12-31",
+    "currency": "USD",
+    "metrics": {
+     "wastewater_fees": 90100000.0,
+     "total_operating_revenues": 288700000.0,
+     "water_sales_revenue": 198600000.0,
+     "operations_and_maintenance_expense": 135200000.0
+    }
+   },
+   {
+    "entity": "Harbor Freight Partners LP",
+    "entity_type": "fund",
+    "period_start": "2025-01-01",
+    "period_end": "2025-12-31",
+    "currency": "USD",
+    "metrics": {
+     "operating_cash_flow": 143900000.0,
+     "investing_cash_flow": -88200000.0,
+     "financing_cash_flow": -31450000.0
+    }
+   },
+   {
+    "entity": "Harbor Freight Partners LP",
+    "entity_type": "fund",
+    "period_start": "2025-12-31",
+    "period_end": "2025-12-31",
+    "currency": "USD",
+    "metrics": {
+     "total_assets": 1284600000.0,
+     "total_equity": 582250000.0,
+     "total_liabilities": 702350000.0
+    }
+   }
+  ]
+ },
+ "response": {
+  "formulas": [
+   {
+    "name": "Total Assets from Total Liabilities and Total Equity",
+    "target_metric_code": "total_assets",
+    "expression": "total_liabilities + total_equity",
+    "scope_type": "global",
+    "scope_value": null,
+    "period_alignment": "same_period",
+    "refines_formula_id": null,
+    "rationale": "Universal balance-sheet identity for same-period, same-currency observations; the Harbor Freight Partners LP sample reconciles exactly."
+   },
+   {
+    "name": "Total Operating Revenues from Water Sales and Wastewater Fees",
+    "target_metric_code": "total_operating_revenues",
+    "expression": "water_sales_revenue + wastewater_fees",
+    "scope_type": "entity",
+    "scope_value": "Meridian Water Utility",
+    "period_alignment": "same_period",
+    "refines_formula_id": null,
+    "rationale": "The two observed annual periods reconcile exactly for this utility. Scoped to the observed entity because these revenue categories are not established as exhaustive for all entities."
+   }
+  ]
+ },
+ "usage": {
+  "model_used": "openai/gpt-6-luna",
+  "prompt_tokens": 1946,
+  "completion_tokens": 528,
+  "cost_usd": 0.0005038999999999999
+ }
+}

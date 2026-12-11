@@ -1,0 +1,121 @@
+{
+ "key": "ea9fb4eed535a70c3c74aa4bb3e19a184928059ddbae1bf296bdf157ed1869bf",
+ "recorded_at": "2026-12-11T06:54:39.758155+00:00",
+ "kind": "formula",
+ "model": "openai/gpt-6-luna",
+ "tier": "formula",
+ "context": {
+  "metrics": [
+   {
+    "canonical_code": "cost_of_revenue",
+    "display_name": "Cost of Revenue",
+    "category": "table_line_item",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "gross_profit",
+    "display_name": "Gross Profit",
+    "category": "table_line_item",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "net_income",
+    "display_name": "Net Income",
+    "category": "table_line_item",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "operating_expenses",
+    "display_name": "Operating Expenses",
+    "category": "table_line_item",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "operating_income",
+    "display_name": "Operating Income",
+    "category": "table_line_item",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "revenue",
+    "display_name": "Revenue",
+    "category": "table_line_item",
+    "value_type": "currency"
+   }
+  ],
+  "existing_formulas": [],
+  "sample_observations": [
+   {
+    "entity": "Northwind Logistics Inc.",
+    "entity_type": "company",
+    "period_start": "2025-01-01",
+    "period_end": "2025-12-31",
+    "currency": "",
+    "metrics": {
+     "gross_profit": 180730000.0,
+     "net_income": 61870000.0,
+     "operating_expenses": 95400000.0,
+     "cost_of_revenue": 301420000.0,
+     "operating_income": 85330000.0,
+     "revenue": 482150000.0
+    }
+   },
+   {
+    "entity": "Northwind Logistics Inc.",
+    "entity_type": "company",
+    "period_start": "2024-01-01",
+    "period_end": "2024-12-31",
+    "currency": "",
+    "metrics": {
+     "net_income": 52410000.0,
+     "revenue": 455300000.0,
+     "cost_of_revenue": 290110000.0,
+     "gross_profit": 165190000.0,
+     "operating_expenses": 91250000.0,
+     "operating_income": 73940000.0
+    }
+   },
+   {
+    "entity": "Summit Retail Group",
+    "entity_type": "company",
+    "period_start": "2024-01-01",
+    "period_end": "2024-12-31",
+    "currency": "USD",
+    "metrics": {
+     "net_income": 96500000.0,
+     "revenue": 1250000000.0
+    }
+   }
+  ]
+ },
+ "response": {
+  "formulas": [
+   {
+    "name": "Gross Profit Validation",
+    "target_metric_code": "gross_profit",
+    "expression": "revenue - cost_of_revenue",
+    "scope_type": "global",
+    "scope_value": null,
+    "period_alignment": "same_period",
+    "refines_formula_id": null,
+    "rationale": "Universal income statement identity; observed Northwind periods satisfy revenue less cost of revenue equals gross profit."
+   },
+   {
+    "name": "Operating Income Validation",
+    "target_metric_code": "operating_income",
+    "expression": "gross_profit - operating_expenses",
+    "scope_type": "global",
+    "scope_value": null,
+    "period_alignment": "same_period",
+    "refines_formula_id": null,
+    "rationale": "Universal income statement identity; observed Northwind periods satisfy gross profit less operating expenses equals operating income."
+   }
+  ]
+ },
+ "usage": {
+  "model_used": "openai/gpt-6-luna",
+  "prompt_tokens": 988,
+  "completion_tokens": 135,
+  "cost_usd": 0.00016629999999999998
+ }
+}

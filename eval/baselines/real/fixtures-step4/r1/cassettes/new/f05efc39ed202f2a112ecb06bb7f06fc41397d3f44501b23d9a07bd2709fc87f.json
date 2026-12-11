@@ -1,0 +1,277 @@
+{
+ "key": "f05efc39ed202f2a112ecb06bb7f06fc41397d3f44501b23d9a07bd2709fc87f",
+ "recorded_at": "2026-12-11T06:54:42.994640+00:00",
+ "kind": "formula",
+ "model": "openai/gpt-6-luna",
+ "tier": "formula",
+ "context": {
+  "metrics": [
+   {
+    "canonical_code": "basic_eps_rs_per_share",
+    "display_name": "Basic EPS (Rs. per share)",
+    "category": "table_line_item",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "cost_of_revenue",
+    "display_name": "Cost of Revenue",
+    "category": "table_line_item",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "financing_cash_flow",
+    "display_name": "Financing Cash Flow",
+    "category": "table_line_item",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "gross_profit",
+    "display_name": "Gross Profit",
+    "category": "table_line_item",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "investing_cash_flow",
+    "display_name": "Investing Cash Flow",
+    "category": "table_line_item",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "net_income",
+    "display_name": "Net Income",
+    "category": "table_line_item",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "operating_cash_flow",
+    "display_name": "Operating Cash Flow",
+    "category": "table_line_item",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "operating_expenses",
+    "display_name": "Operating Expenses",
+    "category": "table_line_item",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "operating_income",
+    "display_name": "Operating Income",
+    "category": "table_line_item",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "profit_before_tax",
+    "display_name": "Profit Before Tax",
+    "category": "table_line_item",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "revenue",
+    "display_name": "Revenue",
+    "category": "table_line_item",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "tax_expense",
+    "display_name": "Tax Expense",
+    "category": "table_line_item",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "total_assets",
+    "display_name": "Total Assets",
+    "category": "table_line_item",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "total_equity",
+    "display_name": "Total Equity",
+    "category": "table_line_item",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "total_expenses",
+    "display_name": "Total Expenses",
+    "category": "table_line_item",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "total_liabilities",
+    "display_name": "Total Liabilities",
+    "category": "table_line_item",
+    "value_type": "currency"
+   }
+  ],
+  "existing_formulas": [
+   {
+    "formula_id": "e6a15dfa-204a-4112-b086-a1b859bcc245",
+    "name": "Operating Income Validation",
+    "target_metric_code": "operating_income",
+    "expression": "gross_profit - operating_expenses",
+    "status": "candidate",
+    "version": 1
+   },
+   {
+    "formula_id": "b7e92077-a874-400e-a5ec-f9577c115831",
+    "name": "Gross Profit Validation",
+    "target_metric_code": "gross_profit",
+    "expression": "revenue - cost_of_revenue",
+    "status": "candidate",
+    "version": 1
+   }
+  ],
+  "sample_observations": [
+   {
+    "entity": "Bharat Steel Limited",
+    "entity_type": "company",
+    "period_start": "2025-10-01",
+    "period_end": "2025-12-31",
+    "currency": "INR",
+    "metrics": {
+     "profit_before_tax": 15653500000.0,
+     "basic_eps_rs_per_share": 23.45,
+     "revenue": 124805500000.0,
+     "net_income": 11672500000.0,
+     "total_expenses": 109152000000.0,
+     "tax_expense": 3981000000.0
+    }
+   },
+   {
+    "entity": "Northwind Logistics Inc.",
+    "entity_type": "company",
+    "period_start": "2025-01-01",
+    "period_end": "2025-12-31",
+    "currency": "",
+    "metrics": {
+     "net_income": 61870000.0,
+     "gross_profit": 180730000.0,
+     "operating_expenses": 95400000.0,
+     "cost_of_revenue": 301420000.0,
+     "operating_income": 85330000.0,
+     "revenue": 482150000.0
+    }
+   },
+   {
+    "entity": "Bharat Steel Limited",
+    "entity_type": "company",
+    "period_start": "2024-04-01",
+    "period_end": "2025-03-31",
+    "currency": "INR",
+    "metrics": {
+     "basic_eps_rs_per_share": 72.1,
+     "revenue": 462158000000.0,
+     "total_expenses": 413804500000.0,
+     "profit_before_tax": 48353500000.0,
+     "tax_expense": 12309000000.0,
+     "net_income": 36044500000.0
+    }
+   },
+   {
+    "entity": "Bharat Steel Limited",
+    "entity_type": "company",
+    "period_start": "2024-10-01",
+    "period_end": "2024-12-31",
+    "currency": "INR",
+    "metrics": {
+     "total_expenses": 106407500000.0,
+     "profit_before_tax": 12613500000.0,
+     "tax_expense": 3216000000.0,
+     "basic_eps_rs_per_share": 18.9,
+     "revenue": 119021000000.0,
+     "net_income": 9397500000.0
+    }
+   },
+   {
+    "entity": "Northwind Logistics Inc.",
+    "entity_type": "company",
+    "period_start": "2024-01-01",
+    "period_end": "2024-12-31",
+    "currency": "",
+    "metrics": {
+     "cost_of_revenue": 290110000.0,
+     "operating_expenses": 91250000.0,
+     "revenue": 455300000.0,
+     "net_income": 52410000.0,
+     "operating_income": 73940000.0,
+     "gross_profit": 165190000.0
+    }
+   },
+   {
+    "entity": "Harbor Freight Partners LP",
+    "entity_type": "fund",
+    "period_start": "2025-01-01",
+    "period_end": "2025-12-31",
+    "currency": "USD",
+    "metrics": {
+     "operating_cash_flow": 143900000.0,
+     "financing_cash_flow": -31450000.0,
+     "investing_cash_flow": -88200000.0
+    }
+   },
+   {
+    "entity": "Harbor Freight Partners LP",
+    "entity_type": "fund",
+    "period_start": "2025-12-31",
+    "period_end": "2025-12-31",
+    "currency": "USD",
+    "metrics": {
+     "total_assets": 1284600000.0,
+     "total_liabilities": 702350000.0,
+     "total_equity": 582250000.0
+    }
+   },
+   {
+    "entity": "Summit Retail Group",
+    "entity_type": "company",
+    "period_start": "2024-01-01",
+    "period_end": "2024-12-31",
+    "currency": "USD",
+    "metrics": {
+     "revenue": 1250000000.0,
+     "net_income": 96500000.0
+    }
+   }
+  ]
+ },
+ "response": {
+  "formulas": [
+   {
+    "name": "Net Income After Tax Validation",
+    "target_metric_code": "net_income",
+    "expression": "profit_before_tax - tax_expense",
+    "scope_type": "global",
+    "scope_value": null,
+    "period_alignment": "same_period",
+    "refines_formula_id": null,
+    "rationale": "Income statement identity: net income equals profit before tax less tax expense; corroborated by the provided quarterly and annual company observations."
+   },
+   {
+    "name": "Profit Before Tax Validation",
+    "target_metric_code": "profit_before_tax",
+    "expression": "revenue - total_expenses",
+    "scope_type": "global",
+    "scope_value": null,
+    "period_alignment": "same_period",
+    "refines_formula_id": null,
+    "rationale": "Income statement identity where total expenses include all expenses recognized before tax; corroborated by the provided company observations."
+   },
+   {
+    "name": "Balance Sheet Equation Validation",
+    "target_metric_code": "total_assets",
+    "expression": "total_liabilities + total_equity",
+    "scope_type": "global",
+    "scope_value": null,
+    "period_alignment": "same_period",
+    "refines_formula_id": null,
+    "rationale": "Balance sheet identity: total assets equal total liabilities plus total equity; corroborated by the provided fund observation."
+   }
+  ]
+ },
+ "usage": {
+  "model_used": "openai/gpt-6-luna",
+  "prompt_tokens": 2200,
+  "completion_tokens": 650,
+  "cost_usd": 0.00059665
+ }
+}

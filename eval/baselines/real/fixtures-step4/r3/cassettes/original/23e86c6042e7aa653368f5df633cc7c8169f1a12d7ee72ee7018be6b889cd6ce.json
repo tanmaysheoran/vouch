@@ -1,0 +1,216 @@
+{
+ "key": "23e86c6042e7aa653368f5df633cc7c8169f1a12d7ee72ee7018be6b889cd6ce",
+ "recorded_at": "2026-12-11T07:00:05.614525+00:00",
+ "kind": "extract",
+ "model": "openai/gpt-6-luna",
+ "tier": "primary",
+ "doc_id": "537e4da0-c93c-49dd-87ad-0bfee05d25e2",
+ "filename": "apex_q3_2025.pdf",
+ "bundle_index": 0,
+ "pages": [
+  1
+ ],
+ "node_ids": [
+  "88553848-3c9f-4672-a443-1280d37fb58a",
+  "c41fee53-bee1-4dba-93ce-65d97d1e1e48"
+ ],
+ "error_feedback": [],
+ "image_sha256": [
+  "9ddbe2fee337cad0a1b0e707d9a4b41ec8e6070b714f837e310ca8087f4b9bc2"
+ ],
+ "prompt": "Document: apex_q3_2025.pdf\n\n--- [Node 88553848-3c9f-4672-a443-1280d37fb58a | Page 1 | Type: section | Section: Consolidated Financial Summary (in $ millions)] ---\nConsolidated Financial Summary (in $ millions)\n\n--- [Node c41fee53-bee1-4dba-93ce-65d97d1e1e48 | Page 1 | Type: table | Section: Consolidated Financial Summary (in $ millions)] ---\n| Metric | Q3 2025 |\n|:------------------|:-------|\n| Revenue | 140.0 |\n| Cost of Revenue | 56.0 |\n| Gross Profit | 84.0 |\n| Operating Expenses | 20.0 |\n| Operating Income | 64.0 |\n| Net Income | 42.0 |",
+ "response": {
+  "entities": [
+   {
+    "name": "Apex Infrastructure Fd. 2",
+    "entity_type": "fund",
+    "parent_entity_name": null
+   }
+  ],
+  "observations": [],
+  "tables": [
+   {
+    "entity_name": "Apex Infrastructure Fd. 2",
+    "table_title": "Consolidated Financial Summary (in $ millions)",
+    "statement_type": "other",
+    "statement_section": null,
+    "scope": "consolidated",
+    "scope_name": null,
+    "currency": "USD",
+    "unit_scale": "millions",
+    "unit": null,
+    "source_page": 1,
+    "columns": [
+     {
+      "key": "c1",
+      "header": "Q3 2025",
+      "period_label": "Q3 2025",
+      "period_kind": "for_period",
+      "period_start": "2025-07-01",
+      "period_end": "2025-09-30",
+      "period_granularity": "quarter",
+      "breakdown": null,
+      "entity_name": null,
+      "scope": null,
+      "scope_name": null,
+      "unit": null,
+      "value_type": null
+     }
+    ],
+    "rows": [
+     {
+      "label": "Revenue",
+      "group": null,
+      "metric_code": "revenue",
+      "value_type": "amount",
+      "unit_scale": null,
+      "unit": null,
+      "currency": null,
+      "breakdown": null,
+      "scope": null,
+      "scope_name": null,
+      "counterparty_name": null,
+      "period_label": null,
+      "period_start": null,
+      "period_end": null,
+      "period_granularity": null,
+      "source_page": null,
+      "is_total": false,
+      "sum_of_rows": [],
+      "cells": {
+       "c1": "140.0"
+      },
+      "footnote_refs": []
+     },
+     {
+      "label": "Cost of Revenue",
+      "group": null,
+      "metric_code": "cost_of_revenue",
+      "value_type": "amount",
+      "unit_scale": null,
+      "unit": null,
+      "currency": null,
+      "breakdown": null,
+      "scope": null,
+      "scope_name": null,
+      "counterparty_name": null,
+      "period_label": null,
+      "period_start": null,
+      "period_end": null,
+      "period_granularity": null,
+      "source_page": null,
+      "is_total": false,
+      "sum_of_rows": [],
+      "cells": {
+       "c1": "56.0"
+      },
+      "footnote_refs": []
+     },
+     {
+      "label": "Gross Profit",
+      "group": null,
+      "metric_code": "gross_profit",
+      "value_type": "amount",
+      "unit_scale": null,
+      "unit": null,
+      "currency": null,
+      "breakdown": null,
+      "scope": null,
+      "scope_name": null,
+      "counterparty_name": null,
+      "period_label": null,
+      "period_start": null,
+      "period_end": null,
+      "period_granularity": null,
+      "source_page": null,
+      "is_total": false,
+      "sum_of_rows": [],
+      "cells": {
+       "c1": "84.0"
+      },
+      "footnote_refs": []
+     },
+     {
+      "label": "Operating Expenses",
+      "group": null,
+      "metric_code": "operating_expenses",
+      "value_type": "amount",
+      "unit_scale": null,
+      "unit": null,
+      "currency": null,
+      "breakdown": null,
+      "scope": null,
+      "scope_name": null,
+      "counterparty_name": null,
+      "period_label": null,
+      "period_start": null,
+      "period_end": null,
+      "period_granularity": null,
+      "source_page": null,
+      "is_total": false,
+      "sum_of_rows": [],
+      "cells": {
+       "c1": "20.0"
+      },
+      "footnote_refs": []
+     },
+     {
+      "label": "Operating Income",
+      "group": null,
+      "metric_code": "operating_income",
+      "value_type": "amount",
+      "unit_scale": null,
+      "unit": null,
+      "currency": null,
+      "breakdown": null,
+      "scope": null,
+      "scope_name": null,
+      "counterparty_name": null,
+      "period_label": null,
+      "period_start": null,
+      "period_end": null,
+      "period_granularity": null,
+      "source_page": null,
+      "is_total": false,
+      "sum_of_rows": [],
+      "cells": {
+       "c1": "64.0"
+      },
+      "footnote_refs": []
+     },
+     {
+      "label": "Net Income",
+      "group": null,
+      "metric_code": "net_income",
+      "value_type": "amount",
+      "unit_scale": null,
+      "unit": null,
+      "currency": null,
+      "breakdown": null,
+      "scope": null,
+      "scope_name": null,
+      "counterparty_name": null,
+      "period_label": null,
+      "period_start": null,
+      "period_end": null,
+      "period_granularity": null,
+      "source_page": null,
+      "is_total": false,
+      "sum_of_rows": [],
+      "cells": {
+       "c1": "42.0"
+      },
+      "footnote_refs": []
+     }
+    ]
+   }
+  ],
+  "notes": ""
+ },
+ "usage": {
+  "model_used": "openai/gpt-6-luna",
+  "prompt_tokens": 4744,
+  "completion_tokens": 315,
+  "cost_usd": 0.00034476499999999997
+ }
+}
