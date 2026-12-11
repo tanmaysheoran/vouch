@@ -1,16 +1,16 @@
 {
- "run_id": "mock-step3-r1",
+ "run_id": "s4-mock-check",
  "suite": "original",
  "mode": "mock",
  "llm_replay": "off",
  "replay_dir": null,
  "exit_code": 0,
- "harness_wall_s": 33.3,
+ "harness_wall_s": 33.0,
  "peak_memory_mib": {
-  "vouch_test-api-1": 272.0,
-  "vouch_test-eval-run-605d72272977": 201.2,
-  "vouch_test-postgres-1": 78.1,
-  "vouch_test-python-worker-1": 246.4,
+  "vouch_test-api-1": 272.4,
+  "vouch_test-eval-run-970df92ced0b": 207.1,
+  "vouch_test-postgres-1": 78.5,
+  "vouch_test-python-worker-1": 246.9,
   "vouch_test-rust-ingestor-1": 7.9
  },
  "containers": [
@@ -50,7 +50,7 @@
    "restarts": 0
   }
  ],
- "finished_at": "2026-12-10T23:58:18.861672+00:00",
- "git_commit": "911ae861173aa4d2e519c4a9ebd2d495fe8d4807",
+ "finished_at": "2026-12-11T03:39:54.073565+00:00",
+ "git_commit": "a7eda8d4e338b7ec7373123eec7396c85a27f8c2",
  "git_dirty": true
 }

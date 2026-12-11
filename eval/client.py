@@ -715,7 +715,19 @@ def doc_stats(data: dict[str, Any]) -> dict[str, Any]:
             "facts_built": sum((b.get("fallback") or b.get("primary") or {}).get("facts", 0) for b in py_bundles),
             "facts_rejected": sum(b.get("facts_rejected", 0) for b in py_bundles),
             "facts_duplicate": sum(b.get("facts_duplicate", 0) for b in py_bundles),
-            "conflict_rows": sum(1 for o in data["observations"] if o["doc"] == name and o.get("needs_review")),
+            "conflict_rows": sum(1 for o in data["observations"] if o["doc"] == name
+                                 and "conflicting_value" in (o.get("review_reasons") or [])),
+            "review_rows": sum(1 for o in data["observations"] if o["doc"] == name and o.get("needs_review")),
+            "rejected_cells": sum(b.get("rejected_cells", 0) for b in py_bundles),
+            "same_cell_readings": sum(b.get("same_cell_readings", 0) for b in py_bundles),
+            "retry_causes": _sum_counts(b.get("retry_causes") or {} for b in py_bundles),
+            "notes": _sum_counts(b.get("notes") or {} for b in py_bundles),
+            "verification_levels": _level_counts(o for o in data["observations"] if o["doc"] == name),
+            "unverified_reasons": _sum_counts(
+                {r.split(":")[0] + (":" + r.split(":")[1] if r.startswith(("on_page", "scope", "currency", "period")) else ""): 1
+                 for r in (o.get("unverified_reasons") or [])}
+                for o in data["observations"] if o["doc"] == name),
+            "duplicate_rows": _duplicate_rows([o for o in data["observations"] if o["doc"] == name]),
             "bundles_tables_but_no_observations": sum(
                 1 for x in finals if not (x["raw_json"] or {}).get("observations") and (x["raw_json"] or {}).get("tables")),
             "bundles_empty": sum(
@@ -730,6 +742,38 @@ def doc_stats(data: dict[str, Any]) -> dict[str, Any]:
     return stats
 
 
+def _sum_counts(dicts: Any) -> dict[str, int]:
+    out: dict[str, int] = defaultdict(int)
+    for d in dicts:
+        for k, v in d.items():
+            out[k] += v
+    return dict(sorted(out.items(), key=lambda kv: -kv[1]))
+
+
+def _level_counts(observations: Any) -> dict[str, int]:
+    names = {0: "unverified", 1: "verified", 2: "tied"}
+    out = {v: 0 for v in names.values()}
+    for o in observations:
+        out[names.get(o.get("verification_level") or 0, "unverified")] += 1
+    return out
+
+
+def _duplicate_rows(observations: list[dict[str, Any]]) -> int:
+    """Rows beyond the first that repeat one printed cell: same page, label, column header, period
+    end and value (with a different fact key, or they would not be separate rows)."""
+    seen: set[tuple] = set()
+    extra = 0
+    for o in observations:
+        ctx = o.get("line_item_context") or {}
+        key = (o["source_page"], (o.get("line_label") or "").strip().lower(), (ctx.get("column_header") or "").strip().lower(),
+               json.dumps({k: v for k, v in (o.get("dimensions") or {}).items() if k in ("column", "row", "group")},
+                          sort_keys=True), o["period_end"], str(to_dec(o["value_normalized"])))
+        if key in seen:
+            extra += 1
+        seen.add(key)
+    return extra
+
+
 def totals(stats: dict[str, Any], data: dict[str, Any]) -> dict[str, Any]:
     bundles = sum(s["bundles"] for s in stats.values())
     return {
@@ -741,6 +785,14 @@ def totals(stats: dict[str, Any], data: dict[str, Any]) -> dict[str, Any]:
         "llm_calls": sum(s.get("llm_calls", s["bundles"]) for s in stats.values()),
         "facts_rejected": sum(s.get("facts_rejected", 0) for s in stats.values()),
         "conflict_rows": sum(s.get("conflict_rows", 0) for s in stats.values()),
+        "review_rows": sum(s.get("review_rows", 0) for s in stats.values()),
+        "rejected_cells": sum(s.get("rejected_cells", 0) for s in stats.values()),
+        "same_cell_readings": sum(s.get("same_cell_readings", 0) for s in stats.values()),
+        "duplicate_rows": sum(s.get("duplicate_rows", 0) for s in stats.values()),
+        "retry_causes": _sum_counts(s.get("retry_causes") or {} for s in stats.values()),
+        "notes": _sum_counts(s.get("notes") or {} for s in stats.values()),
+        "verification_levels": _sum_counts(s.get("verification_levels") or {} for s in stats.values()),
+        "unverified_reasons": _sum_counts(s.get("unverified_reasons") or {} for s in stats.values()),
         "fallback": sum(s["fallback"] for s in stats.values()),
         "fallback_rate": round(sum(s["fallback"] for s in stats.values()) / bundles, 4) if bundles else 0.0,
         "prompt_tokens": sum(s["prompt_tokens"] for s in stats.values()),

@@ -2,7 +2,7 @@
  "suite": "original",
  "mode": "mock",
  "llm_replay": "off",
- "wall_s": 7.4,
+ "wall_s": 7.3,
  "phases": [
   {
    "phase": 1,
@@ -11,7 +11,7 @@
     "apex_q3_2025.pdf",
     "apex_q4_2025_expanded.pdf"
    ],
-   "batch_id": "713a8a76-f0f0-45b9-a905-8485a9b5f9e2",
+   "batch_id": "7dfa3bae-1056-46c8-8d22-d056378c7fb5",
    "wall_s": 7.0
   }
  ],
@@ -29,6 +29,22 @@
   "llm_calls": 5,
   "facts_rejected": 0,
   "conflict_rows": 0,
+  "review_rows": 0,
+  "rejected_cells": 0,
+  "same_cell_readings": 0,
+  "duplicate_rows": 0,
+  "retry_causes": {},
+  "notes": {
+   "text_or_date_cells": 1
+  },
+  "verification_levels": {
+   "verified": 18,
+   "unverified": 2,
+   "tied": 0
+  },
+  "unverified_reasons": {
+   "period:not_stated": 2
+  },
   "fallback": 0,
   "fallback_rate": 0.0,
   "prompt_tokens": 600,
@@ -62,63 +78,81 @@
    "facts_rejected": 0,
    "facts_duplicate": 0,
    "conflict_rows": 0,
+   "review_rows": 0,
+   "rejected_cells": 0,
+   "same_cell_readings": 0,
+   "retry_causes": {},
+   "notes": {},
+   "verification_levels": {
+    "unverified": 2,
+    "verified": 12,
+    "tied": 0
+   },
+   "unverified_reasons": {
+    "period:not_stated": 2
+   },
+   "duplicate_rows": 0,
    "bundles_tables_but_no_observations": 1,
    "bundles_empty": 0,
    "attempt_count": 2,
    "observations": 14,
    "rust": {
-    "db_ms": 22,
+    "db_ms": 19,
     "edges": 8,
     "nodes": 10,
     "pages": 3,
     "embed_ms": 0,
     "embedded": 6,
     "parse_ms": 16,
-    "total_ms": 39,
-    "started_at": "2026-12-10T23:57:48.498017176+00:00",
-    "finished_at": "2026-12-10T23:57:48.537242516+00:00"
+    "total_ms": 36,
+    "started_at": "2026-12-11T03:39:26.353949596+00:00",
+    "finished_at": "2026-12-11T03:39:26.390260089+00:00"
    },
    "python": {
+    "notes": {},
     "review": 0,
     "status": "mapped",
     "bundles": 2,
-    "total_ms": 126.2,
+    "total_ms": 167.1,
     "fallbacks": 0,
     "llm_calls": 2,
     "llm_ms_max": 0.2,
     "llm_ms_sum": 0.3,
-    "retrieval_ms": 24.8,
-    "to_mapped_ms": 116.9,
+    "retrieval_ms": 25.8,
+    "retry_causes": {},
+    "to_mapped_ms": 157.4,
     "conflict_rows": 0,
     "facts_inserted": 14,
     "facts_rejected": 0,
+    "rejected_cells": 0,
     "sem_wait_ms_max": 0.0,
     "sem_wait_ms_sum": 0.0,
-    "validate_ms_sum": 13.7,
+    "validate_ms_sum": 115.7,
     "discovery_llm_ms": 0.0,
-    "discovery_backtest_ms": 4.5,
-    "discovery_lock_held_ms": 8.7,
-    "discovery_lock_wait_ms": 0.2,
-    "promote_lock_held_ms_sum": 33.9,
-    "promote_lock_wait_ms_max": 48.0,
-    "promote_lock_wait_ms_sum": 81.6
+    "same_cell_readings": 0,
+    "discovery_backtest_ms": 4.4,
+    "discovery_lock_held_ms": 9.0,
+    "discovery_lock_wait_ms": 0.4,
+    "promote_lock_held_ms_sum": 38.0,
+    "promote_lock_wait_ms_max": 44.9,
+    "promote_lock_wait_ms_sum": 70.9
    },
    "python_detail": {
-    "claimed_at": "2026-12-10T23:57:54.755332+00:00",
-    "mapped_at": "2026-12-10T23:57:54.872191+00:00",
-    "finished_at": "2026-12-10T23:57:54.881527+00:00",
+    "claimed_at": "2026-12-11T03:39:32.722858+00:00",
+    "mapped_at": "2026-12-11T03:39:32.880248+00:00",
+    "finished_at": "2026-12-11T03:39:32.889920+00:00",
     "retrieval_pool_wait_ms": 0.0,
-    "bundles_ms": 90.9,
+    "bundles_ms": 130.2,
     "discovery": {
      "llm_ms": 0.0,
-     "total_ms": 8.8,
-     "context_ms": 1.6,
-     "backtest_ms": 4.5,
-     "lock_held_ms": 8.7,
-     "lock_wait_ms": 0.2
+     "total_ms": 9.3,
+     "context_ms": 2.6,
+     "backtest_ms": 4.4,
+     "lock_held_ms": 9.0,
+     "lock_wait_ms": 0.4
     }
    },
-   "created_at": "2026-12-10 23:57:48.168093+00"
+   "created_at": "2026-12-11 03:39:25.965387+00"
   },
   "apex_q3_2025.pdf": {
    "status": "mapped",
@@ -137,6 +171,18 @@
    "facts_rejected": 0,
    "facts_duplicate": 0,
    "conflict_rows": 0,
+   "review_rows": 0,
+   "rejected_cells": 0,
+   "same_cell_readings": 0,
+   "retry_causes": {},
+   "notes": {},
+   "verification_levels": {
+    "unverified": 0,
+    "verified": 6,
+    "tied": 0
+   },
+   "unverified_reasons": {},
+   "duplicate_rows": 0,
    "bundles_tables_but_no_observations": 1,
    "bundles_empty": 1,
    "attempt_count": 2,
@@ -148,52 +194,56 @@
     "pages": 2,
     "embed_ms": 0,
     "embedded": 3,
-    "parse_ms": 16,
+    "parse_ms": 15,
     "total_ms": 24,
-    "started_at": "2026-12-10T23:57:48.498039102+00:00",
-    "finished_at": "2026-12-10T23:57:48.522378567+00:00"
+    "started_at": "2026-12-11T03:39:26.353921425+00:00",
+    "finished_at": "2026-12-11T03:39:26.377995759+00:00"
    },
    "python": {
+    "notes": {},
     "review": 0,
     "status": "mapped",
     "bundles": 2,
-    "total_ms": 94.9,
+    "total_ms": 135.0,
     "fallbacks": 0,
     "llm_calls": 2,
-    "llm_ms_max": 0.1,
-    "llm_ms_sum": 0.1,
-    "retrieval_ms": 23.2,
-    "to_mapped_ms": 81.3,
+    "llm_ms_max": 0.3,
+    "llm_ms_sum": 0.3,
+    "retrieval_ms": 25.8,
+    "retry_causes": {},
+    "to_mapped_ms": 122.4,
     "conflict_rows": 0,
     "facts_inserted": 6,
     "facts_rejected": 0,
+    "rejected_cells": 0,
     "sem_wait_ms_max": 0.0,
     "sem_wait_ms_sum": 0.0,
-    "validate_ms_sum": 6.9,
-    "discovery_llm_ms": 0.0,
-    "discovery_backtest_ms": 4.6,
-    "discovery_lock_held_ms": 12.8,
-    "discovery_lock_wait_ms": 0.2,
-    "promote_lock_held_ms_sum": 22.0,
-    "promote_lock_wait_ms_max": 24.0,
-    "promote_lock_wait_ms_sum": 24.4
+    "validate_ms_sum": 59.6,
+    "discovery_llm_ms": 0.1,
+    "same_cell_readings": 0,
+    "discovery_backtest_ms": 4.8,
+    "discovery_lock_held_ms": 11.8,
+    "discovery_lock_wait_ms": 0.3,
+    "promote_lock_held_ms_sum": 21.0,
+    "promote_lock_wait_ms_max": 42.3,
+    "promote_lock_wait_ms_sum": 56.0
    },
    "python_detail": {
-    "claimed_at": "2026-12-10T23:57:54.756934+00:00",
-    "mapped_at": "2026-12-10T23:57:54.838253+00:00",
-    "finished_at": "2026-12-10T23:57:54.851871+00:00",
+    "claimed_at": "2026-12-11T03:39:32.719510+00:00",
+    "mapped_at": "2026-12-11T03:39:32.841915+00:00",
+    "finished_at": "2026-12-11T03:39:32.854469+00:00",
     "retrieval_pool_wait_ms": 0.0,
-    "bundles_ms": 56.9,
+    "bundles_ms": 95.4,
     "discovery": {
-     "llm_ms": 0.0,
-     "total_ms": 13.1,
-     "context_ms": 2.7,
-     "backtest_ms": 4.6,
-     "lock_held_ms": 12.8,
-     "lock_wait_ms": 0.2
+     "llm_ms": 0.1,
+     "total_ms": 12.1,
+     "context_ms": 2.2,
+     "backtest_ms": 4.8,
+     "lock_held_ms": 11.8,
+     "lock_wait_ms": 0.3
     }
    },
-   "created_at": "2026-12-10 23:57:48.170738+00"
+   "created_at": "2026-12-11 03:39:25.967746+00"
   },
   "apex_q4_2025_expanded.pdf": {
    "status": "mapped",
@@ -212,56 +262,76 @@
    "facts_rejected": 0,
    "facts_duplicate": 0,
    "conflict_rows": 0,
+   "review_rows": 0,
+   "rejected_cells": 0,
+   "same_cell_readings": 0,
+   "retry_causes": {},
+   "notes": {
+    "text_or_date_cells": 1
+   },
+   "verification_levels": {
+    "unverified": 0,
+    "verified": 0,
+    "tied": 0
+   },
+   "unverified_reasons": {},
+   "duplicate_rows": 0,
    "bundles_tables_but_no_observations": 1,
    "bundles_empty": 0,
    "attempt_count": 2,
    "observations": 0,
    "rust": {
-    "db_ms": 7,
+    "db_ms": 6,
     "edges": 0,
     "nodes": 2,
     "pages": 1,
     "embed_ms": 0,
     "embedded": 2,
     "parse_ms": 15,
-    "total_ms": 23,
-    "started_at": "2026-12-10T23:57:48.498012015+00:00",
-    "finished_at": "2026-12-10T23:57:48.521868337+00:00"
+    "total_ms": 22,
+    "started_at": "2026-12-11T03:39:26.353936571+00:00",
+    "finished_at": "2026-12-11T03:39:26.376351766+00:00"
    },
    "python": {
+    "notes": {
+     "text_or_date_cells": 1
+    },
     "review": 0,
     "status": "mapped",
     "bundles": 1,
-    "total_ms": 68.6,
+    "total_ms": 100.0,
     "fallbacks": 0,
     "llm_calls": 1,
-    "llm_ms_max": 0.5,
-    "llm_ms_sum": 0.5,
-    "retrieval_ms": 24.2,
-    "to_mapped_ms": 68.2,
+    "llm_ms_max": 0.2,
+    "llm_ms_sum": 0.2,
+    "retrieval_ms": 27.4,
+    "retry_causes": {},
+    "to_mapped_ms": 99.6,
     "conflict_rows": 0,
     "facts_inserted": 0,
     "facts_rejected": 0,
+    "rejected_cells": 0,
     "sem_wait_ms_max": 0.0,
     "sem_wait_ms_sum": 0.0,
-    "validate_ms_sum": 1.4,
+    "validate_ms_sum": 2.2,
     "discovery_llm_ms": null,
+    "same_cell_readings": 0,
     "discovery_backtest_ms": null,
     "discovery_lock_held_ms": null,
     "discovery_lock_wait_ms": null,
-    "promote_lock_held_ms_sum": 22.3,
-    "promote_lock_wait_ms_max": 5.0,
-    "promote_lock_wait_ms_sum": 5.0
+    "promote_lock_held_ms_sum": 55.1,
+    "promote_lock_wait_ms_max": 0.4,
+    "promote_lock_wait_ms_sum": 0.4
    },
    "python_detail": {
-    "claimed_at": "2026-12-10T23:57:54.753642+00:00",
-    "mapped_at": "2026-12-10T23:57:54.821864+00:00",
-    "finished_at": "2026-12-10T23:57:54.822242+00:00",
+    "claimed_at": "2026-12-11T03:39:32.721224+00:00",
+    "mapped_at": "2026-12-11T03:39:32.820825+00:00",
+    "finished_at": "2026-12-11T03:39:32.821204+00:00",
     "retrieval_pool_wait_ms": 0.0,
-    "bundles_ms": 42.6,
+    "bundles_ms": 70.9,
     "discovery": null
    },
-   "created_at": "2026-12-10 23:57:48.173283+00"
+   "created_at": "2026-12-11 03:39:25.969051+00"
   }
  },
  "page_coverage": {

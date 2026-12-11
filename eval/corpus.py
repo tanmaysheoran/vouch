@@ -304,6 +304,46 @@ class Scorer:
                 return k
         return None
 
+    # -- supplementary figures (outside the matching rules above) ---------
+    @staticmethod
+    def _printed(a: dict[str, Any]) -> tuple[Decimal | None, int, bool]:
+        """The ledger row's own printed number: (half a unit of its last printed digit in base
+        units, significant digits, printed negative)."""
+        disp = ((a.get("line_item_context") or {}).get("raw_display") or "").replace("\u2212", "-")
+        m = re.search(r"\d[\d,\u00a0 ]*(?:\.(\d+))?", disp)
+        if not m:
+            return None, 0, False
+        decimals = len(m.group(1)) if m.group(1) else 0
+        mult = UNIT_MULTIPLIERS.get(a.get("unit_scale") or "units", Decimal(1))
+        negative = "(" in disp or bool(re.search(r"(^|\s)-\s*\d", disp))
+        return (Decimal(10) ** -decimals) * mult / 2, significant_digits(m.group(0)), negative
+
+    def supplementary(self, e: dict[str, Any], outcome: dict[str, Any]) -> None:
+        """Two figures reported next to the frozen statuses, never changing them:
+        right_at_document_precision  not found, but a ledger row with the right entity, period
+            and currency equals the expected value at the precision the document printed it
+            (8,982.4 billion against 8,982,404 million), printed with >= 3 significant digits;
+        ledger_equals_printed_sign   a sign_error whose ledger row carries the sign the page
+            prints (parentheses), where the ground truth uses the XBRL convention."""
+        rows = self.obs_by_doc.get(e["doc"], [])
+        key = [a for a in rows if self.entity_ok(e, a["entity"]) and self.period_ok(e, a) and self.currency_ok(e, a)]
+        source = Decimal(e["value"])
+        if outcome["status"] != "found":
+            for a in key:
+                half, sig, _ = self._printed(a)
+                v = _dec(a["value_normalized"])
+                if half is not None and v is not None and sig >= 3 and abs(v - source) <= half:
+                    outcome["right_at_document_precision"] = True
+                    outcome["right_at_document_precision_metric_plausible"] = metric_plausible(e, a)
+                    break
+        if outcome["status"] == "sign_error":
+            for a in key:
+                v = _dec(a["value_normalized"])
+                if v is not None and v != 0 and self.value_ok(e, -v):
+                    _, _, printed_negative = self._printed(a)
+                    outcome["ledger_equals_printed_sign"] = (v < 0) == printed_negative
+                    break
+
     # -- scoring -----------------------------------------------------------
     def score_fact(self, e: dict[str, Any]) -> dict[str, Any]:
         rows = self.obs_by_doc.get(e["doc"], [])
@@ -482,6 +522,16 @@ def summarize(outcomes: list[dict[str, Any]], expected: list[dict[str, Any]]) ->
             1 for o in outcomes if o["status"] == "plausible_metric_other_value"
             and o.get("model_returned_expected_value_for_this_key")),
         "missing_causes": dict(causes.most_common()),
+        # supplementary, outside the frozen matching rules (see Scorer.supplementary)
+        "supplementary": {
+            "right_at_document_precision_not_found": sum(1 for o in outcomes if o.get("right_at_document_precision")),
+            "recall_including_document_precision": round(
+                (found + sum(1 for o in outcomes if o.get("right_at_document_precision"))) / n, 4) if n else None,
+            "recall_with_plausible_metric_including_document_precision": round(
+                (sum(1 for o in outcomes if o["status"] == "found" and o["metric_plausible"])
+                 + sum(1 for o in outcomes if o.get("right_at_document_precision_metric_plausible"))) / n, 4) if n else None,
+            "sign_errors_where_ledger_equals_printed_sign": sum(1 for o in outcomes if o.get("ledger_equals_printed_sign")),
+        },
         "instants_expected": len(instants),
         "instants_without_period_end_match": sum(
             1 for o in instants if o["status"] in ("missing", "period_error", "entity_error", "short_value_unconfirmed")),
@@ -496,6 +546,8 @@ def score_corpus(expected: list[dict[str, Any]], data: dict[str, Any], bundles_b
     scorer = Scorer(data["observations"], data["extractions"], bundles_by_doc, data["nodes"], aliases)
     scorer.set_issuers(sorted({n for e in expected for n in e["entity_names"]}))
     outcomes = [scorer.score_fact(e) for e in expected]
+    for e, o in zip(expected, outcomes):
+        scorer.supplementary(e, o)
     for e, o in zip(expected, outcomes):
         if e["period_type"] == "instant":
             o["ledger_rows_ending_on_instant"] = sum(

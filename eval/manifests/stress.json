@@ -352,5 +352,49 @@
    "pdf_encryption": "no",
    "ground_truth_class": "sec-xbrl (inherited from nvda_pr_q3fy27)"
   }
- ]
+ ],
+ "known_issues": {
+  "note": "Ground-truth issues found by the page audit (data/audit2). Recorded only; nothing here changes what is scored.",
+  "items": [
+   {
+    "fact_ids": [
+     "toyota_20f_fy2025:007",
+     "toyota_20f_fy2025:008"
+    ],
+    "issue": "Labelled 'Finance income' (ifrs-full:FinanceIncome) but the value is the 'Financial services' line of sales revenues (p178, p15, p197)."
+   },
+   {
+    "fact_ids": [
+     "toyota_20f_fy2025:051",
+     "toyota_20f_fy2025:052"
+    ],
+    "issue": "'Borrowings' is not one printed line: it is the sum of short-term/current and long-term debt on p177 (printed as a total only in notes p220/p228)."
+   },
+   {
+    "fact_ids": [
+     "wipro_20f_fy2025:043",
+     "wipro_20f_fy2025:044"
+    ],
+    "issue": "'Weighted average number of shares' is the diluted count (p115); the label gives no basic/diluted hint and the basic count is also printed."
+   },
+   {
+    "fact_ids": [
+     "wipro_20f_fy2025 (31 USD facts)"
+    ],
+    "issue": "31 of Wipro's 105 expected facts are the unaudited U.S. dollar convenience-translation column, not reported figures."
+   },
+   {
+    "fact_ids": [
+     "toyota_20f_fy2025 (10 MD&A facts)"
+    ],
+    "issue": "Ten expected facts are matched in the ledger only at the 0.1-billion precision the MD&A prints (e.g. ¥8,982.4bn against 8,982,404 million); the tolerance rejects them. Reported as supplementary.right_at_document_precision_not_found."
+   },
+   {
+    "fact_ids": [
+     "apple_10k_fy2025 (6 sign errors)"
+    ],
+    "issue": "Six 'sign errors' are payments printed in parentheses on the cash flow statement against XBRL's positive payment elements. Reported as supplementary.sign_errors_where_ledger_equals_printed_sign."
+   }
+  ]
+ }
 }
