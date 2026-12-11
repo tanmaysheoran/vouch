@@ -54,11 +54,12 @@ _QUOTE_TOKEN_RE = re.compile(
     rf"(?P<num>{_NUM})\s*(?P<pct>%)?\s*(?P<scale>[A-Za-z]{{1,9}}\b)?\s*(?P<close>\))?"
 )
 _CELL_UNITS = {"bps": "bps", "bp": "bps", "years": "years", "year": "years", "yrs": "years",
-               "months": "months", "days": "days", "x": "times", "times": "times"}
+               "months": "months", "days": "days", "x": "times", "times": "times",
+               "pts": "percentage points", "pp": "percentage points", "ppt": "percentage points"}
 _CELL_RE = re.compile(
     rf"^\s*[{_CURRENCY_SYMBOLS}]?\s*(?P<open>\()?\s*(?P<sign1>[{_MINUS}+])?\s*[{_CURRENCY_SYMBOLS}]?\s*(?P<sign2>[{_MINUS}+])?\s*"
-    rf"(?P<num>{_NUM})\s*(?P<pct>%)?\s*(?P<unit>(?:bps|bp|years?|yrs|months|days|x|times)\b)?"
-    rf"\s*(?P<scale>(?:thousands?|millions?|mn|mln|billions?|bn|trillions?|tn|lakhs?|lacs?|crores?|cr|m|k)\b\.?)?\s*(?P<close>\))?\s*(?P<pct2>%)?\s*"
+    rf"(?P<num>{_NUM})\s*(?P<pct>%)?\s*(?P<unit>(?:bps|bp|pts|ppt|pp|years?|yrs|months|days|x|times)\b)?"
+    rf"\s*(?P<scale>(?:thousands?|millions?|mn|mln|billions?|bn|trillions?|tn|lakhs?|lacs?|crores?|cr|m|k)\b\.?)?\s*(?P<close>\))?\s*(?P<pct2>%)?\s*(?P<unit2>(?:bps|bp|pts|ppt|pp)\b)?\s*"
     rf"(?P<marker>(?:\(\w{{1,2}}\)|[*†‡§]+|\[\d+\]))?\s*$",
     re.I,
 )
@@ -72,6 +73,7 @@ _GLUED_MARKER_RE = re.compile(
 _RANGE_CELL_RE = re.compile(r"^\s*[^\d\s]{0,2}\d[\d.,]*\s*%?\s*(?:[-–—]|to)\s*[^\d\s]{0,2}\d[\d.,]*\s*%?\s*$", re.I)
 # '2009-10, 2021-22, 2024-25', '2015-16 and 2021-22': fiscal years
 _YEARS_CELL_RE = re.compile(r"^\s*(?:(?:19|20)\d{2}(?:\s*[-–/]\s*\d{2,4})?(?:\s*(?:,|and|to|&)\s*)?)+\s*$", re.I)
+_TRAILING_MARKER_RE = re.compile(r"\s*(?:\(\w{1,2}\)|[*†‡§]+|\[\d+\])\s*$")
 _SUPERSCRIPTS = "⁰¹²³⁴⁵⁶⁷⁸⁹ᵃᵇᶜᵈᵉᶠᵍʰⁱʲᵏˡᵐⁿᵒᵖʳˢᵗᵘᵛʷˣʸᶻ"
 _DATE_CELL_RE = re.compile(
     r"^\s*(?:\d{1,2}[-/. ](?:\d{1,2}|[A-Za-z]{3,9})[-/. ]\d{2,4}|[A-Za-z]{3,9}\.?\s+\d{1,2},?\s+\d{4}"
@@ -143,7 +145,7 @@ def _match_cell(t: str) -> ParsedNumber | None:
         return None
     sign = (m.group("sign1") or "") + (m.group("sign2") or "")
     negative = bool(m.group("open")) or any(c in _MINUS for c in sign)
-    unit = _CELL_UNITS.get((m.group("unit") or "").lower())
+    unit = _CELL_UNITS.get((m.group("unit") or m.group("unit2") or "").lower())
     marker = (m.group("marker") or "").strip("()[] ") or None
     scale = _SCALE_WORDS.get((m.group("scale") or "").lower().rstrip("."))
     return ParsedNumber(value=-mag if negative else mag, magnitude=mag, percent=bool(m.group("pct") or m.group("pct2")),
@@ -159,7 +161,7 @@ def read_cell(text: str | None) -> CellReading:
     markers = [c for c in text if c in _SUPERSCRIPTS]
     raw = "".join(c for c in text if c not in _SUPERSCRIPTS)
     t = unicodedata.normalize("NFKC", raw).replace("\u2212", "-").strip()
-    if not t or _NIL_CELL_RE.match(t):
+    if not t or _NIL_CELL_RE.match(t) or _NIL_CELL_RE.match(_TRAILING_MARKER_RE.sub("", t)):
         return CellReading(skip="blank")
     sup = unicodedata.normalize("NFKC", "".join(markers)) or None
     p = _match_cell(t)
@@ -182,10 +184,10 @@ def read_cell(text: str | None) -> CellReading:
         return CellReading(skip="text")
     if _DATE_CELL_RE.match(t):
         return CellReading(skip="date")
-    if _RANGE_CELL_RE.match(t):
-        return CellReading(skip="range")
     if _YEARS_CELL_RE.match(t):
         return CellReading(skip="date")
+    if _RANGE_CELL_RE.match(t):
+        return CellReading(skip="range")
     if len(re.findall(r"[A-Za-z]{2,}", t)) >= 2 or re.search(r"[A-Za-z]{4,}", t):
         # words with a number in them ('The Income Tax Act, 1961', '1.00000 On Track'): text
         return CellReading(skip="text")
@@ -554,7 +556,7 @@ def build_facts(result: ExtractionBundleResult, context: BuildContext | None = N
                     scale, currency = "units", None
                 elif parsed.unit:
                     # '1.2x', '(40 bps)', '5.7 years': the cell names its unit; never scaled, no currency
-                    value_type = "ratio" if parsed.unit in ("times", "bps") else "count"
+                    value_type = "ratio" if parsed.unit in ("times", "bps", "percentage points") else "count"
                     scale, currency = "units", None
                 dims = {}
                 if change:
@@ -1257,7 +1259,7 @@ def check_currency(f: CandidateFact, page_text: str, doc_currency: tuple[str, in
                                  the model gave none; the page names exactly one, or else the
                                  document states its reporting currency (on page N)
     not_stated                   nothing states one: left empty"""
-    if f.value_type in NO_CURRENCY_TYPES or f.unit in ("bps", "times"):
+    if f.value_type in NO_CURRENCY_TYPES or f.unit in ("bps", "times", "percentage points"):
         f.checks["currency"] = "not_applicable"
         return
     codes, dollar = currencies_in_text(page_text)

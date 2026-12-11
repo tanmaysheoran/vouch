@@ -377,6 +377,7 @@ def test_same_label_in_tables_for_different_funds_gets_different_keys() -> None:
         ("1,23,456", Decimal("123456"), None),
         ("(40 bps)", Decimal("-40"), None),
         ("(7.6)%", Decimal("-7.6"), None),
+        ("(0.2) pts", Decimal("-0.2"), None),
     ],
 )
 def test_footnote_markers_run_into_numbers_are_split_off(cell, value, marker) -> None:
@@ -393,13 +394,14 @@ def test_cells_that_cannot_be_read_are_rejected_with_a_reason_not_dropped() -> N
         rows=[TableRow(label=label, value_type="amount", cells={"c1": cell}) for label, cell in [
             ("Beginning of Year", "$95,669"), ("End of Year", "$102,624"), ("Benefits", "$115,430"),
             ("Glued", "1154301"), ("Range", "1-3.3"), ("Rating", "1.00000 On Track"), ("Dash", "—"), ("Odd", "12/3"),
+            ("Noted dash", "- (4)"), ("FY", "2015-16"),
             ("Date", "30-Jan-2017")]],
     )
     built = build_facts(ExtractionBundleResult(tables=[table]))
     assert sorted(f.line_label for f in built.facts) == ["Beginning of Year", "Benefits", "End of Year"]
     assert sorted(c["line_label"] for c in built.rejected_cells) == ["Glued", "Odd"]
     assert all(c["reason"] for c in built.rejected_cells)
-    assert any("1 date cells, 1 range cells, 1 text cells" in str(n) for n in built.notes)
+    assert any("2 date cells, 1 range cells, 1 text cells" in str(n) for n in built.notes)
 
 
 def test_change_columns_are_stored_as_changes_with_both_periods_or_not_at_all() -> None:
