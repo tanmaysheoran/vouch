@@ -1,0 +1,231 @@
+{
+ "key": "a0777ae3471a5c97c7cc5f21e3611508f07f1bd1c834422b05b6ded698bdd46c",
+ "recorded_at": "2026-12-11T02:14:37.090994+00:00",
+ "kind": "formula",
+ "model": "openai/gpt-6-luna",
+ "tier": "formula",
+ "context": {
+  "metrics": [
+   {
+    "canonical_code": "diluted_eps",
+    "display_name": "Diluted EPS",
+    "category": "table_line_item",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "financing_cash_flow",
+    "display_name": "Financing Cash Flow",
+    "category": "table_line_item",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "gross_margin",
+    "display_name": "Gross Margin",
+    "category": "table_line_item",
+    "value_type": "percent"
+   },
+   {
+    "canonical_code": "investing_cash_flow",
+    "display_name": "Investing Cash Flow",
+    "category": "table_line_item",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "net_income",
+    "display_name": "Net Income",
+    "category": "table_line_item",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "operating_cash_flow",
+    "display_name": "Operating Cash Flow",
+    "category": "table_line_item",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "operating_income",
+    "display_name": "Operating Income (Loss)",
+    "category": "table_line_item",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "operating_revenue",
+    "display_name": "Total Operating Revenues",
+    "category": "table_line_item",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "operations_and_maintenance_expense",
+    "display_name": "Operations and Maintenance",
+    "category": "table_line_item",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "other_income_expense_net",
+    "display_name": "Other income (expense), net",
+    "category": "income_statement",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "revenue",
+    "display_name": "Revenue",
+    "category": "table_line_item",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "total_assets",
+    "display_name": "Total Assets",
+    "category": "table_line_item",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "total_equity",
+    "display_name": "Total Equity",
+    "category": "table_line_item",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "total_liabilities",
+    "display_name": "Total Liabilities",
+    "category": "table_line_item",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "wastewater_fees",
+    "display_name": "Wastewater Fees",
+    "category": "table_line_item",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "water_sales_revenue",
+    "display_name": "Water Sales Revenue",
+    "category": "table_line_item",
+    "value_type": "currency"
+   }
+  ],
+  "existing_formulas": [],
+  "sample_observations": [
+   {
+    "entity": "Crestline Software Corp.",
+    "entity_type": "company",
+    "period_start": "2025-04-01",
+    "period_end": "2025-06-30",
+    "currency": "",
+    "metrics": {
+     "revenue": 812400000.0,
+     "other_income_expense_net": -6100000.0,
+     "operating_income": -42700000.0,
+     "net_income": -51200000.0,
+     "gross_margin": 68.4,
+     "diluted_eps": -0.38
+    }
+   },
+   {
+    "entity": "Crestline Software Corp.",
+    "entity_type": "company",
+    "period_start": "2024-04-01",
+    "period_end": "2024-06-30",
+    "currency": "",
+    "metrics": {
+     "other_income_expense_net": 2400000.0,
+     "revenue": 745900000.0,
+     "operating_income": 18300000.0,
+     "net_income": 15000000.0,
+     "gross_margin": 66.1,
+     "diluted_eps": 0.11
+    }
+   },
+   {
+    "entity": "Meridian Water Utility",
+    "entity_type": "company",
+    "period_start": "2025-01-01",
+    "period_end": "2025-12-31",
+    "currency": "USD",
+    "metrics": {
+     "water_sales_revenue": 210400000.0,
+     "wastewater_fees": 95300000.0,
+     "operating_revenue": 305700000.0,
+     "operations_and_maintenance_expense": 142800000.0
+    }
+   },
+   {
+    "entity": "Meridian Water Utility",
+    "entity_type": "company",
+    "period_start": "2024-01-01",
+    "period_end": "2024-12-31",
+    "currency": "USD",
+    "metrics": {
+     "water_sales_revenue": 198600000.0,
+     "operating_revenue": 288700000.0,
+     "wastewater_fees": 90100000.0,
+     "operations_and_maintenance_expense": 135200000.0
+    }
+   },
+   {
+    "entity": "Harbor Freight Partners LP",
+    "entity_type": "company",
+    "period_start": "2025-01-01",
+    "period_end": "2025-12-31",
+    "currency": "USD",
+    "metrics": {
+     "investing_cash_flow": -88200000.0,
+     "financing_cash_flow": -31450000.0,
+     "operating_cash_flow": 143900000.0
+    }
+   },
+   {
+    "entity": "Harbor Freight Partners LP",
+    "entity_type": "company",
+    "period_start": "2025-12-31",
+    "period_end": "2025-12-31",
+    "currency": "USD",
+    "metrics": {
+     "total_liabilities": 702350000.0,
+     "total_assets": 1284600000.0,
+     "total_equity": 582250000.0
+    }
+   },
+   {
+    "entity": "Summit Retail Group",
+    "entity_type": "company",
+    "period_start": "2023-01-01",
+    "period_end": "2023-12-31",
+    "currency": "USD",
+    "metrics": {
+     "net_income": 96500000.0,
+     "revenue": 1250000000.0
+    }
+   }
+  ]
+ },
+ "response": {
+  "formulas": [
+   {
+    "name": "Balance Sheet Equation Check",
+    "target_metric_code": "total_assets",
+    "expression": "total_liabilities + total_equity",
+    "scope_type": "global",
+    "scope_value": null,
+    "period_alignment": "same_period",
+    "refines_formula_id": null,
+    "rationale": "Validates the accounting identity that total assets equal total liabilities plus total equity on the same-currency, same-period slice."
+   },
+   {
+    "name": "Water Utility Operating Revenue Components Check",
+    "target_metric_code": "operating_revenue",
+    "expression": "water_sales_revenue + wastewater_fees",
+    "scope_type": "entity",
+    "scope_value": "Meridian Water Utility",
+    "period_alignment": "same_period",
+    "refines_formula_id": null,
+    "rationale": "For the observed water utility, operating revenue equals water sales revenue plus wastewater fees in both sampled annual periods; scoped to that entity because this composition is not universal."
+   }
+  ]
+ },
+ "usage": {
+  "model_used": "openai/gpt-6-luna",
+  "prompt_tokens": 1859,
+  "completion_tokens": 363,
+  "cost_usd": 0.000410525
+ }
+}

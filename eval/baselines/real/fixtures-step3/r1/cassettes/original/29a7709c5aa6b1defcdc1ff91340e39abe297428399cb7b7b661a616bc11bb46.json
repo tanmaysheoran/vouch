@@ -1,0 +1,215 @@
+{
+ "key": "29a7709c5aa6b1defcdc1ff91340e39abe297428399cb7b7b661a616bc11bb46",
+ "recorded_at": "2026-12-11T02:13:35.399788+00:00",
+ "kind": "formula",
+ "model": "openai/gpt-6-luna",
+ "tier": "formula",
+ "context": {
+  "metrics": [
+   {
+    "canonical_code": "advisory_fee_offset",
+    "display_name": "Advisory fee offset applied to Tranche A disbursements",
+    "category": "custom",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "cost_of_revenue",
+    "display_name": "Cost of Revenue",
+    "category": "table_line_item",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "depreciation_and_amortization",
+    "display_name": "Depreciation & Amortization",
+    "category": "table_line_item",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "disbursement_amount",
+    "display_name": "SolarGrid Holdings",
+    "category": "table_line_item",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "ebitda",
+    "display_name": "EBITDA",
+    "category": "table_line_item",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "gross_profit",
+    "display_name": "Gross Profit",
+    "category": "table_line_item",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "interest_expense",
+    "display_name": "Interest Expense",
+    "category": "table_line_item",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "net_income",
+    "display_name": "Net Income",
+    "category": "table_line_item",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "operating_expenses",
+    "display_name": "Operating Expenses",
+    "category": "table_line_item",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "operating_income",
+    "display_name": "Operating Income",
+    "category": "table_line_item",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "revenue",
+    "display_name": "Revenue",
+    "category": "table_line_item",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "tax_expense",
+    "display_name": "Tax Expense",
+    "category": "table_line_item",
+    "value_type": "currency"
+   }
+  ],
+  "existing_formulas": [
+   {
+    "formula_id": "79c31466-3d4d-4867-ad06-12e3e0fc115e",
+    "name": "Net Income Reconciliation",
+    "target_metric_code": "net_income",
+    "expression": "operating_income - interest_expense - tax_expense",
+    "status": "candidate",
+    "version": 1
+   },
+   {
+    "formula_id": "25792b5a-0d83-4e29-bd67-eebad2c029c5",
+    "name": "EBITDA Reconciliation",
+    "target_metric_code": "ebitda",
+    "expression": "operating_income + depreciation_and_amortization",
+    "status": "candidate",
+    "version": 1
+   },
+   {
+    "formula_id": "66fed4cc-3386-4ea0-a2ad-1b7da0285d73",
+    "name": "Operating Income Reconciliation",
+    "target_metric_code": "operating_income",
+    "expression": "gross_profit - operating_expenses",
+    "status": "active",
+    "version": 1
+   },
+   {
+    "formula_id": "a3ba9050-906b-41d1-bba4-6be419e553e9",
+    "name": "Gross Profit Reconciliation",
+    "target_metric_code": "gross_profit",
+    "expression": "revenue - cost_of_revenue",
+    "status": "active",
+    "version": 1
+   }
+  ],
+  "sample_observations": [
+   {
+    "entity": "Apex Infrastructure Fd. 2",
+    "entity_type": "fund",
+    "period_start": "2025-10-01",
+    "period_end": "2025-12-31",
+    "currency": "USD",
+    "metrics": {
+     "interest_expense": 6000000.0,
+     "tax_expense": 14000000.0,
+     "net_income": 54000000.0,
+     "revenue": 160000000.0,
+     "cost_of_revenue": 64000000.0,
+     "gross_profit": 96000000.0,
+     "operating_expenses": 22000000.0,
+     "operating_income": 74000000.0,
+     "depreciation_and_amortization": 10000000.0,
+     "ebitda": 84000000.0
+    }
+   },
+   {
+    "entity": "Apex Infrastructure Fd. 2",
+    "entity_type": "fund",
+    "period_start": "2025-07-01",
+    "period_end": "2025-09-30",
+    "currency": "USD",
+    "metrics": {
+     "operating_income": 64000000.0,
+     "net_income": 42000000.0,
+     "disbursement_amount": 11000000.0,
+     "revenue": 140000000.0,
+     "cost_of_revenue": 56000000.0,
+     "gross_profit": 84000000.0,
+     "operating_expenses": 20000000.0
+    }
+   },
+   {
+    "entity": "Apex Infrastructure Fd. 2",
+    "entity_type": "fund",
+    "period_start": "2025-01-01",
+    "period_end": "2025-03-31",
+    "currency": "USD",
+    "metrics": {
+     "advisory_fee_offset": -2500000.0,
+     "cost_of_revenue": 40000000.0,
+     "gross_profit": 60000000.0,
+     "operating_expenses": 15000000.0,
+     "operating_income": 45000000.0,
+     "net_income": 30000000.0,
+     "revenue": 100000000.0
+    }
+   },
+   {
+    "entity": "Apex Infrastructure Fd. 2",
+    "entity_type": "fund",
+    "period_start": "2025-04-01",
+    "period_end": "2025-06-30",
+    "currency": "USD",
+    "metrics": {
+     "operating_expenses": 18000000.0,
+     "revenue": 120000000.0,
+     "operating_income": 54000000.0,
+     "gross_profit": 72000000.0,
+     "net_income": 36000000.0,
+     "cost_of_revenue": 48000000.0
+    }
+   }
+  ]
+ },
+ "response": {
+  "formulas": [
+   {
+    "name": "Net Income Reconciliation",
+    "target_metric_code": "net_income",
+    "expression": "operating_income - interest_expense - tax_expense",
+    "scope_type": "global",
+    "scope_value": null,
+    "period_alignment": "same_period",
+    "refines_formula_id": null,
+    "rationale": "The Q4 2025 USD observation reconciles exactly: 74,000,000 operating income less 6,000,000 interest expense and 14,000,000 tax expense equals 54,000,000 net income."
+   },
+   {
+    "name": "EBITDA Reconciliation",
+    "target_metric_code": "ebitda",
+    "expression": "operating_income + depreciation_and_amortization",
+    "scope_type": "global",
+    "scope_value": null,
+    "period_alignment": "same_period",
+    "refines_formula_id": null,
+    "rationale": "The Q4 2025 USD observation reconciles exactly: 74,000,000 operating income plus 10,000,000 depreciation and amortization equals 84,000,000 EBITDA."
+   }
+  ]
+ },
+ "usage": {
+  "model_used": "openai/gpt-6-luna",
+  "prompt_tokens": 1883,
+  "completion_tokens": 493,
+  "cost_usd": 0.00027738999999999997
+ }
+}

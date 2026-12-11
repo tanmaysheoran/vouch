@@ -1,0 +1,217 @@
+{
+ "key": "11923e736a190be889863cc910325cf7711f597cd5f7162ab571b0329919f70a",
+ "recorded_at": "2026-12-11T02:21:50.949149+00:00",
+ "kind": "extract",
+ "model": "openai/gpt-6-luna",
+ "tier": "primary",
+ "doc_id": "63f5b739-aa62-4bb8-8aed-fdc7e385e43e",
+ "filename": "harbor_fy2025_two_tables.pdf",
+ "bundle_index": 0,
+ "pages": [
+  1
+ ],
+ "node_ids": [
+  "a11faea9-5ba0-4dbf-972f-13b84905527f",
+  "14a03673-7cc3-40cc-92ef-85c63d068fec"
+ ],
+ "error_feedback": [],
+ "image_sha256": [
+  "af340d7b81a2a7439dc7b076069fa3346c311d154c03b8ae35dfdd39928b3eb9"
+ ],
+ "prompt": "Document: harbor_fy2025_two_tables.pdf\n\n--- [Node 14a03673-7cc3-40cc-92ef-85c63d068fec | Page 1 | Type: table | Section: Cash Flow Summary for the Year Ended December 31, 2025] ---\n| Item | FY2025 |\n|:-------------------|:--------|\n| Operating Cash Flow | 143,900 |\n| Investing Cash Flow | (88,200) |\n| Financing Cash Flow | (31,450) |\n\n--- [Node a11faea9-5ba0-4dbf-972f-13b84905527f | Page 1 | Type: section | Section: Cash Flow Summary for the Year Ended December 31, 2025] ---\nCash Flow Summary for the Year Ended December 31, 2025",
+ "response": {
+  "entities": [
+   {
+    "name": "Harbor Freight Partners LP",
+    "entity_type": "company",
+    "parent_entity_name": null
+   }
+  ],
+  "observations": [],
+  "tables": [
+   {
+    "entity_name": "Harbor Freight Partners LP",
+    "table_title": "Balance Sheet as of December 31, 2025",
+    "statement_section": "Balance Sheet",
+    "scope": null,
+    "currency": "USD",
+    "unit_scale": "thousands",
+    "source_page": 1,
+    "columns": [
+     {
+      "key": "c1",
+      "header": "Dec. 31, 2025",
+      "period_label": "Dec. 31, 2025",
+      "period_start": "2025-12-31",
+      "period_end": "2025-12-31",
+      "period_granularity": "point_in_time",
+      "breakdown": null,
+      "entity_name": null,
+      "scope": null,
+      "value_type": null
+     }
+    ],
+    "rows": [
+     {
+      "label": "Total Assets",
+      "group": null,
+      "metric_code": "total_assets",
+      "value_type": "amount",
+      "unit_scale": null,
+      "currency": null,
+      "breakdown": null,
+      "counterparty_name": null,
+      "period_label": null,
+      "period_start": null,
+      "period_end": null,
+      "period_granularity": null,
+      "source_page": null,
+      "is_total": false,
+      "sum_of_rows": [],
+      "cells": {
+       "c1": "1,284,600"
+      },
+      "footnote_refs": []
+     },
+     {
+      "label": "Total Liabilities",
+      "group": null,
+      "metric_code": "total_liabilities",
+      "value_type": "amount",
+      "unit_scale": null,
+      "currency": null,
+      "breakdown": null,
+      "counterparty_name": null,
+      "period_label": null,
+      "period_start": null,
+      "period_end": null,
+      "period_granularity": null,
+      "source_page": null,
+      "is_total": false,
+      "sum_of_rows": [],
+      "cells": {
+       "c1": "702,350"
+      },
+      "footnote_refs": []
+     },
+     {
+      "label": "Total Equity",
+      "group": null,
+      "metric_code": "total_equity",
+      "value_type": "amount",
+      "unit_scale": null,
+      "currency": null,
+      "breakdown": null,
+      "counterparty_name": null,
+      "period_label": null,
+      "period_start": null,
+      "period_end": null,
+      "period_granularity": null,
+      "source_page": null,
+      "is_total": false,
+      "sum_of_rows": [],
+      "cells": {
+       "c1": "582,250"
+      },
+      "footnote_refs": []
+     }
+    ]
+   },
+   {
+    "entity_name": "Harbor Freight Partners LP",
+    "table_title": "Cash Flow Summary for the Year Ended December 31, 2025",
+    "statement_section": "Cash Flow Summary",
+    "scope": null,
+    "currency": "USD",
+    "unit_scale": "thousands",
+    "source_page": 1,
+    "columns": [
+     {
+      "key": "c1",
+      "header": "FY2025",
+      "period_label": "FY2025",
+      "period_start": "2025-01-01",
+      "period_end": "2025-12-31",
+      "period_granularity": "year",
+      "breakdown": null,
+      "entity_name": null,
+      "scope": null,
+      "value_type": null
+     }
+    ],
+    "rows": [
+     {
+      "label": "Operating Cash Flow",
+      "group": null,
+      "metric_code": "operating_cash_flow",
+      "value_type": "amount",
+      "unit_scale": null,
+      "currency": null,
+      "breakdown": null,
+      "counterparty_name": null,
+      "period_label": null,
+      "period_start": null,
+      "period_end": null,
+      "period_granularity": null,
+      "source_page": null,
+      "is_total": false,
+      "sum_of_rows": [],
+      "cells": {
+       "c1": "143,900"
+      },
+      "footnote_refs": []
+     },
+     {
+      "label": "Investing Cash Flow",
+      "group": null,
+      "metric_code": "investing_cash_flow",
+      "value_type": "amount",
+      "unit_scale": null,
+      "currency": null,
+      "breakdown": null,
+      "counterparty_name": null,
+      "period_label": null,
+      "period_start": null,
+      "period_end": null,
+      "period_granularity": null,
+      "source_page": null,
+      "is_total": false,
+      "sum_of_rows": [],
+      "cells": {
+       "c1": "(88,200)"
+      },
+      "footnote_refs": []
+     },
+     {
+      "label": "Financing Cash Flow",
+      "group": null,
+      "metric_code": "financing_cash_flow",
+      "value_type": "amount",
+      "unit_scale": null,
+      "currency": null,
+      "breakdown": null,
+      "counterparty_name": null,
+      "period_label": null,
+      "period_start": null,
+      "period_end": null,
+      "period_granularity": null,
+      "source_page": null,
+      "is_total": false,
+      "sum_of_rows": [],
+      "cells": {
+       "c1": "(31,450)"
+      },
+      "footnote_refs": []
+     }
+    ]
+   }
+  ],
+  "notes": ""
+ },
+ "usage": {
+  "model_used": "openai/gpt-6-luna",
+  "prompt_tokens": 3704,
+  "completion_tokens": 425,
+  "cost_usd": 0.00038878999999999997
+ }
+}

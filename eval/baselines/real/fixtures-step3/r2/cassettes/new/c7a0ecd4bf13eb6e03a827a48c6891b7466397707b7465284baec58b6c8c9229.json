@@ -1,0 +1,46 @@
+{
+ "key": "c7a0ecd4bf13eb6e03a827a48c6891b7466397707b7465284baec58b6c8c9229",
+ "recorded_at": "2026-12-11T02:18:18.300560+00:00",
+ "kind": "formula",
+ "model": "openai/gpt-6-luna",
+ "tier": "formula",
+ "context": {
+  "metrics": [
+   {
+    "canonical_code": "net_income",
+    "display_name": "Net Income",
+    "category": "table_line_item",
+    "value_type": "currency"
+   },
+   {
+    "canonical_code": "revenue",
+    "display_name": "Revenue",
+    "category": "table_line_item",
+    "value_type": "currency"
+   }
+  ],
+  "existing_formulas": [],
+  "sample_observations": [
+   {
+    "entity": "Summit Retail Group",
+    "entity_type": "company",
+    "period_start": "2023-01-01",
+    "period_end": "2023-12-31",
+    "currency": "USD",
+    "metrics": {
+     "revenue": 1250000000.0,
+     "net_income": 96500000.0
+    }
+   }
+  ]
+ },
+ "response": {
+  "formulas": []
+ },
+ "usage": {
+  "model_used": "openai/gpt-6-luna",
+  "prompt_tokens": 552,
+  "completion_tokens": 137,
+  "cost_usd": 0.0001237
+ }
+}

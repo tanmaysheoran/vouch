@@ -1,0 +1,546 @@
+{
+ "faulty_rows_retested": 44,
+ "by_status": {
+  "absent": 31,
+  "still_stored": 6,
+  "not_retested": 4,
+  "sent_to_review": 3
+ },
+ "by_doc": {
+  "adb-financial-report-2025.pdf": {
+   "absent": 7,
+   "still_stored": 1
+  },
+  "calpers_acfr_2024.pdf": {
+   "not_retested": 3
+  },
+  "infosys-ar-26.pdf": {
+   "absent": 5,
+   "not_retested": 1,
+   "sent_to_review": 1
+  },
+  "mff-ar-2025-progress-report.pdf": {
+   "absent": 11,
+   "still_stored": 3
+  },
+  "ril_integrated_ar_2025_26.pdf": {
+   "still_stored": 2,
+   "sent_to_review": 2,
+   "absent": 8
+  }
+ },
+ "fault_classes_old_run": {
+  "adb-financial-report-2025.pdf": {
+   "rows": 89,
+   "cites_page_1": 44,
+   "math_verified_true": 89,
+   "no_quote_kept": 18,
+   "value_not_in_own_quote": 1
+  },
+  "calpers_acfr_2024.pdf": {
+   "rows": 3,
+   "value_not_in_own_quote": 3,
+   "math_verified_true": 3
+  },
+  "infosys-ar-26.pdf": {
+   "rows": 87,
+   "value_not_in_own_quote": 12,
+   "cites_page_1": 3,
+   "math_verified_true": 87,
+   "no_quote_kept": 34,
+   "period_is_run_date": 3
+  },
+  "mff-ar-2025-progress-report.pdf": {
+   "rows": 93,
+   "math_verified_true": 93,
+   "value_not_in_own_quote": 28,
+   "no_quote_kept": 3,
+   "value_from_text_without_digits": 1
+  },
+  "ril_integrated_ar_2025_26.pdf": {
+   "rows": 101,
+   "math_verified_true": 101,
+   "value_not_in_own_quote": 24,
+   "value_from_text_without_digits": 1,
+   "period_is_run_date": 15
+  }
+ },
+ "fault_classes_new_run": {
+  "adb-financial-report-2025.pdf": {
+   "rows": 423,
+   "verified_by_a_check": 415,
+   "math_verified_true": 36,
+   "flagged_for_review": 8
+  },
+  "calpers_acfr_2024.pdf": {
+   "rows": 1652,
+   "math_verified_true": 570,
+   "verified_by_a_check": 1652
+  },
+  "infosys-ar-26.pdf": {
+   "rows": 426,
+   "verified_by_a_check": 407,
+   "flagged_for_review": 18
+  },
+  "mff-ar-2025-progress-report.pdf": {
+   "rows": 121,
+   "verified_by_a_check": 121,
+   "value_not_in_own_quote": 1
+  },
+  "ril_integrated_ar_2025_26.pdf": {
+   "rows": 219,
+   "verified_by_a_check": 165,
+   "flagged_for_review": 54,
+   "math_verified_true": 32
+  }
+ },
+ "rows": [
+  {
+   "doc": "adb-financial-report-2025.pdf",
+   "verdict": "not found on cited page",
+   "old_value": "4.3",
+   "old_page": 1,
+   "old_label": "Average return on average investments, excluding unrealized gains and losses",
+   "page": 114,
+   "status": "absent"
+  },
+  {
+   "doc": "adb-financial-report-2025.pdf",
+   "verdict": "not found on cited page",
+   "old_value": "4",
+   "old_page": 1,
+   "old_label": "Dividend and other income and expenses from equity investments",
+   "page": 114,
+   "status": "absent"
+  },
+  {
+   "doc": "adb-financial-report-2025.pdf",
+   "verdict": "wrong metric",
+   "old_value": "-792",
+   "old_page": 135,
+   "old_label": "Operating cash flow",
+   "page": 135,
+   "status": "absent"
+  },
+  {
+   "doc": "adb-financial-report-2025.pdf",
+   "verdict": "not found on cited page",
+   "old_value": "161",
+   "old_page": 1,
+   "old_label": "Revenue from equity investment operations",
+   "page": 114,
+   "status": "absent"
+  },
+  {
+   "doc": "adb-financial-report-2025.pdf",
+   "verdict": "not found on cited page",
+   "old_value": "4.5",
+   "old_page": 1,
+   "old_label": "Average yield on loan portfolio",
+   "page": 114,
+   "status": "absent"
+  },
+  {
+   "doc": "adb-financial-report-2025.pdf",
+   "verdict": "not found on cited page",
+   "old_value": "51",
+   "old_page": 1,
+   "old_label": "Depreciation expense",
+   "page": 114,
+   "status": "absent"
+  },
+  {
+   "doc": "adb-financial-report-2025.pdf",
+   "verdict": "not found on cited page",
+   "old_value": "8717",
+   "old_page": 1,
+   "old_label": "Borrowings and related expenses",
+   "page": 114,
+   "status": "absent"
+  },
+  {
+   "doc": "adb-financial-report-2025.pdf",
+   "verdict": "wrong metric",
+   "old_value": "952",
+   "old_page": 26,
+   "old_label": "Total MFF Amount",
+   "page": 26,
+   "status": "still_stored",
+   "new_checks": {
+    "page": "passed",
+    "quote": "passed",
+    "formula": "not_applicable",
+    "on_page": "passed",
+    "currency": "stated",
+    "table_total": "not_run"
+   }
+  },
+  {
+   "doc": "calpers_acfr_2024.pdf",
+   "verdict": "wrong value",
+   "old_value": "14580708",
+   "old_page": 67,
+   "old_label": "Investments Measured at NAV - Commingled/Pooled Funds fair value",
+   "page": 67,
+   "status": "not_retested"
+  },
+  {
+   "doc": "calpers_acfr_2024.pdf",
+   "verdict": "wrong value",
+   "old_value": "22329821",
+   "old_page": 67,
+   "old_label": "Investments Measured at NAV - Commingled/Pooled Funds unfunded commitments",
+   "page": 67,
+   "status": "not_retested"
+  },
+  {
+   "doc": "calpers_acfr_2024.pdf",
+   "verdict": "wrong value (and entity too coarse: a plan-level rate is attached to 'CalPERS')",
+   "old_value": "8.7",
+   "old_page": 68,
+   "old_label": "Money-weighted rate of return - PERF A Agent",
+   "page": 68,
+   "status": "not_retested"
+  },
+  {
+   "doc": "infosys-ar-26.pdf",
+   "verdict": "wrong period",
+   "old_value": "85",
+   "old_page": 36,
+   "old_label": "Free cash flow returned percentage",
+   "page": 36,
+   "status": "absent"
+  },
+  {
+   "doc": "infosys-ar-26.pdf",
+   "verdict": "wrong entity",
+   "old_value": "4512",
+   "old_page": 45,
+   "old_label": "Unlabeled financial amount",
+   "page": 45,
+   "status": "absent"
+  },
+  {
+   "doc": "infosys-ar-26.pdf",
+   "verdict": "wrong scale",
+   "old_value": "15000000",
+   "old_page": 25,
+   "old_label": "People enabled in digital skills",
+   "page": 25,
+   "status": "absent"
+  },
+  {
+   "doc": "infosys-ar-26.pdf",
+   "verdict": "not found on cited page",
+   "old_value": "66",
+   "old_page": 1,
+   "old_label": "Expected gratuity contribution for fiscal 2027",
+   "page": 1,
+   "status": "not_retested"
+  },
+  {
+   "doc": "infosys-ar-26.pdf",
+   "verdict": "wrong metric",
+   "old_value": "-232",
+   "old_page": 223,
+   "old_label": "(53)",
+   "page": 223,
+   "status": "sent_to_review",
+   "how": "conflicting_value"
+  },
+  {
+   "doc": "infosys-ar-26.pdf",
+   "verdict": "wrong metric",
+   "old_value": "105.47",
+   "old_page": 45,
+   "old_label": "Exchange rate",
+   "page": 45,
+   "status": "absent"
+  },
+  {
+   "doc": "infosys-ar-26.pdf",
+   "verdict": "wrong metric",
+   "old_value": "5102",
+   "old_page": 80,
+   "old_label": "Revenue by geography, 2026",
+   "page": 80,
+   "status": "absent"
+  },
+  {
+   "doc": "mff-ar-2025-progress-report.pdf",
+   "verdict": "wrong metric",
+   "old_value": "392.5",
+   "old_page": 6,
+   "old_label": "Total MFF Amount",
+   "page": 6,
+   "status": "absent"
+  },
+  {
+   "doc": "mff-ar-2025-progress-report.pdf",
+   "verdict": "wrong currency",
+   "old_value": "20230322",
+   "old_page": 52,
+   "old_label": "Tranche 1 indicative plan estimated approval date",
+   "page": 52,
+   "status": "absent"
+  },
+  {
+   "doc": "mff-ar-2025-progress-report.pdf",
+   "verdict": "wrong metric",
+   "old_value": "904.350724",
+   "old_page": 71,
+   "old_label": "Total MFF Amount",
+   "page": 71,
+   "status": "still_stored",
+   "new_checks": {
+    "page": "passed",
+    "quote": "from_cell",
+    "formula": "not_applicable",
+    "on_page": "passed",
+    "currency": "stated",
+    "table_total": "not_run"
+   }
+  },
+  {
+   "doc": "mff-ar-2025-progress-report.pdf",
+   "verdict": "wrong value + wrong metric",
+   "old_value": "0",
+   "old_page": 14,
+   "old_label": "Total MFF Amount",
+   "page": 14,
+   "status": "absent"
+  },
+  {
+   "doc": "mff-ar-2025-progress-report.pdf",
+   "verdict": "wrong value",
+   "old_value": "28",
+   "old_page": 59,
+   "old_label": "Approval date",
+   "page": 59,
+   "status": "absent"
+  },
+  {
+   "doc": "mff-ar-2025-progress-report.pdf",
+   "verdict": "wrong value",
+   "old_value": "1",
+   "old_page": 24,
+   "old_label": "FM performance rating",
+   "page": 24,
+   "status": "absent"
+  },
+  {
+   "doc": "mff-ar-2025-progress-report.pdf",
+   "verdict": "wrong currency",
+   "old_value": "20240319",
+   "old_page": 52,
+   "old_label": "Tranche 1 actual effective date",
+   "page": 52,
+   "status": "absent"
+  },
+  {
+   "doc": "mff-ar-2025-progress-report.pdf",
+   "verdict": "wrong value",
+   "old_value": "11",
+   "old_page": 59,
+   "old_label": "Approval date",
+   "page": 59,
+   "status": "absent"
+  },
+  {
+   "doc": "mff-ar-2025-progress-report.pdf",
+   "verdict": "wrong value",
+   "old_value": "0.1339",
+   "old_page": 6,
+   "old_label": "Tranche 1 contract award",
+   "page": 6,
+   "status": "absent"
+  },
+  {
+   "doc": "mff-ar-2025-progress-report.pdf",
+   "verdict": "wrong value",
+   "old_value": "904.350724",
+   "old_page": 71,
+   "old_label": "Total MFF Amount",
+   "page": 71,
+   "status": "still_stored",
+   "new_checks": {
+    "page": "passed",
+    "quote": "from_cell",
+    "formula": "not_applicable",
+    "on_page": "passed",
+    "currency": "stated",
+    "table_total": "not_run"
+   }
+  },
+  {
+   "doc": "mff-ar-2025-progress-report.pdf",
+   "verdict": "wrong metric",
+   "old_value": "100",
+   "old_page": 81,
+   "old_label": "Disb %",
+   "page": 81,
+   "status": "absent"
+  },
+  {
+   "doc": "mff-ar-2025-progress-report.pdf",
+   "verdict": "wrong value + wrong metric",
+   "old_value": "0",
+   "old_page": 59,
+   "old_label": "Total MFF Amount",
+   "page": 59,
+   "status": "absent"
+  },
+  {
+   "doc": "mff-ar-2025-progress-report.pdf",
+   "verdict": "wrong currency",
+   "old_value": "20230322",
+   "old_page": 52,
+   "old_label": "Tranche 1 actual approval date",
+   "page": 52,
+   "status": "absent"
+  },
+  {
+   "doc": "mff-ar-2025-progress-report.pdf",
+   "verdict": "wrong value",
+   "old_value": "60.3",
+   "old_page": 48,
+   "old_label": "Total MFF Amount",
+   "page": 48,
+   "status": "still_stored",
+   "new_checks": {
+    "page": "passed",
+    "quote": "from_cell",
+    "formula": "not_applicable",
+    "on_page": "passed",
+    "currency": "stated",
+    "table_total": "not_run"
+   }
+  },
+  {
+   "doc": "ril_integrated_ar_2025_26.pdf",
+   "verdict": "wrong entity",
+   "old_value": "5.4",
+   "old_page": 3,
+   "old_label": "Growth",
+   "page": 3,
+   "status": "still_stored",
+   "new_checks": {
+    "page": "passed",
+    "quote": "passed",
+    "formula": "not_applicable",
+    "on_page": "passed",
+    "currency": "not_applicable",
+    "table_total": "not_run"
+   }
+  },
+  {
+   "doc": "ril_integrated_ar_2025_26.pdf",
+   "verdict": "wrong entity",
+   "old_value": "8.2",
+   "old_page": 7,
+   "old_label": "EBITDA margin",
+   "page": 7,
+   "status": "sent_to_review",
+   "how": "conflicting_value"
+  },
+  {
+   "doc": "ril_integrated_ar_2025_26.pdf",
+   "verdict": "wrong entity",
+   "old_value": "10.1",
+   "old_page": 3,
+   "old_label": "EBITDA margin",
+   "page": 3,
+   "status": "still_stored",
+   "new_checks": {
+    "page": "passed",
+    "quote": "passed",
+    "formula": "not_applicable",
+    "on_page": "passed",
+    "currency": "not_applicable",
+    "table_total": "not_run"
+   }
+  },
+  {
+   "doc": "ril_integrated_ar_2025_26.pdf",
+   "verdict": "wrong value",
+   "old_value": "20",
+   "old_page": 113,
+   "old_label": "Prepaid finance charges and fair valuation impact",
+   "page": 113,
+   "status": "absent"
+  },
+  {
+   "doc": "ril_integrated_ar_2025_26.pdf",
+   "verdict": "wrong period",
+   "old_value": "-14090",
+   "old_page": 73,
+   "old_label": "As per last balance sheet",
+   "page": 73,
+   "status": "absent"
+  },
+  {
+   "doc": "ril_integrated_ar_2025_26.pdf",
+   "verdict": "wrong scale",
+   "old_value": "2.78",
+   "old_page": 11,
+   "old_label": "Indian Media and Entertainment sector value",
+   "page": 11,
+   "status": "absent"
+  },
+  {
+   "doc": "ril_integrated_ar_2025_26.pdf",
+   "verdict": "wrong period",
+   "old_value": "1.02",
+   "old_page": 73,
+   "old_label": "Interest rate on unsecured term loans (lower bound)",
+   "page": 73,
+   "status": "absent"
+  },
+  {
+   "doc": "ril_integrated_ar_2025_26.pdf",
+   "verdict": "wrong period",
+   "old_value": "-12805",
+   "old_page": 73,
+   "old_label": "Movement during the year",
+   "page": 73,
+   "status": "absent"
+  },
+  {
+   "doc": "ril_integrated_ar_2025_26.pdf",
+   "verdict": "wrong entity",
+   "old_value": "23861",
+   "old_page": 3,
+   "old_label": "Revenue",
+   "page": 3,
+   "status": "absent"
+  },
+  {
+   "doc": "ril_integrated_ar_2025_26.pdf",
+   "verdict": "wrong entity",
+   "old_value": "8.6",
+   "old_page": 7,
+   "old_label": "EBITDA margin",
+   "page": 7,
+   "status": "sent_to_review",
+   "how": "conflicting_value"
+  },
+  {
+   "doc": "ril_integrated_ar_2025_26.pdf",
+   "verdict": "wrong period",
+   "old_value": "20",
+   "old_page": 73,
+   "old_label": "Prepaid finance charges and fair valuation impact included",
+   "page": 73,
+   "status": "absent"
+  },
+  {
+   "doc": "ril_integrated_ar_2025_26.pdf",
+   "verdict": "wrong period",
+   "old_value": "6.99",
+   "old_page": 73,
+   "old_label": "Interest rate on unsecured term loans (upper bound)",
+   "page": 73,
+   "status": "absent"
+  }
+ ]
+}

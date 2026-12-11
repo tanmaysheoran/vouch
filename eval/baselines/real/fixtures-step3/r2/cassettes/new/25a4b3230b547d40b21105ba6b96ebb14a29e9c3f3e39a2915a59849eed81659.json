@@ -1,0 +1,228 @@
+{
+ "key": "25a4b3230b547d40b21105ba6b96ebb14a29e9c3f3e39a2915a59849eed81659",
+ "recorded_at": "2026-12-11T02:18:08.483611+00:00",
+ "kind": "extract",
+ "model": "openai/gpt-6-luna",
+ "tier": "primary",
+ "doc_id": "85fb7649-78b1-4950-b44b-73c61fa90989",
+ "filename": "bharat_steel_q3_fy26_crores.pdf",
+ "bundle_index": 0,
+ "pages": [
+  1
+ ],
+ "node_ids": [
+  "94f10db5-151a-4b49-ae34-50ddf86d7bb8",
+  "2a0e71a7-b224-4b7a-8638-1bf797a44a36"
+ ],
+ "error_feedback": [],
+ "image_sha256": [
+  "245c25ac62e7e5b1a95d96b1ac357884c816c895687d33013efd6af25304d4d4"
+ ],
+ "prompt": "Document: bharat_steel_q3_fy26_crores.pdf\n\n--- [Node 2a0e71a7-b224-4b7a-8638-1bf797a44a36 | Page 1 | Type: table | Section: Statement of Standalone Financial Results] ---\n| Particulars | Q3 FY26 | Q3 FY25 | FY 2024-25 |\n|:-------------------------|:---------|:---------|:----------|\n| Revenue from Operations | 12,480.55 | 11,902.10 | 46,215.80 |\n| Total Expenses | 10,915.20 | 10,640.75 | 41,380.45 |\n| Profit Before Tax | 1,565.35 | 1,261.35 | 4,835.35 |\n| Tax Expense | 398.10 | 321.60 | 1,230.90 |\n| Net Profit | 1,167.25 | 939.75 | 3,604.45 |\n| Basic EPS (Rs. per share) | 23.45 | 18.90 | 72.10 |\n\n--- [Node 94f10db5-151a-4b49-ae34-50ddf86d7bb8 | Page 1 | Type: section | Section: Statement of Standalone Financial Results] ---\nStatement of Standalone Financial Results",
+ "response": {
+  "entities": [
+   {
+    "name": "Bharat Steel Limited",
+    "entity_type": "company",
+    "parent_entity_name": null
+   }
+  ],
+  "observations": [],
+  "tables": [
+   {
+    "entity_name": "Bharat Steel Limited",
+    "table_title": "Statement of Standalone Financial Results",
+    "statement_section": "Statement of Standalone Financial Results",
+    "scope": "standalone",
+    "currency": "INR",
+    "unit_scale": "crores",
+    "source_page": 1,
+    "columns": [
+     {
+      "key": "c1",
+      "header": "Q3 FY26",
+      "period_label": "Q3 FY26",
+      "period_start": "2025-10-01",
+      "period_end": "2025-12-31",
+      "period_granularity": "quarter",
+      "breakdown": null,
+      "entity_name": null,
+      "scope": null,
+      "value_type": null
+     },
+     {
+      "key": "c2",
+      "header": "Q3 FY25",
+      "period_label": "Q3 FY25",
+      "period_start": "2024-10-01",
+      "period_end": "2024-12-31",
+      "period_granularity": "quarter",
+      "breakdown": null,
+      "entity_name": null,
+      "scope": null,
+      "value_type": null
+     },
+     {
+      "key": "c3",
+      "header": "FY 2024-25",
+      "period_label": "FY 2024-25",
+      "period_start": "2024-04-01",
+      "period_end": "2025-03-31",
+      "period_granularity": "year",
+      "breakdown": null,
+      "entity_name": null,
+      "scope": null,
+      "value_type": null
+     }
+    ],
+    "rows": [
+     {
+      "label": "Revenue from Operations",
+      "group": null,
+      "metric_code": "revenue",
+      "value_type": "amount",
+      "unit_scale": null,
+      "currency": null,
+      "breakdown": null,
+      "counterparty_name": null,
+      "period_label": null,
+      "period_start": null,
+      "period_end": null,
+      "period_granularity": null,
+      "source_page": null,
+      "is_total": false,
+      "sum_of_rows": [],
+      "cells": {
+       "c1": "12,480.55",
+       "c2": "11,902.10",
+       "c3": "46,215.80"
+      },
+      "footnote_refs": []
+     },
+     {
+      "label": "Total Expenses",
+      "group": null,
+      "metric_code": "total_expenses",
+      "value_type": "amount",
+      "unit_scale": null,
+      "currency": null,
+      "breakdown": null,
+      "counterparty_name": null,
+      "period_label": null,
+      "period_start": null,
+      "period_end": null,
+      "period_granularity": null,
+      "source_page": null,
+      "is_total": false,
+      "sum_of_rows": [],
+      "cells": {
+       "c1": "10,915.20",
+       "c2": "10,640.75",
+       "c3": "41,380.45"
+      },
+      "footnote_refs": []
+     },
+     {
+      "label": "Profit Before Tax",
+      "group": null,
+      "metric_code": "profit_before_tax",
+      "value_type": "amount",
+      "unit_scale": null,
+      "currency": null,
+      "breakdown": null,
+      "counterparty_name": null,
+      "period_label": null,
+      "period_start": null,
+      "period_end": null,
+      "period_granularity": null,
+      "source_page": null,
+      "is_total": false,
+      "sum_of_rows": [],
+      "cells": {
+       "c1": "1,565.35",
+       "c2": "1,261.35",
+       "c3": "4,835.35"
+      },
+      "footnote_refs": []
+     },
+     {
+      "label": "Tax Expense",
+      "group": null,
+      "metric_code": "income_tax_expense",
+      "value_type": "amount",
+      "unit_scale": null,
+      "currency": null,
+      "breakdown": null,
+      "counterparty_name": null,
+      "period_label": null,
+      "period_start": null,
+      "period_end": null,
+      "period_granularity": null,
+      "source_page": null,
+      "is_total": false,
+      "sum_of_rows": [],
+      "cells": {
+       "c1": "398.10",
+       "c2": "321.60",
+       "c3": "1,230.90"
+      },
+      "footnote_refs": []
+     },
+     {
+      "label": "Net Profit",
+      "group": null,
+      "metric_code": "net_income",
+      "value_type": "amount",
+      "unit_scale": null,
+      "currency": null,
+      "breakdown": null,
+      "counterparty_name": null,
+      "period_label": null,
+      "period_start": null,
+      "period_end": null,
+      "period_granularity": null,
+      "source_page": null,
+      "is_total": false,
+      "sum_of_rows": [],
+      "cells": {
+       "c1": "1,167.25",
+       "c2": "939.75",
+       "c3": "3,604.45"
+      },
+      "footnote_refs": []
+     },
+     {
+      "label": "Basic EPS (Rs. per share)",
+      "group": null,
+      "metric_code": "basic_earnings_per_share",
+      "value_type": "per_share",
+      "unit_scale": "units",
+      "currency": "INR",
+      "breakdown": null,
+      "counterparty_name": null,
+      "period_label": null,
+      "period_start": null,
+      "period_end": null,
+      "period_granularity": null,
+      "source_page": null,
+      "is_total": false,
+      "sum_of_rows": [],
+      "cells": {
+       "c1": "23.45",
+       "c2": "18.90",
+       "c3": "72.10"
+      },
+      "footnote_refs": []
+     }
+    ]
+   }
+  ],
+  "notes": ""
+ },
+ "usage": {
+  "model_used": "openai/gpt-6-luna",
+  "prompt_tokens": 3822,
+  "completion_tokens": 530,
+  "cost_usd": 0.00045604
+ }
+}

@@ -1,0 +1,108 @@
+{
+ "key": "11b4f0d180074533a4c1c351d4c51bc742484630d1723005527a2967e1a3576b",
+ "recorded_at": "2026-12-11T02:18:08.155795+00:00",
+ "kind": "extract",
+ "model": "openai/gpt-6-luna",
+ "tier": "primary",
+ "doc_id": "883d0fc8-db45-477e-8d8d-2c5329387ebb",
+ "filename": "summit_fy2024_original.pdf",
+ "bundle_index": 0,
+ "pages": [
+  1
+ ],
+ "node_ids": [
+  "6fac5e6d-6537-4da6-b2ba-4e435fdf39af",
+  "ea7af3f3-b1e7-42eb-9462-8a4199010c4a"
+ ],
+ "error_feedback": [],
+ "image_sha256": [
+  "d56c3c378700d634d4d9c6d1f7d493b91370e0b8be738931c9cddb01b4106485"
+ ],
+ "prompt": "Document: summit_fy2024_original.pdf\n\n--- [Node 6fac5e6d-6537-4da6-b2ba-4e435fdf39af | Page 1 | Type: section | Section: Consolidated Income Statement (in $ millions)] ---\nConsolidated Income Statement (in $ millions)\n\n--- [Node ea7af3f3-b1e7-42eb-9462-8a4199010c4a | Page 1 | Type: table | Section: Consolidated Income Statement (in $ millions)] ---\n| Metric | FY2024 |\n|:----------|:-------|\n| Revenue | 1,250.0 |\n| Net Income | 96.5 |",
+ "response": {
+  "entities": [
+   {
+    "name": "Summit Retail Group",
+    "entity_type": "company",
+    "parent_entity_name": null
+   }
+  ],
+  "observations": [],
+  "tables": [
+   {
+    "entity_name": "Summit Retail Group",
+    "table_title": "Consolidated Income Statement (in $ millions)",
+    "statement_section": "Income Statement",
+    "scope": "consolidated",
+    "currency": "USD",
+    "unit_scale": "millions",
+    "source_page": 1,
+    "columns": [
+     {
+      "key": "c1",
+      "header": "FY2024",
+      "period_label": "FY2024",
+      "period_start": "2023-01-01",
+      "period_end": "2023-12-31",
+      "period_granularity": "year",
+      "breakdown": null,
+      "entity_name": null,
+      "scope": null,
+      "value_type": null
+     }
+    ],
+    "rows": [
+     {
+      "label": "Revenue",
+      "group": null,
+      "metric_code": "revenue",
+      "value_type": "amount",
+      "unit_scale": null,
+      "currency": null,
+      "breakdown": null,
+      "counterparty_name": null,
+      "period_label": null,
+      "period_start": null,
+      "period_end": null,
+      "period_granularity": null,
+      "source_page": null,
+      "is_total": false,
+      "sum_of_rows": [],
+      "cells": {
+       "c1": "1,250.0"
+      },
+      "footnote_refs": []
+     },
+     {
+      "label": "Net Income",
+      "group": null,
+      "metric_code": "net_income",
+      "value_type": "amount",
+      "unit_scale": null,
+      "currency": null,
+      "breakdown": null,
+      "counterparty_name": null,
+      "period_label": null,
+      "period_start": null,
+      "period_end": null,
+      "period_granularity": null,
+      "source_page": null,
+      "is_total": false,
+      "sum_of_rows": [],
+      "cells": {
+       "c1": "96.5"
+      },
+      "footnote_refs": []
+     }
+    ]
+   }
+  ],
+  "notes": ""
+ },
+ "usage": {
+  "model_used": "openai/gpt-6-luna",
+  "prompt_tokens": 3675,
+  "completion_tokens": 190,
+  "cost_usd": 0.000267665
+ }
+}

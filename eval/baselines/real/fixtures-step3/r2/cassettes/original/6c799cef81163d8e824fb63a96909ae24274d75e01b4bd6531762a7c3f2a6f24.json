@@ -1,0 +1,310 @@
+{
+ "key": "6c799cef81163d8e824fb63a96909ae24274d75e01b4bd6531762a7c3f2a6f24",
+ "recorded_at": "2026-12-11T02:16:49.534999+00:00",
+ "kind": "extract",
+ "model": "openai/gpt-6-luna",
+ "tier": "primary",
+ "doc_id": "9d23d499-608c-435b-ab58-ffef6d9f42e2",
+ "filename": "apex_q1_q2_2025.pdf",
+ "bundle_index": 0,
+ "pages": [
+  1
+ ],
+ "node_ids": [
+  "2095dbf3-80f4-4778-af16-7fc0b2123d84",
+  "a5299f9f-dca1-4f06-be0e-6302fbed4a8b",
+  "e5b47d14-2254-4add-a19f-fa65c2001d26",
+  "5f182a30-d17b-4b1a-88fe-f5599e271da1"
+ ],
+ "error_feedback": [],
+ "image_sha256": [
+  "e7fc5050b61a64af7b5db78ab22a0fc1be286ccc132746d0f7e86d67986ee257"
+ ],
+ "prompt": "Document: apex_q1_q2_2025.pdf\n\n--- [Node 2095dbf3-80f4-4778-af16-7fc0b2123d84 | Page 1 | Type: section | Section: Consolidated Financial Summary (in $ millions)] ---\nConsolidated Financial Summary (in $ millions)\n\n--- [Node 5f182a30-d17b-4b1a-88fe-f5599e271da1 | Page 1 | Type: prose_snippet | Section: Schedule of Disbursements] ---\nDuring Q1 2025, Apex Infra Fund II completed initial capital deployments across core infrastructure assets. Tranche A was drawn at $14.5 million for SolarGrid Holdings.\n\n--- [Node a5299f9f-dca1-4f06-be0e-6302fbed4a8b | Page 1 | Type: table | Section: Consolidated Financial Summary (in $ millions)] ---\n| Metric | Q1 2025 | Q2 2025 |\n|:------------------|:-------|:-------|\n| Revenue | 100.0 | 120.0 |\n| Cost of Revenue | 40.0 | 48.0 |\n| Gross Profit | 60.0 | 72.0 |\n| Operating Expenses | 15.0 | 18.0 |\n| Operating Income | 45.0 | 54.0 |\n| Net Income | 30.0 | 36.0 |\n\n--- [Node e5b47d14-2254-4add-a19f-fa65c2001d26 | Page 1 | Type: section | Section: Schedule of Disbursements] ---\nSchedule of Disbursements",
+ "response": {
+  "entities": [
+   {
+    "name": "Apex Infra Fund II",
+    "entity_type": "fund",
+    "parent_entity_name": null
+   }
+  ],
+  "observations": [],
+  "tables": [
+   {
+    "entity_name": "Apex Infra Fund II",
+    "table_title": "Consolidated Financial Summary (in $ millions)",
+    "statement_section": "Consolidated Financial Summary",
+    "scope": "consolidated",
+    "currency": "USD",
+    "unit_scale": "millions",
+    "source_page": 1,
+    "columns": [
+     {
+      "key": "c1",
+      "header": "Q1 2025",
+      "period_label": "Q1 2025",
+      "period_start": "2025-01-01",
+      "period_end": "2025-03-31",
+      "period_granularity": "quarter",
+      "breakdown": null,
+      "entity_name": null,
+      "scope": null,
+      "value_type": null
+     },
+     {
+      "key": "c2",
+      "header": "Q2 2025",
+      "period_label": "Q2 2025",
+      "period_start": "2025-04-01",
+      "period_end": "2025-06-30",
+      "period_granularity": "quarter",
+      "breakdown": null,
+      "entity_name": null,
+      "scope": null,
+      "value_type": null
+     }
+    ],
+    "rows": [
+     {
+      "label": "Revenue",
+      "group": null,
+      "metric_code": "revenue",
+      "value_type": "amount",
+      "unit_scale": null,
+      "currency": null,
+      "breakdown": null,
+      "counterparty_name": null,
+      "period_label": null,
+      "period_start": null,
+      "period_end": null,
+      "period_granularity": null,
+      "source_page": null,
+      "is_total": false,
+      "sum_of_rows": [],
+      "cells": {
+       "c1": "100.0",
+       "c2": "120.0"
+      },
+      "footnote_refs": []
+     },
+     {
+      "label": "Cost of Revenue",
+      "group": null,
+      "metric_code": "cost_of_revenue",
+      "value_type": "amount",
+      "unit_scale": null,
+      "currency": null,
+      "breakdown": null,
+      "counterparty_name": null,
+      "period_label": null,
+      "period_start": null,
+      "period_end": null,
+      "period_granularity": null,
+      "source_page": null,
+      "is_total": false,
+      "sum_of_rows": [],
+      "cells": {
+       "c1": "40.0",
+       "c2": "48.0"
+      },
+      "footnote_refs": []
+     },
+     {
+      "label": "Gross Profit",
+      "group": null,
+      "metric_code": "gross_profit",
+      "value_type": "amount",
+      "unit_scale": null,
+      "currency": null,
+      "breakdown": null,
+      "counterparty_name": null,
+      "period_label": null,
+      "period_start": null,
+      "period_end": null,
+      "period_granularity": null,
+      "source_page": null,
+      "is_total": false,
+      "sum_of_rows": [],
+      "cells": {
+       "c1": "60.0",
+       "c2": "72.0"
+      },
+      "footnote_refs": []
+     },
+     {
+      "label": "Operating Expenses",
+      "group": null,
+      "metric_code": "operating_expenses",
+      "value_type": "amount",
+      "unit_scale": null,
+      "currency": null,
+      "breakdown": null,
+      "counterparty_name": null,
+      "period_label": null,
+      "period_start": null,
+      "period_end": null,
+      "period_granularity": null,
+      "source_page": null,
+      "is_total": false,
+      "sum_of_rows": [],
+      "cells": {
+       "c1": "15.0",
+       "c2": "18.0"
+      },
+      "footnote_refs": []
+     },
+     {
+      "label": "Operating Income",
+      "group": null,
+      "metric_code": "operating_income",
+      "value_type": "amount",
+      "unit_scale": null,
+      "currency": null,
+      "breakdown": null,
+      "counterparty_name": null,
+      "period_label": null,
+      "period_start": null,
+      "period_end": null,
+      "period_granularity": null,
+      "source_page": null,
+      "is_total": false,
+      "sum_of_rows": [],
+      "cells": {
+       "c1": "45.0",
+       "c2": "54.0"
+      },
+      "footnote_refs": []
+     },
+     {
+      "label": "Net Income",
+      "group": null,
+      "metric_code": "net_income",
+      "value_type": "amount",
+      "unit_scale": null,
+      "currency": null,
+      "breakdown": null,
+      "counterparty_name": null,
+      "period_label": null,
+      "period_start": null,
+      "period_end": null,
+      "period_granularity": null,
+      "source_page": null,
+      "is_total": false,
+      "sum_of_rows": [],
+      "cells": {
+       "c1": "30.0",
+       "c2": "36.0"
+      },
+      "footnote_refs": []
+     }
+    ]
+   },
+   {
+    "entity_name": "Apex Infra Fund II",
+    "table_title": "Schedule of Disbursements",
+    "statement_section": "Schedule of Disbursements",
+    "scope": null,
+    "currency": "USD",
+    "unit_scale": "millions",
+    "source_page": 1,
+    "columns": [
+     {
+      "key": "c1",
+      "header": "Recipient",
+      "period_label": null,
+      "period_start": null,
+      "period_end": null,
+      "period_granularity": null,
+      "breakdown": null,
+      "entity_name": null,
+      "scope": null,
+      "value_type": null
+     },
+     {
+      "key": "c2",
+      "header": "Tranche",
+      "period_label": null,
+      "period_start": null,
+      "period_end": null,
+      "period_granularity": null,
+      "breakdown": null,
+      "entity_name": null,
+      "scope": null,
+      "value_type": null
+     },
+     {
+      "key": "c3",
+      "header": "Period",
+      "period_label": null,
+      "period_start": null,
+      "period_end": null,
+      "period_granularity": null,
+      "breakdown": null,
+      "entity_name": null,
+      "scope": null,
+      "value_type": null
+     },
+     {
+      "key": "c4",
+      "header": "Amount",
+      "period_label": null,
+      "period_start": null,
+      "period_end": null,
+      "period_granularity": null,
+      "breakdown": null,
+      "entity_name": null,
+      "scope": null,
+      "value_type": null
+     },
+     {
+      "key": "c5",
+      "header": "Notes",
+      "period_label": null,
+      "period_start": null,
+      "period_end": null,
+      "period_granularity": null,
+      "breakdown": null,
+      "entity_name": null,
+      "scope": null,
+      "value_type": null
+     }
+    ],
+    "rows": [
+     {
+      "label": "SolarGrid Holdings",
+      "group": null,
+      "metric_code": "disbursement_amount",
+      "value_type": "amount",
+      "unit_scale": null,
+      "currency": null,
+      "breakdown": "Tranche A",
+      "counterparty_name": "SolarGrid Holdings",
+      "period_label": "Q1 2025",
+      "period_start": "2025-01-01",
+      "period_end": "2025-03-31",
+      "period_granularity": "quarter",
+      "source_page": null,
+      "is_total": false,
+      "sum_of_rows": [],
+      "cells": {
+       "c1": "SolarGrid Holdings",
+       "c2": "Tranche A",
+       "c3": "Q1 2025",
+       "c4": "$14.5",
+       "c5": "Note 14"
+      },
+      "footnote_refs": []
+     }
+    ]
+   }
+  ],
+  "notes": ""
+ },
+ "usage": {
+  "model_used": "openai/gpt-6-luna",
+  "prompt_tokens": 3887,
+  "completion_tokens": 616,
+  "cost_usd": 0.000507165
+ }
+}

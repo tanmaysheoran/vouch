@@ -1,0 +1,56 @@
+{
+ "run_id": "s3-fx-final-r3",
+ "suite": "original",
+ "mode": "real",
+ "llm_replay": "record",
+ "replay_dir": "/home/tanmay-dev-server/Documents/code/personal/vouch/data/eval_runs/s3-fx-final-r3/cassettes/original",
+ "exit_code": 0,
+ "harness_wall_s": 71.2,
+ "peak_memory_mib": {
+  "vouch_evalreal-api-1": 316.0,
+  "vouch_evalreal-eval-run-a323691946dd": 43.4,
+  "vouch_evalreal-postgres-1": 73.7,
+  "vouch_evalreal-python-worker-1": 335.4,
+  "vouch_evalreal-rust-ingestor-1": 10.8
+ },
+ "containers": [
+  {
+   "container": "vouch_evalreal-python-worker-1",
+   "status": "running",
+   "exit_code": 0,
+   "oom_killed": false,
+   "restarts": 0
+  },
+  {
+   "container": "vouch_evalreal-api-1",
+   "status": "running",
+   "exit_code": 0,
+   "oom_killed": false,
+   "restarts": 0
+  },
+  {
+   "container": "vouch_evalreal-rust-ingestor-1",
+   "status": "running",
+   "exit_code": 0,
+   "oom_killed": false,
+   "restarts": 0
+  },
+  {
+   "container": "vouch_evalreal-migrate-1",
+   "status": "exited",
+   "exit_code": 0,
+   "oom_killed": false,
+   "restarts": 0
+  },
+  {
+   "container": "vouch_evalreal-postgres-1",
+   "status": "running",
+   "exit_code": 0,
+   "oom_killed": false,
+   "restarts": 0
+  }
+ ],
+ "finished_at": "2026-12-11T02:21:24.682496+00:00",
+ "git_commit": "5a0fb9d2d8686cbb64611d1f2fc48f36812f7259",
+ "git_dirty": false
+}

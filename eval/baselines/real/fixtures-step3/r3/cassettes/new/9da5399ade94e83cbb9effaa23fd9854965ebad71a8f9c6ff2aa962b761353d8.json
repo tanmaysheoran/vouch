@@ -1,0 +1,236 @@
+{
+ "key": "9da5399ade94e83cbb9effaa23fd9854965ebad71a8f9c6ff2aa962b761353d8",
+ "recorded_at": "2026-12-11T02:21:50.958416+00:00",
+ "kind": "extract",
+ "model": "openai/gpt-6-luna",
+ "tier": "primary",
+ "doc_id": "4f1c3905-9d62-49fc-ba76-2b8f4a08324f",
+ "filename": "crestline_q2_2025_negatives.pdf",
+ "bundle_index": 0,
+ "pages": [
+  1
+ ],
+ "node_ids": [
+  "9590afbb-fefd-4e7b-8aa7-03404588dd5d",
+  "86d9aec0-ae85-440e-a121-1a80ab8b3fcd",
+  "8132a544-79ea-489f-ba95-1e138f22b270"
+ ],
+ "error_feedback": [],
+ "image_sha256": [
+  "c474ac7f145c598ab0ef1c0b95c07abceabea311fcf60bd765f1365a8da3aa8a"
+ ],
+ "prompt": "Document: crestline_q2_2025_negatives.pdf\n\n--- [Node 8132a544-79ea-489f-ba95-1e138f22b270 | Page 1 | Type: table | Section: Crestline Software Corp. - Q2 2025 Earnings Summary] ---\n| Metric | Q2 2025 | Q2 2024 |\n|:-----------------------|:-------|:-------|\n| Revenue | 812.4 | 745.9 |\n| Operating Income (Loss) | (42.7) | 18.3 |\n| Net Income (Loss) | (51.2) | 15.0 |\n| Gross Margin | 68.4% | 66.1% |\n| Diluted EPS | (0.38) | 0.11 |\n\n--- [Node 86d9aec0-ae85-440e-a121-1a80ab8b3fcd | Page 1 | Type: section | Section: Crestline Software Corp. - Q2 2025 Earnings Summary] ---\nCrestline Software Corp. - Q2 2025 Earnings Summary\n\n--- [Node 9590afbb-fefd-4e7b-8aa7-03404588dd5d | Page 1 | Type: prose_snippet | Section: Crestline Software Corp. - Q2 2025 Earnings Summary] ---\nOther income (expense), net was −6.1 million in Q2 2025, compared with 2.4 million in Q2 2024.",
+ "response": {
+  "entities": [
+   {
+    "name": "Crestline Software Corp.",
+    "entity_type": "company",
+    "parent_entity_name": null
+   }
+  ],
+  "observations": [
+   {
+    "entity_name": "Crestline Software Corp.",
+    "entity_type": "company",
+    "counterparty_name": null,
+    "counterparty_type": null,
+    "metric_name": "Other income (expense), net",
+    "suggested_canonical_code": "other_income_expense_net",
+    "category": "income_statement",
+    "value_type": "amount",
+    "value_raw": "-6.1",
+    "raw_display": "−6.1 million",
+    "unit_scale": "millions",
+    "currency": "USD",
+    "period_label_raw": "Q2 2025",
+    "period_start": "2025-04-01",
+    "period_end": "2025-06-30",
+    "period_granularity": "quarter",
+    "scope": null,
+    "breakdown": null,
+    "statement_section": null,
+    "source_page": 1,
+    "footnote_refs": []
+   },
+   {
+    "entity_name": "Crestline Software Corp.",
+    "entity_type": "company",
+    "counterparty_name": null,
+    "counterparty_type": null,
+    "metric_name": "Other income (expense), net",
+    "suggested_canonical_code": "other_income_expense_net",
+    "category": "income_statement",
+    "value_type": "amount",
+    "value_raw": "2.4",
+    "raw_display": "2.4 million",
+    "unit_scale": "millions",
+    "currency": "USD",
+    "period_label_raw": "Q2 2024",
+    "period_start": "2024-04-01",
+    "period_end": "2024-06-30",
+    "period_granularity": "quarter",
+    "scope": null,
+    "breakdown": null,
+    "statement_section": null,
+    "source_page": 1,
+    "footnote_refs": []
+   }
+  ],
+  "tables": [
+   {
+    "entity_name": "Crestline Software Corp.",
+    "table_title": "Condensed Statement of Operations",
+    "statement_section": "Earnings Summary",
+    "scope": null,
+    "currency": "USD",
+    "unit_scale": "millions",
+    "source_page": 1,
+    "columns": [
+     {
+      "key": "c1",
+      "header": "Q2 2025",
+      "period_label": "Q2 2025",
+      "period_start": "2025-04-01",
+      "period_end": "2025-06-30",
+      "period_granularity": "quarter",
+      "breakdown": null,
+      "entity_name": null,
+      "scope": null,
+      "value_type": null
+     },
+     {
+      "key": "c2",
+      "header": "Q2 2024",
+      "period_label": "Q2 2024",
+      "period_start": "2024-04-01",
+      "period_end": "2024-06-30",
+      "period_granularity": "quarter",
+      "breakdown": null,
+      "entity_name": null,
+      "scope": null,
+      "value_type": null
+     }
+    ],
+    "rows": [
+     {
+      "label": "Revenue",
+      "group": null,
+      "metric_code": "revenue",
+      "value_type": "amount",
+      "unit_scale": null,
+      "currency": null,
+      "breakdown": null,
+      "counterparty_name": null,
+      "period_label": null,
+      "period_start": null,
+      "period_end": null,
+      "period_granularity": null,
+      "source_page": null,
+      "is_total": false,
+      "sum_of_rows": [],
+      "cells": {
+       "c1": "812.4",
+       "c2": "745.9"
+      },
+      "footnote_refs": []
+     },
+     {
+      "label": "Operating Income (Loss)",
+      "group": null,
+      "metric_code": "operating_income",
+      "value_type": "amount",
+      "unit_scale": null,
+      "currency": null,
+      "breakdown": null,
+      "counterparty_name": null,
+      "period_label": null,
+      "period_start": null,
+      "period_end": null,
+      "period_granularity": null,
+      "source_page": null,
+      "is_total": false,
+      "sum_of_rows": [],
+      "cells": {
+       "c1": "(42.7)",
+       "c2": "18.3"
+      },
+      "footnote_refs": []
+     },
+     {
+      "label": "Net Income (Loss)",
+      "group": null,
+      "metric_code": "net_income",
+      "value_type": "amount",
+      "unit_scale": null,
+      "currency": null,
+      "breakdown": null,
+      "counterparty_name": null,
+      "period_label": null,
+      "period_start": null,
+      "period_end": null,
+      "period_granularity": null,
+      "source_page": null,
+      "is_total": false,
+      "sum_of_rows": [],
+      "cells": {
+       "c1": "(51.2)",
+       "c2": "15.0"
+      },
+      "footnote_refs": []
+     },
+     {
+      "label": "Gross Margin",
+      "group": null,
+      "metric_code": "gross_margin",
+      "value_type": "percent",
+      "unit_scale": null,
+      "currency": null,
+      "breakdown": null,
+      "counterparty_name": null,
+      "period_label": null,
+      "period_start": null,
+      "period_end": null,
+      "period_granularity": null,
+      "source_page": null,
+      "is_total": false,
+      "sum_of_rows": [],
+      "cells": {
+       "c1": "68.4%",
+       "c2": "66.1%"
+      },
+      "footnote_refs": []
+     },
+     {
+      "label": "Diluted EPS",
+      "group": null,
+      "metric_code": "diluted_eps",
+      "value_type": "per_share",
+      "unit_scale": "units",
+      "currency": null,
+      "breakdown": null,
+      "counterparty_name": null,
+      "period_label": null,
+      "period_start": null,
+      "period_end": null,
+      "period_granularity": null,
+      "source_page": null,
+      "is_total": false,
+      "sum_of_rows": [],
+      "cells": {
+       "c1": "(0.38)",
+       "c2": "0.11"
+      },
+      "footnote_refs": []
+     }
+    ]
+   }
+  ],
+  "notes": ""
+ },
+ "usage": {
+  "model_used": "openai/gpt-6-luna",
+  "prompt_tokens": 3849,
+  "completion_tokens": 611,
+  "cost_usd": 0.000499915
+ }
+}
