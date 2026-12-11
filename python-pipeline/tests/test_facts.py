@@ -329,7 +329,8 @@ def test_on_page_uses_the_whole_page_text_when_the_table_sits_in_another_bundle(
     ])).facts
     check_facts(facts, bundle_nodes, [1], page_nodes=page_nodes)
     assert facts[0].checks["on_page"] == "passed"
-    assert facts[1].checks["page"] == "failed"  # page 4 was never shown to the model
+    # page 4 was never shown to the model; the number is printed only on page 1, not by its label
+    assert facts[1].checks["page"] == "corrected_from_4" and facts[1].checks["on_page"] == "number_only"
 
 
 def test_on_page_falls_back_to_the_pdf_text_layer_when_the_parser_dropped_the_number() -> None:
@@ -823,3 +824,13 @@ def test_a_measure_code_shared_by_schedule_rows_is_kept_a_row_name_is_not() -> N
     assert codes["MetroRail Partners"] == codes["SolarGrid Holdings"] == "disbursement_amount"
     assert (codes["Income Tax"], codes["Sales Tax"], codes["Service Tax"]) == ("income_tax", "sales_tax", "service_tax")
     assert built.rejected_cells == []  # 'Q2 2025' in a text column is a period, not an unreadable number
+
+
+def test_a_number_printed_on_one_other_bundle_page_is_cited_there_even_without_its_label() -> None:
+    facts = _cells(184, ("Total liabilities", "4,911"), ("Total assets", "9,999"))
+    pages = [_node(215, "Balance sheet  2025\nOther   12"), _node(216, "Other items      4,911\n184")]
+    check_facts(facts, pages, [215, 216])
+    moved, invented = facts
+    assert moved.source_page == 216 and moved.checks["page"] == "corrected_from_184"
+    assert moved.checks["on_page"] == "number_only" and moved.passed  # stored, not verified
+    assert not invented.passed

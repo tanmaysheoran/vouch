@@ -1461,6 +1461,10 @@ def check_facts(facts: list[CandidateFact], nodes: list[Any], bundle_pages: list
             # the number and its label on another page of the bundle: that is where it is printed
             others = [(p, locate(f, p, target, label)) for p in sorted(page_text.pages) if p != cited]
             moved = [(p, loc) for p, loc in others if loc.how == "label"]
+            if not moved and here.how == "absent":
+                # not printed on the cited page at all (models cite printed page numbers): printed on
+                # exactly one page of the bundle, it is cited there, without its label not verified
+                moved = [(p, loc) for p, loc in others if loc.how == "number_only"]
             if len(moved) == 1:
                 f.source_page, here = moved[0]
                 f.checks["page"] = f"corrected_from_{cited}"
