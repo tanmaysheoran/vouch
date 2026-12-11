@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 import asyncio
+import functools
 import json
 import logging
+import subprocess
 import time
 import uuid
 from collections import defaultdict
@@ -70,6 +72,26 @@ class AttemptEvaluation:
         return not self.failed and not self.issues
 
 
+@functools.lru_cache(maxsize=512)
+def _pdf_page_text(pdf_path: str, page: int) -> str:
+    """The PDF's own text layer for one page ('' if the file or the tool is unavailable)."""
+    try:
+        proc = subprocess.run(
+            ["pdftotext", "-f", str(page), "-l", str(page), pdf_path, "-"],
+            capture_output=True, text=True, timeout=30, check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return ""
+    return proc.stdout if proc.returncode == 0 else ""
+
+
+async def _pdf_text_for(pdf_path: str, pages: list[int]) -> dict[int, str]:
+    if not pdf_path:
+        return {}
+    texts = await asyncio.gather(*(asyncio.to_thread(_pdf_page_text, pdf_path, p) for p in pages))
+    return dict(zip(pages, texts))
+
+
 async def _evaluate(
     conn: asyncpg.Connection,
     cfg: AppConfig,
@@ -91,7 +113,8 @@ async def _evaluate(
             cited,
         )
     ] if cited else []
-    check_facts(facts, bundle.nodes, bundle.page_nums, page_nodes=page_nodes)
+    pdf_text = await _pdf_text_for(bundle.file_path, cited)
+    check_facts(facts, bundle.nodes, bundle.page_nums, page_nodes=page_nodes, pdf_text=pdf_text)
     check_table_totals(result, facts, cfg.validation.math_tolerance_rel, cfg.validation.math_tolerance_abs)
     coverage = coverage_issue(result, facts, bundle.nodes)
     if coverage:

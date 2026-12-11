@@ -299,6 +299,20 @@ def test_on_page_uses_the_whole_page_text_when_the_table_sits_in_another_bundle(
     assert facts[1].checks["page"] == "failed"  # page 4 was never shown to the model
 
 
+def test_on_page_falls_back_to_the_pdf_text_layer_when_the_parser_dropped_the_number() -> None:
+    # 990-PF style: the parser kept the line labels but not the amounts printed beside them
+    nodes = [_node(1, "**4 Dividends and interest from securities**")]
+    facts, _ = build_facts(ExtractionBundleResult(observations=[
+        _obs(value_raw=Decimal("367013209"), raw_display="367,013,209", unit_scale="units", source_page=1),
+        _obs(value_raw=Decimal("5555"), raw_display="5,555", unit_scale="units", source_page=1),
+    ]))
+    check_facts(facts, nodes, [1], pdf_text={1: "4 Dividends and interest from securities  367,013,209"})
+    printed, invented = facts
+    assert printed.checks["on_page"] == "passed" and printed.checks["on_page_source"] == "pdf_text_layer"
+    assert printed.passed and verification_summary(printed.checks)
+    assert invented.checks["on_page"] == "failed" and not invented.passed
+
+
 def test_on_page_reads_numbers_in_columns_separated_by_single_spaces() -> None:
     facts, _ = build_facts(ExtractionBundleResult(observations=[
         _obs(value_raw=Decimal("998"), raw_display="998", unit_scale="millions", source_page=2),

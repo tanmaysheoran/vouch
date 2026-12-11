@@ -426,14 +426,19 @@ def page_text_from_nodes(nodes: Iterable[Any], bundle_pages: Iterable[int]) -> P
                 continue
         if n.node_type != "image_figure":
             text_pages.add(n.page_num)
-        bucket = numbers.setdefault(n.page_num, set())
-        text = unicodedata.normalize("NFKC", n.raw_content or "")
-        for pattern in (_PAGE_NUMBER_RE, _PAGE_NUMBER_NO_SPACE_RE):
-            for m in pattern.finditer(text):
-                d = _to_decimal(m.group(0))
-                if d is not None:
-                    bucket.add(d)
+        numbers.setdefault(n.page_num, set()).update(numbers_in_text(n.raw_content))
     return PageText(numbers=numbers, image_only=image_pages - text_pages, pages=pages)
+
+
+def numbers_in_text(text: str | None) -> set[Decimal]:
+    found: set[Decimal] = set()
+    text = unicodedata.normalize("NFKC", text or "")
+    for pattern in (_PAGE_NUMBER_RE, _PAGE_NUMBER_NO_SPACE_RE):
+        for m in pattern.finditer(text):
+            d = _to_decimal(m.group(0))
+            if d is not None:
+                found.add(d)
+    return found
 
 
 def _image_source_on(page: int, page_text: PageText, nodes_by_page_types: dict[int, set[str]]) -> bool:
@@ -441,11 +446,16 @@ def _image_source_on(page: int, page_text: PageText, nodes_by_page_types: dict[i
 
 
 def check_facts(facts: list[CandidateFact], nodes: list[Any], bundle_pages: list[int],
-                page_nodes: list[Any] | None = None) -> None:
+                page_nodes: list[Any] | None = None, pdf_text: dict[int, str] | None = None) -> None:
     """`nodes` are the bundle's nodes (which pages the model was shown); `page_nodes`, if given,
     are all parsed nodes of the cited pages in the document, used for the on-page check. A page
     can be in a bundle through some of its nodes while its table sits in another bundle; the
-    model may still read the table from the page image, so the whole page's text is the fair test."""
+    model may still read the table from the page image, so the whole page's text is the fair test.
+
+    `pdf_text` is the PDF's own text layer per cited page. The parser drops numbers from some
+    pages (form fields, parts of tables) while the model reads them from the page image; a number
+    missing from the parsed text but printed in the text layer of that page is on the page."""
+    pdf_numbers = {p: numbers_in_text(t) for p, t in (pdf_text or {}).items()}
     bundle_page_set = set(bundle_pages) | {n.page_num for n in nodes}
     seen = {n.node_id for n in nodes}
     text_nodes = list(nodes) + [n for n in page_nodes or [] if n.node_id not in seen]
@@ -486,11 +496,14 @@ def check_facts(facts: list[CandidateFact], nodes: list[Any], bundle_pages: list
         # printed number occurs in the parsed text of that page
         if target in page_text.numbers.get(f.source_page, set()):
             f.checks["on_page"] = "passed"
+        elif target in pdf_numbers.get(f.source_page, set()):
+            f.checks["on_page"] = "passed"
+            f.checks["on_page_source"] = "pdf_text_layer"
         elif _image_source_on(f.source_page, page_text, types_by_page):
             f.checks["on_page"] = "skipped_image_source"
         else:
             f.checks["on_page"] = "failed"
-            f.failures.append(f"{f.raw_display!r} is not in the parsed text of page {f.source_page}")
+            f.failures.append(f"{f.raw_display!r} is not in the text of page {f.source_page}")
 
 
 def _signed(display: str | None) -> bool:
