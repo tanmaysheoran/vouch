@@ -1,0 +1,1920 @@
+{
+ "suite": "iter",
+ "mode": "real",
+ "llm_replay": "record",
+ "wall_s": 613.0,
+ "phases": [
+  {
+   "phase": 1,
+   "files": [
+    "apple_10k_fy2025.pdf",
+    "toyota_summary_fy2025.pdf",
+    "wipro_q2fy27_pr.pdf",
+    "wmf_audit_fy2025.pdf",
+    "friars_990pf_2023.pdf",
+    "mts_202609.pdf",
+    "h41_20261210.pdf",
+    "derived_mixed_nvda_pr_q3fy27.pdf",
+    "adb-financial-report-2025.pdf",
+    "calpers_acfr_2024.pdf",
+    "infosys-ar-26.pdf",
+    "mff-ar-2025-progress-report.pdf",
+    "ril_integrated_ar_2025_26.pdf"
+   ],
+   "batch_id": [
+    "70c1449e-dd7c-4811-a0b4-3a9c2bde4215",
+    "601927e0-4869-47d8-b92a-d27fd0db03f9",
+    "5274a133-91da-4b58-b321-5c74300921d7",
+    "c7c80011-32e8-49b2-bf9f-25ce76ae0470",
+    "268798bb-2b44-4b24-8f95-8a51fabf7c90",
+    "b78d3e8b-6492-48e5-bea5-ba142031e9d9",
+    "a4b1eed2-d37a-4a57-a1e5-9c7450ecdb08",
+    "6f2095ea-ae31-4bfe-8f7c-63ba2cce6db6",
+    "d184b9ca-2aca-47d7-ae56-6c5c1f85c11b",
+    "7d8e85d1-3c9f-4905-b938-d1412db7ff1c",
+    "acc0e284-d95a-4eca-b1a2-859f40abcc58",
+    "a22b0c96-e7ff-4057-a621-0293f6d0e5e7",
+    "0fc397a6-8ceb-4146-bbfc-f936ae6bdd86"
+   ],
+   "wall_s": 612.1
+  }
+ ],
+ "totals": {
+  "documents": 13,
+  "failed_documents": 0,
+  "bundles": 156,
+  "review": 17,
+  "review_rate": 0.109,
+  "llm_calls": 196,
+  "facts_rejected": 72,
+  "conflict_rows": 218,
+  "review_rows": 291,
+  "rejected_cells": 1,
+  "same_cell_readings": 258,
+  "duplicate_rows": 0,
+  "retry_causes": {
+   "no_period": 419,
+   "page_not_in_bundle": 380,
+   "not_on_page": 123,
+   "quote": 13,
+   "coverage": 3
+  },
+  "notes": {
+   "text_or_date_cells": 46,
+   "change_column": 14
+  },
+  "verification_levels": {
+   "unverified": 4178,
+   "verified": 2756,
+   "tied": 369
+  },
+  "unverified_reasons": {
+   "period:not_stated": 3329,
+   "currency:not_on_page": 740,
+   "on_page:number_only": 374,
+   "needs_review": 291,
+   "period:None": 135,
+   "on_page:skipped_image_source": 121,
+   "scope:unknown": 109,
+   "currency:not_stated": 66,
+   "sign": 51,
+   "currency:contradicted": 31
+  },
+  "fallback": 40,
+  "fallback_rate": 0.2564,
+  "prompt_tokens": 1440159,
+  "completion_tokens": 508861,
+  "replay_misses": 0,
+  "observations": 7303,
+  "line_item_tables": 146,
+  "formulas_active": [
+   "excess_liabilities_close",
+   "net_change_in_cash",
+   "total_assets",
+   "total_comprehensive_income",
+   "total_federal_securities",
+   "total_liabilities",
+   "total_liabilities_and_equity"
+  ],
+  "formulas_total": 22,
+  "discovery_runs": 13,
+  "discovery_failures": 0
+ },
+ "documents": {
+  "apple_10k_fy2025.pdf": {
+   "status": "mapped",
+   "error": null,
+   "pages": 80,
+   "bundles": 12,
+   "llm_calls": 14,
+   "review": 0,
+   "fallback": 2,
+   "prompt_tokens": 96982,
+   "completion_tokens": 37539,
+   "replay_misses": 0,
+   "raw_observations": 71,
+   "raw_numeric_table_cells": 865,
+   "facts_built": 760,
+   "facts_rejected": 0,
+   "facts_duplicate": 4,
+   "conflict_rows": 10,
+   "review_rows": 10,
+   "rejected_cells": 0,
+   "same_cell_readings": 0,
+   "retry_causes": {
+    "coverage": 2
+   },
+   "notes": {
+    "text_or_date_cells": 6
+   },
+   "verification_levels": {
+    "unverified": 74,
+    "verified": 554,
+    "tied": 128
+   },
+   "unverified_reasons": {
+    "period:not_stated": 28,
+    "on_page:number_only": 25,
+    "sign": 16,
+    "needs_review": 10,
+    "period:None": 1
+   },
+   "duplicate_rows": 0,
+   "bundles_tables_but_no_observations": 5,
+   "bundles_empty": 2,
+   "attempt_count": 2,
+   "observations": 756,
+   "rust": {
+    "db_ms": 1159,
+    "edges": 246,
+    "nodes": 258,
+    "pages": 80,
+    "embed_ms": 4198,
+    "embedded": 229,
+    "parse_ms": 1825,
+    "total_ms": 7184,
+    "started_at": "2026-12-11T07:55:50.663471771+00:00",
+    "finished_at": "2026-12-11T07:55:57.847579706+00:00"
+   },
+   "python": {
+    "notes": {
+     "text_or_date_cells": 6
+    },
+    "review": 0,
+    "status": "mapped",
+    "bundles": 12,
+    "total_ms": 297983.4,
+    "fallbacks": 2,
+    "llm_calls": 14,
+    "llm_ms_max": 89419.9,
+    "llm_ms_sum": 499982.8,
+    "retrieval_ms": 3059.8,
+    "retry_causes": {
+     "coverage": 2
+    },
+    "to_mapped_ms": 267791.5,
+    "conflict_rows": 10,
+    "facts_inserted": 756,
+    "facts_rejected": 0,
+    "rejected_cells": 0,
+    "sem_wait_ms_max": 137375.0,
+    "sem_wait_ms_sum": 303171.2,
+    "validate_ms_sum": 12717.5,
+    "discovery_llm_ms": 29956.1,
+    "same_cell_readings": 0,
+    "discovery_backtest_ms": 203.4,
+    "discovery_lock_held_ms": 30191.0,
+    "discovery_lock_wait_ms": 0.2,
+    "promote_lock_held_ms_sum": 98584.2,
+    "promote_lock_wait_ms_max": 80179.0,
+    "promote_lock_wait_ms_sum": 397917.2
+   },
+   "python_detail": {
+    "claimed_at": "2026-12-11T07:56:01.724501+00:00",
+    "mapped_at": "2026-12-11T08:00:29.516052+00:00",
+    "finished_at": "2026-12-11T08:00:59.707921+00:00",
+    "retrieval_pool_wait_ms": 173.6,
+    "bundles_ms": 264556.5,
+    "discovery": {
+     "llm_ms": 29956.1,
+     "total_ms": 30191.2,
+     "context_ms": 11.0,
+     "backtest_ms": 203.4,
+     "lock_held_ms": 30191.0,
+     "lock_wait_ms": 0.2
+    }
+   },
+   "created_at": "2026-12-11 07:55:49.665551+00"
+  },
+  "toyota_summary_fy2025.pdf": {
+   "status": "mapped",
+   "error": null,
+   "pages": 30,
+   "bundles": 7,
+   "llm_calls": 9,
+   "review": 1,
+   "fallback": 2,
+   "prompt_tokens": 61702,
+   "completion_tokens": 30526,
+   "replay_misses": 0,
+   "raw_observations": 54,
+   "raw_numeric_table_cells": 265,
+   "facts_built": 304,
+   "facts_rejected": 2,
+   "facts_duplicate": 2,
+   "conflict_rows": 15,
+   "review_rows": 15,
+   "rejected_cells": 0,
+   "same_cell_readings": 0,
+   "retry_causes": {
+    "page_not_in_bundle": 58,
+    "not_on_page": 1
+   },
+   "notes": {
+    "text_or_date_cells": 2
+   },
+   "verification_levels": {
+    "unverified": 114,
+    "verified": 186,
+    "tied": 0
+   },
+   "unverified_reasons": {
+    "on_page:number_only": 74,
+    "period:not_stated": 34,
+    "needs_review": 15,
+    "sign": 7,
+    "period:None": 3
+   },
+   "duplicate_rows": 0,
+   "bundles_tables_but_no_observations": 0,
+   "bundles_empty": 1,
+   "attempt_count": 2,
+   "observations": 300,
+   "rust": {
+    "db_ms": 1161,
+    "edges": 249,
+    "nodes": 256,
+    "pages": 30,
+    "embed_ms": 3002,
+    "embedded": 249,
+    "parse_ms": 629,
+    "total_ms": 4793,
+    "started_at": "2026-12-11T07:55:50.663534019+00:00",
+    "finished_at": "2026-12-11T07:55:55.457308140+00:00"
+   },
+   "python": {
+    "notes": {
+     "text_or_date_cells": 2
+    },
+    "review": 1,
+    "status": "mapped",
+    "bundles": 7,
+    "total_ms": 382201.7,
+    "fallbacks": 2,
+    "llm_calls": 9,
+    "llm_ms_max": 121654.6,
+    "llm_ms_sum": 381768.3,
+    "retrieval_ms": 5457.6,
+    "retry_causes": {
+     "not_on_page": 1,
+     "page_not_in_bundle": 58
+    },
+    "to_mapped_ms": 345850.9,
+    "conflict_rows": 15,
+    "facts_inserted": 300,
+    "facts_rejected": 2,
+    "rejected_cells": 0,
+    "sem_wait_ms_max": 66212.4,
+    "sem_wait_ms_sum": 415504.8,
+    "validate_ms_sum": 3061.2,
+    "discovery_llm_ms": 24888.7,
+    "same_cell_readings": 0,
+    "discovery_backtest_ms": 212.2,
+    "discovery_lock_held_ms": 25128.3,
+    "discovery_lock_wait_ms": 11222.2,
+    "promote_lock_held_ms_sum": 26179.5,
+    "promote_lock_wait_ms_max": 71177.6,
+    "promote_lock_wait_ms_sum": 344526.8
+   },
+   "python_detail": {
+    "claimed_at": "2026-12-11T07:56:01.728143+00:00",
+    "mapped_at": "2026-12-11T08:01:47.579013+00:00",
+    "finished_at": "2026-12-11T08:02:23.929844+00:00",
+    "retrieval_pool_wait_ms": 178.8,
+    "bundles_ms": 340212.9,
+    "discovery": {
+     "llm_ms": 24888.7,
+     "total_ms": 36350.4,
+     "context_ms": 19.3,
+     "backtest_ms": 212.2,
+     "lock_held_ms": 25128.3,
+     "lock_wait_ms": 11222.2
+    }
+   },
+   "created_at": "2026-12-11 07:55:49.688416+00"
+  },
+  "wipro_q2fy27_pr.pdf": {
+   "status": "mapped",
+   "error": null,
+   "pages": 16,
+   "bundles": 23,
+   "llm_calls": 34,
+   "review": 6,
+   "fallback": 11,
+   "prompt_tokens": 228477,
+   "completion_tokens": 90142,
+   "replay_misses": 0,
+   "raw_observations": 156,
+   "raw_numeric_table_cells": 1229,
+   "facts_built": 1329,
+   "facts_rejected": 11,
+   "facts_duplicate": 111,
+   "conflict_rows": 39,
+   "review_rows": 90,
+   "rejected_cells": 0,
+   "same_cell_readings": 246,
+   "retry_causes": {
+    "page_not_in_bundle": 258,
+    "no_period": 16,
+    "quote": 7
+   },
+   "notes": {
+    "text_or_date_cells": 4,
+    "change_column": 2
+   },
+   "verification_levels": {
+    "unverified": 615,
+    "verified": 340,
+    "tied": 6
+   },
+   "unverified_reasons": {
+    "period:not_stated": 541,
+    "needs_review": 90,
+    "scope:unknown": 55,
+    "period:None": 22,
+    "on_page:number_only": 21,
+    "sign": 10,
+    "on_page:skipped_image_source": 1
+   },
+   "duplicate_rows": 0,
+   "bundles_tables_but_no_observations": 10,
+   "bundles_empty": 1,
+   "attempt_count": 2,
+   "observations": 961,
+   "rust": {
+    "db_ms": 281,
+    "edges": 81,
+    "nodes": 119,
+    "pages": 16,
+    "embed_ms": 3163,
+    "embedded": 81,
+    "parse_ms": 585,
+    "total_ms": 4029,
+    "started_at": "2026-12-11T07:55:50.663365365+00:00",
+    "finished_at": "2026-12-11T07:55:54.693325068+00:00"
+   },
+   "python": {
+    "notes": {
+     "change_column": 2,
+     "text_or_date_cells": 4
+    },
+    "review": 6,
+    "status": "mapped",
+    "bundles": 23,
+    "total_ms": 424032.3,
+    "fallbacks": 11,
+    "llm_calls": 34,
+    "llm_ms_max": 137796.6,
+    "llm_ms_sum": 1245500.5,
+    "retrieval_ms": 7293.6,
+    "retry_causes": {
+     "quote": 7,
+     "no_period": 16,
+     "page_not_in_bundle": 258
+    },
+    "to_mapped_ms": 381434.7,
+    "conflict_rows": 43,
+    "facts_inserted": 961,
+    "facts_rejected": 11,
+    "rejected_cells": 0,
+    "sem_wait_ms_max": 127493.0,
+    "sem_wait_ms_sum": 2852767.2,
+    "validate_ms_sum": 6191.5,
+    "discovery_llm_ms": 21231.2,
+    "same_cell_readings": 246,
+    "discovery_backtest_ms": 409.1,
+    "discovery_lock_held_ms": 21700.4,
+    "discovery_lock_wait_ms": 20896.6,
+    "promote_lock_held_ms_sum": 55169.0,
+    "promote_lock_wait_ms_max": 88483.6,
+    "promote_lock_wait_ms_sum": 1588679.6
+   },
+   "python_detail": {
+    "claimed_at": "2026-12-11T07:56:01.722832+00:00",
+    "mapped_at": "2026-12-11T08:02:23.157535+00:00",
+    "finished_at": "2026-12-11T08:03:05.755161+00:00",
+    "retrieval_pool_wait_ms": 0.0,
+    "bundles_ms": 374139.4,
+    "discovery": {
+     "llm_ms": 21231.2,
+     "total_ms": 42597.0,
+     "context_ms": 21.4,
+     "backtest_ms": 409.1,
+     "lock_held_ms": 21700.4,
+     "lock_wait_ms": 20896.6
+    }
+   },
+   "created_at": "2026-12-11 07:55:49.709943+00"
+  },
+  "wmf_audit_fy2025.pdf": {
+   "status": "mapped",
+   "error": null,
+   "pages": 20,
+   "bundles": 12,
+   "llm_calls": 13,
+   "review": 1,
+   "fallback": 1,
+   "prompt_tokens": 64724,
+   "completion_tokens": 11834,
+   "replay_misses": 0,
+   "raw_observations": 52,
+   "raw_numeric_table_cells": 0,
+   "facts_built": 52,
+   "facts_rejected": 2,
+   "facts_duplicate": 0,
+   "conflict_rows": 4,
+   "review_rows": 4,
+   "rejected_cells": 0,
+   "same_cell_readings": 0,
+   "retry_causes": {
+    "quote": 2,
+    "not_on_page": 2
+   },
+   "notes": {},
+   "verification_levels": {
+    "unverified": 23,
+    "verified": 27,
+    "tied": 0
+   },
+   "unverified_reasons": {
+    "period:not_stated": 16,
+    "currency:not_stated": 14,
+    "on_page:number_only": 5,
+    "period:None": 5,
+    "scope:unknown": 5,
+    "needs_review": 4,
+    "sign": 2
+   },
+   "duplicate_rows": 0,
+   "bundles_tables_but_no_observations": 0,
+   "bundles_empty": 5,
+   "attempt_count": 2,
+   "observations": 50,
+   "rust": {
+    "db_ms": 521,
+    "edges": 69,
+    "nodes": 127,
+    "pages": 20,
+    "embed_ms": 3882,
+    "embedded": 69,
+    "parse_ms": 388,
+    "total_ms": 4792,
+    "started_at": "2026-12-11T07:55:50.663433192+00:00",
+    "finished_at": "2026-12-11T07:55:55.455883648+00:00"
+   },
+   "python": {
+    "notes": {},
+    "review": 1,
+    "status": "mapped",
+    "bundles": 12,
+    "total_ms": 340556.7,
+    "fallbacks": 1,
+    "llm_calls": 13,
+    "llm_ms_max": 50700.7,
+    "llm_ms_sum": 170897.4,
+    "retrieval_ms": 10526.9,
+    "retry_causes": {
+     "quote": 2,
+     "not_on_page": 2
+    },
+    "to_mapped_ms": 300201.4,
+    "conflict_rows": 4,
+    "facts_inserted": 50,
+    "facts_rejected": 2,
+    "rejected_cells": 0,
+    "sem_wait_ms_max": 133975.0,
+    "sem_wait_ms_sum": 1613664.7,
+    "validate_ms_sum": 508.0,
+    "discovery_llm_ms": 18524.6,
+    "same_cell_readings": 0,
+    "discovery_backtest_ms": 110.1,
+    "discovery_lock_held_ms": 18655.0,
+    "discovery_lock_wait_ms": 21699.7,
+    "promote_lock_held_ms_sum": 7139.0,
+    "promote_lock_wait_ms_max": 87420.3,
+    "promote_lock_wait_ms_sum": 939105.0
+   },
+   "python_detail": {
+    "claimed_at": "2026-12-11T07:56:01.723094+00:00",
+    "mapped_at": "2026-12-11T08:01:01.924477+00:00",
+    "finished_at": "2026-12-11T08:01:42.279810+00:00",
+    "retrieval_pool_wait_ms": 186.8,
+    "bundles_ms": 289481.8,
+    "discovery": {
+     "llm_ms": 18524.6,
+     "total_ms": 40354.7,
+     "context_ms": 13.4,
+     "backtest_ms": 110.1,
+     "lock_held_ms": 18655.0,
+     "lock_wait_ms": 21699.7
+    }
+   },
+   "created_at": "2026-12-11 07:55:49.727066+00"
+  },
+  "friars_990pf_2023.pdf": {
+   "status": "mapped",
+   "error": null,
+   "pages": 56,
+   "bundles": 10,
+   "llm_calls": 13,
+   "review": 1,
+   "fallback": 3,
+   "prompt_tokens": 100072,
+   "completion_tokens": 26204,
+   "replay_misses": 0,
+   "raw_observations": 8,
+   "raw_numeric_table_cells": 124,
+   "facts_built": 128,
+   "facts_rejected": 10,
+   "facts_duplicate": 0,
+   "conflict_rows": 7,
+   "review_rows": 7,
+   "rejected_cells": 1,
+   "same_cell_readings": 0,
+   "retry_causes": {
+    "no_period": 21
+   },
+   "notes": {
+    "text_or_date_cells": 1
+   },
+   "verification_levels": {
+    "unverified": 118,
+    "verified": 0,
+    "tied": 0
+   },
+   "unverified_reasons": {
+    "period:not_stated": 115,
+    "currency:not_on_page": 45,
+    "currency:not_stated": 35,
+    "on_page:number_only": 32,
+    "needs_review": 7,
+    "period:None": 1
+   },
+   "duplicate_rows": 0,
+   "bundles_tables_but_no_observations": 4,
+   "bundles_empty": 4,
+   "attempt_count": 2,
+   "observations": 118,
+   "rust": {
+    "db_ms": 1496,
+    "edges": 232,
+    "nodes": 677,
+    "pages": 56,
+    "embed_ms": 3883,
+    "embedded": 232,
+    "parse_ms": 1195,
+    "total_ms": 6575,
+    "started_at": "2026-12-11T07:55:50.663421634+00:00",
+    "finished_at": "2026-12-11T07:55:57.238711417+00:00"
+   },
+   "python": {
+    "notes": {
+     "text_or_date_cells": 1
+    },
+    "review": 1,
+    "status": "mapped",
+    "bundles": 10,
+    "total_ms": 402331.4,
+    "fallbacks": 3,
+    "llm_calls": 13,
+    "llm_ms_max": 138084.2,
+    "llm_ms_sum": 392922.9,
+    "retrieval_ms": 2131.4,
+    "retry_causes": {
+     "no_period": 21
+    },
+    "to_mapped_ms": 366190.2,
+    "conflict_rows": 7,
+    "facts_inserted": 118,
+    "facts_rejected": 10,
+    "rejected_cells": 1,
+    "sem_wait_ms_max": 134800.2,
+    "sem_wait_ms_sum": 365393.9,
+    "validate_ms_sum": 3329.9,
+    "discovery_llm_ms": 19881.3,
+    "same_cell_readings": 0,
+    "discovery_backtest_ms": 210.3,
+    "discovery_lock_held_ms": 20124.4,
+    "discovery_lock_wait_ms": 16016.3,
+    "promote_lock_held_ms_sum": 48390.4,
+    "promote_lock_wait_ms_max": 69720.8,
+    "promote_lock_wait_ms_sum": 268266.8
+   },
+   "python_detail": {
+    "claimed_at": "2026-12-11T07:56:01.723051+00:00",
+    "mapped_at": "2026-12-11T08:02:07.913290+00:00",
+    "finished_at": "2026-12-11T08:02:44.054477+00:00",
+    "retrieval_pool_wait_ms": 0.0,
+    "bundles_ms": 364057.2,
+    "discovery": {
+     "llm_ms": 19881.3,
+     "total_ms": 36140.7,
+     "context_ms": 21.6,
+     "backtest_ms": 210.3,
+     "lock_held_ms": 20124.4,
+     "lock_wait_ms": 16016.3
+    }
+   },
+   "created_at": "2026-12-11 07:55:49.742129+00"
+  },
+  "mts_202609.pdf": {
+   "status": "mapped",
+   "error": null,
+   "pages": 39,
+   "bundles": 11,
+   "llm_calls": 14,
+   "review": 1,
+   "fallback": 3,
+   "prompt_tokens": 99851,
+   "completion_tokens": 49864,
+   "replay_misses": 0,
+   "raw_observations": 11,
+   "raw_numeric_table_cells": 1916,
+   "facts_built": 1927,
+   "facts_rejected": 1,
+   "facts_duplicate": 0,
+   "conflict_rows": 70,
+   "review_rows": 70,
+   "rejected_cells": 0,
+   "same_cell_readings": 0,
+   "retry_causes": {
+    "not_on_page": 116,
+    "coverage": 1
+   },
+   "notes": {
+    "text_or_date_cells": 10
+   },
+   "verification_levels": {
+    "unverified": 1926,
+    "verified": 0,
+    "tied": 0
+   },
+   "unverified_reasons": {
+    "period:not_stated": 1926,
+    "needs_review": 70,
+    "currency:not_stated": 9,
+    "on_page:number_only": 1
+   },
+   "duplicate_rows": 0,
+   "bundles_tables_but_no_observations": 8,
+   "bundles_empty": 1,
+   "attempt_count": 2,
+   "observations": 1926,
+   "rust": {
+    "db_ms": 499,
+    "edges": 92,
+    "nodes": 106,
+    "pages": 39,
+    "embed_ms": 3796,
+    "embedded": 86,
+    "parse_ms": 1688,
+    "total_ms": 5983,
+    "started_at": "2026-12-11T07:55:50.663410084+00:00",
+    "finished_at": "2026-12-11T07:55:56.647407312+00:00"
+   },
+   "python": {
+    "notes": {
+     "text_or_date_cells": 10
+    },
+    "review": 1,
+    "status": "mapped",
+    "bundles": 11,
+    "total_ms": 357078.5,
+    "fallbacks": 3,
+    "llm_calls": 14,
+    "llm_ms_max": 119165.9,
+    "llm_ms_sum": 650640.7,
+    "retrieval_ms": 5627.1,
+    "retry_causes": {
+     "coverage": 1,
+     "not_on_page": 116
+    },
+    "to_mapped_ms": 337053.1,
+    "conflict_rows": 70,
+    "facts_inserted": 1926,
+    "facts_rejected": 1,
+    "rejected_cells": 0,
+    "sem_wait_ms_max": 113490.3,
+    "sem_wait_ms_sum": 489396.2,
+    "validate_ms_sum": 33190.3,
+    "discovery_llm_ms": 16344.2,
+    "same_cell_readings": 0,
+    "discovery_backtest_ms": 153.9,
+    "discovery_lock_held_ms": 16521.8,
+    "discovery_lock_wait_ms": 3503.1,
+    "promote_lock_held_ms_sum": 79181.3,
+    "promote_lock_wait_ms_max": 86923.6,
+    "promote_lock_wait_ms_sum": 540245.6
+   },
+   "python_detail": {
+    "claimed_at": "2026-12-11T07:56:01.723003+00:00",
+    "mapped_at": "2026-12-11T08:01:38.776151+00:00",
+    "finished_at": "2026-12-11T08:01:58.801523+00:00",
+    "retrieval_pool_wait_ms": 0.0,
+    "bundles_ms": 331423.2,
+    "discovery": {
+     "llm_ms": 16344.2,
+     "total_ms": 20024.9,
+     "context_ms": 12.4,
+     "backtest_ms": 153.9,
+     "lock_held_ms": 16521.8,
+     "lock_wait_ms": 3503.1
+    }
+   },
+   "created_at": "2026-12-11 07:55:49.7665+00"
+  },
+  "h41_20261210.pdf": {
+   "status": "mapped",
+   "error": null,
+   "pages": 11,
+   "bundles": 5,
+   "llm_calls": 8,
+   "review": 1,
+   "fallback": 3,
+   "prompt_tokens": 91231,
+   "completion_tokens": 39688,
+   "replay_misses": 0,
+   "raw_observations": 0,
+   "raw_numeric_table_cells": 594,
+   "facts_built": 388,
+   "facts_rejected": 42,
+   "facts_duplicate": 13,
+   "conflict_rows": 0,
+   "review_rows": 0,
+   "rejected_cells": 0,
+   "same_cell_readings": 0,
+   "retry_causes": {
+    "no_period": 121,
+    "not_on_page": 4
+   },
+   "notes": {
+    "change_column": 9,
+    "text_or_date_cells": 1
+   },
+   "verification_levels": {
+    "unverified": 333,
+    "verified": 0,
+    "tied": 0
+   },
+   "unverified_reasons": {
+    "currency:not_on_page": 333,
+    "period:not_stated": 203,
+    "on_page:number_only": 13,
+    "on_page:skipped_image_source": 2
+   },
+   "duplicate_rows": 0,
+   "bundles_tables_but_no_observations": 4,
+   "bundles_empty": 1,
+   "attempt_count": 2,
+   "observations": 333,
+   "rust": {
+    "db_ms": 71,
+    "edges": 28,
+    "nodes": 27,
+    "pages": 11,
+    "embed_ms": 1904,
+    "embedded": 24,
+    "parse_ms": 450,
+    "total_ms": 2426,
+    "started_at": "2026-12-11T07:55:50.663482581+00:00",
+    "finished_at": "2026-12-11T07:55:53.090155800+00:00"
+   },
+   "python": {
+    "notes": {
+     "change_column": 9,
+     "text_or_date_cells": 1
+    },
+    "review": 1,
+    "status": "mapped",
+    "bundles": 5,
+    "total_ms": 452685.0,
+    "fallbacks": 3,
+    "llm_calls": 8,
+    "llm_ms_max": 144477.9,
+    "llm_ms_sum": 538151.3,
+    "retrieval_ms": 5753.0,
+    "retry_causes": {
+     "no_period": 121,
+     "not_on_page": 4
+    },
+    "to_mapped_ms": 403473.2,
+    "conflict_rows": 0,
+    "facts_inserted": 333,
+    "facts_rejected": 42,
+    "rejected_cells": 0,
+    "sem_wait_ms_max": 75720.9,
+    "sem_wait_ms_sum": 520693.6,
+    "validate_ms_sum": 2767.2,
+    "discovery_llm_ms": 28184.7,
+    "same_cell_readings": 0,
+    "discovery_backtest_ms": 401.8,
+    "discovery_lock_held_ms": 28645.8,
+    "discovery_lock_wait_ms": 20555.0,
+    "promote_lock_held_ms_sum": 23485.8,
+    "promote_lock_wait_ms_max": 83851.3,
+    "promote_lock_wait_ms_sum": 295996.5
+   },
+   "python_detail": {
+    "claimed_at": "2026-12-11T07:56:01.726355+00:00",
+    "mapped_at": "2026-12-11T08:02:45.199561+00:00",
+    "finished_at": "2026-12-11T08:03:34.411339+00:00",
+    "retrieval_pool_wait_ms": 178.6,
+    "bundles_ms": 397539.6,
+    "discovery": {
+     "llm_ms": 28184.7,
+     "total_ms": 49200.8,
+     "context_ms": 14.1,
+     "backtest_ms": 401.8,
+     "lock_held_ms": 28645.8,
+     "lock_wait_ms": 20555.0
+    }
+   },
+   "created_at": "2026-12-11 07:55:49.782426+00"
+  },
+  "derived_mixed_nvda_pr_q3fy27.pdf": {
+   "status": "mapped",
+   "error": null,
+   "pages": 10,
+   "bundles": 16,
+   "llm_calls": 17,
+   "review": 0,
+   "fallback": 1,
+   "prompt_tokens": 102181,
+   "completion_tokens": 27143,
+   "replay_misses": 0,
+   "raw_observations": 92,
+   "raw_numeric_table_cells": 191,
+   "facts_built": 283,
+   "facts_rejected": 0,
+   "facts_duplicate": 0,
+   "conflict_rows": 32,
+   "review_rows": 32,
+   "rejected_cells": 0,
+   "same_cell_readings": 9,
+   "retry_causes": {
+    "no_period": 24
+   },
+   "notes": {},
+   "verification_levels": {
+    "unverified": 217,
+    "verified": 57,
+    "tied": 0
+   },
+   "unverified_reasons": {
+    "currency:not_on_page": 114,
+    "on_page:skipped_image_source": 113,
+    "period:not_stated": 58,
+    "on_page:number_only": 46,
+    "period:None": 45,
+    "needs_review": 32,
+    "scope:unknown": 10,
+    "sign": 3,
+    "currency:not_stated": 2
+   },
+   "duplicate_rows": 0,
+   "bundles_tables_but_no_observations": 0,
+   "bundles_empty": 3,
+   "attempt_count": 2,
+   "observations": 274,
+   "rust": {
+    "db_ms": 631,
+    "edges": 92,
+    "nodes": 97,
+    "pages": 10,
+    "embed_ms": 3065,
+    "embedded": 88,
+    "parse_ms": 3205,
+    "total_ms": 6902,
+    "started_at": "2026-12-11T07:55:50.663399916+00:00",
+    "finished_at": "2026-12-11T07:55:57.565589363+00:00"
+   },
+   "python": {
+    "notes": {},
+    "review": 0,
+    "status": "mapped",
+    "bundles": 16,
+    "total_ms": 321901.6,
+    "fallbacks": 1,
+    "llm_calls": 17,
+    "llm_ms_max": 63803.3,
+    "llm_ms_sum": 369933.6,
+    "retrieval_ms": 5932.9,
+    "retry_causes": {
+     "no_period": 24
+    },
+    "to_mapped_ms": 269489.9,
+    "conflict_rows": 32,
+    "facts_inserted": 274,
+    "facts_rejected": 0,
+    "rejected_cells": 0,
+    "sem_wait_ms_max": 72229.2,
+    "sem_wait_ms_sum": 1036383.5,
+    "validate_ms_sum": 2142.7,
+    "discovery_llm_ms": 23780.9,
+    "same_cell_readings": 9,
+    "discovery_backtest_ms": 108.8,
+    "discovery_lock_held_ms": 23916.7,
+    "discovery_lock_wait_ms": 28494.5,
+    "promote_lock_held_ms_sum": 17752.0,
+    "promote_lock_wait_ms_max": 90779.4,
+    "promote_lock_wait_ms_sum": 1190644.5
+   },
+   "python_detail": {
+    "claimed_at": "2026-12-11T07:56:01.722939+00:00",
+    "mapped_at": "2026-12-11T08:00:31.212827+00:00",
+    "finished_at": "2026-12-11T08:01:23.624546+00:00",
+    "retrieval_pool_wait_ms": 0.0,
+    "bundles_ms": 263555.5,
+    "discovery": {
+     "llm_ms": 23780.9,
+     "total_ms": 52411.3,
+     "context_ms": 13.9,
+     "backtest_ms": 108.8,
+     "lock_held_ms": 23916.7,
+     "lock_wait_ms": 28494.5
+    }
+   },
+   "created_at": "2026-12-11 07:55:49.797569+00"
+  },
+  "adb-financial-report-2025.pdf": {
+   "status": "mapped",
+   "error": null,
+   "pages": 258,
+   "bundles": 12,
+   "llm_calls": 13,
+   "review": 0,
+   "fallback": 1,
+   "prompt_tokens": 84641,
+   "completion_tokens": 23922,
+   "replay_misses": 0,
+   "raw_observations": 60,
+   "raw_numeric_table_cells": 287,
+   "facts_built": 337,
+   "facts_rejected": 0,
+   "facts_duplicate": 0,
+   "conflict_rows": 0,
+   "review_rows": 0,
+   "rejected_cells": 0,
+   "same_cell_readings": 0,
+   "retry_causes": {
+    "no_period": 62,
+    "page_not_in_bundle": 24
+   },
+   "notes": {
+    "change_column": 1
+   },
+   "verification_levels": {
+    "unverified": 65,
+    "verified": 272,
+    "tied": 0
+   },
+   "unverified_reasons": {
+    "period:not_stated": 49,
+    "sign": 9,
+    "on_page:number_only": 4,
+    "on_page:skipped_image_source": 3,
+    "period:None": 3
+   },
+   "duplicate_rows": 0,
+   "bundles_tables_but_no_observations": 3,
+   "bundles_empty": 4,
+   "attempt_count": 2,
+   "observations": 337,
+   "rust": {
+    "db_ms": 4211,
+    "edges": 1478,
+    "nodes": 1778,
+    "pages": 258,
+    "embed_ms": 12392,
+    "embedded": 1478,
+    "parse_ms": 4451,
+    "total_ms": 21056,
+    "started_at": "2026-12-11T07:55:53.098641087+00:00",
+    "finished_at": "2026-12-11T07:56:14.154927452+00:00"
+   },
+   "python": {
+    "notes": {
+     "change_column": 1
+    },
+    "review": 0,
+    "status": "mapped",
+    "bundles": 12,
+    "total_ms": 229720.6,
+    "fallbacks": 1,
+    "llm_calls": 13,
+    "llm_ms_max": 96802.1,
+    "llm_ms_sum": 312788.5,
+    "retrieval_ms": 1415.1,
+    "retry_causes": {
+     "no_period": 62,
+     "page_not_in_bundle": 24
+    },
+    "to_mapped_ms": 211135.4,
+    "conflict_rows": 0,
+    "facts_inserted": 337,
+    "facts_rejected": 0,
+    "rejected_cells": 0,
+    "sem_wait_ms_max": 12181.3,
+    "sem_wait_ms_sum": 12181.5,
+    "validate_ms_sum": 2055.8,
+    "discovery_llm_ms": 17128.7,
+    "same_cell_readings": 0,
+    "discovery_backtest_ms": 1408.0,
+    "discovery_lock_held_ms": 18584.5,
+    "discovery_lock_wait_ms": 0.2,
+    "promote_lock_held_ms_sum": 35031.9,
+    "promote_lock_wait_ms_max": 65293.0,
+    "promote_lock_wait_ms_sum": 688261.1
+   },
+   "python_detail": {
+    "claimed_at": "2026-12-11T08:00:59.713316+00:00",
+    "mapped_at": "2026-12-11T08:04:30.848722+00:00",
+    "finished_at": "2026-12-11T08:04:49.433926+00:00",
+    "retrieval_pool_wait_ms": 0.0,
+    "bundles_ms": 209718.6,
+    "discovery": {
+     "llm_ms": 17128.7,
+     "total_ms": 18584.7,
+     "context_ms": 36.3,
+     "backtest_ms": 1408.0,
+     "lock_held_ms": 18584.5,
+     "lock_wait_ms": 0.2
+    }
+   },
+   "created_at": "2026-12-11 07:55:49.874026+00"
+  },
+  "calpers_acfr_2024.pdf": {
+   "status": "mapped",
+   "error": null,
+   "pages": 254,
+   "bundles": 12,
+   "llm_calls": 13,
+   "review": 0,
+   "fallback": 1,
+   "prompt_tokens": 84373,
+   "completion_tokens": 35128,
+   "replay_misses": 0,
+   "raw_observations": 21,
+   "raw_numeric_table_cells": 1560,
+   "facts_built": 1581,
+   "facts_rejected": 0,
+   "facts_duplicate": 0,
+   "conflict_rows": 4,
+   "review_rows": 4,
+   "rejected_cells": 0,
+   "same_cell_readings": 0,
+   "retry_causes": {
+    "no_period": 87
+   },
+   "notes": {},
+   "verification_levels": {
+    "unverified": 171,
+    "verified": 1175,
+    "tied": 235
+   },
+   "unverified_reasons": {
+    "period:not_stated": 169,
+    "needs_review": 4
+   },
+   "duplicate_rows": 0,
+   "bundles_tables_but_no_observations": 8,
+   "bundles_empty": 3,
+   "attempt_count": 2,
+   "observations": 1581,
+   "rust": {
+    "db_ms": 2096,
+    "edges": 730,
+    "nodes": 1334,
+    "pages": 254,
+    "embed_ms": 9608,
+    "embedded": 685,
+    "parse_ms": 9341,
+    "total_ms": 21045,
+    "started_at": "2026-12-11T07:55:54.714686945+00:00",
+    "finished_at": "2026-12-11T07:56:15.760676898+00:00"
+   },
+   "python": {
+    "notes": {},
+    "review": 0,
+    "status": "mapped",
+    "bundles": 12,
+    "total_ms": 169732.5,
+    "fallbacks": 1,
+    "llm_calls": 13,
+    "llm_ms_max": 79638.8,
+    "llm_ms_sum": 419424.4,
+    "retrieval_ms": 2693.8,
+    "retry_causes": {
+     "no_period": 87
+    },
+    "to_mapped_ms": 148525.8,
+    "conflict_rows": 4,
+    "facts_inserted": 1581,
+    "facts_rejected": 0,
+    "rejected_cells": 0,
+    "sem_wait_ms_max": 1967.5,
+    "sem_wait_ms_sum": 1967.5,
+    "validate_ms_sum": 16925.7,
+    "discovery_llm_ms": 20507.8,
+    "same_cell_readings": 0,
+    "discovery_backtest_ms": 646.8,
+    "discovery_lock_held_ms": 21204.9,
+    "discovery_lock_wait_ms": 1.0,
+    "promote_lock_held_ms_sum": 42239.7,
+    "promote_lock_wait_ms_max": 60292.2,
+    "promote_lock_wait_ms_sum": 637821.3
+   },
+   "python_detail": {
+    "claimed_at": "2026-12-11T08:01:23.631369+00:00",
+    "mapped_at": "2026-12-11T08:03:52.157220+00:00",
+    "finished_at": "2026-12-11T08:04:13.363879+00:00",
+    "retrieval_pool_wait_ms": 0.0,
+    "bundles_ms": 145829.1,
+    "discovery": {
+     "llm_ms": 20507.8,
+     "total_ms": 21206.0,
+     "context_ms": 39.5,
+     "backtest_ms": 646.8,
+     "lock_held_ms": 21204.9,
+     "lock_wait_ms": 1.0
+    }
+   },
+   "created_at": "2026-12-11 07:55:50.030378+00"
+  },
+  "infosys-ar-26.pdf": {
+   "status": "mapped",
+   "error": null,
+   "pages": 383,
+   "bundles": 12,
+   "llm_calls": 14,
+   "review": 0,
+   "fallback": 2,
+   "prompt_tokens": 108382,
+   "completion_tokens": 40254,
+   "replay_misses": 0,
+   "raw_observations": 99,
+   "raw_numeric_table_cells": 392,
+   "facts_built": 436,
+   "facts_rejected": 0,
+   "facts_duplicate": 3,
+   "conflict_rows": 9,
+   "review_rows": 10,
+   "rejected_cells": 0,
+   "same_cell_readings": 1,
+   "retry_causes": {
+    "page_not_in_bundle": 40,
+    "no_period": 12,
+    "quote": 3
+   },
+   "notes": {
+    "text_or_date_cells": 3,
+    "change_column": 2
+   },
+   "verification_levels": {
+    "unverified": 334,
+    "verified": 98,
+    "tied": 0
+   },
+   "unverified_reasons": {
+    "currency:not_on_page": 248,
+    "on_page:number_only": 85,
+    "period:not_stated": 44,
+    "scope:unknown": 31,
+    "period:None": 23,
+    "needs_review": 10,
+    "on_page:skipped_image_source": 1,
+    "sign": 1
+   },
+   "duplicate_rows": 0,
+   "bundles_tables_but_no_observations": 2,
+   "bundles_empty": 4,
+   "attempt_count": 2,
+   "observations": 432,
+   "rust": {
+    "db_ms": 8845,
+    "edges": 3355,
+    "nodes": 3922,
+    "pages": 383,
+    "embed_ms": 29689,
+    "embedded": 3289,
+    "parse_ms": 11855,
+    "total_ms": 50391,
+    "started_at": "2026-12-11T07:55:55.460247145+00:00",
+    "finished_at": "2026-12-11T07:56:45.851493664+00:00"
+   },
+   "python": {
+    "notes": {
+     "change_column": 2,
+     "text_or_date_cells": 3
+    },
+    "review": 0,
+    "status": "mapped",
+    "bundles": 12,
+    "total_ms": 232239.2,
+    "fallbacks": 2,
+    "llm_calls": 14,
+    "llm_ms_max": 88775.4,
+    "llm_ms_sum": 470410.6,
+    "retrieval_ms": 1804.7,
+    "retry_causes": {
+     "quote": 3,
+     "no_period": 12,
+     "page_not_in_bundle": 40
+    },
+    "to_mapped_ms": 185451.6,
+    "conflict_rows": 9,
+    "facts_inserted": 432,
+    "facts_rejected": 0,
+    "rejected_cells": 0,
+    "sem_wait_ms_max": 20672.7,
+    "sem_wait_ms_sum": 94248.4,
+    "validate_ms_sum": 4993.1,
+    "discovery_llm_ms": 23721.9,
+    "same_cell_readings": 1,
+    "discovery_backtest_ms": 752.2,
+    "discovery_lock_held_ms": 24504.6,
+    "discovery_lock_wait_ms": 22282.3,
+    "promote_lock_held_ms_sum": 36400.4,
+    "promote_lock_wait_ms_max": 69164.4,
+    "promote_lock_wait_ms_sum": 616430.4
+   },
+   "python_detail": {
+    "claimed_at": "2026-12-11T08:01:42.284459+00:00",
+    "mapped_at": "2026-12-11T08:04:47.736092+00:00",
+    "finished_at": "2026-12-11T08:05:34.523621+00:00",
+    "retrieval_pool_wait_ms": 0.0,
+    "bundles_ms": 183643.1,
+    "discovery": {
+     "llm_ms": 23721.9,
+     "total_ms": 46787.0,
+     "context_ms": 18.1,
+     "backtest_ms": 752.2,
+     "lock_held_ms": 24504.6,
+     "lock_wait_ms": 22282.3
+    }
+   },
+   "created_at": "2026-12-11 07:55:50.101605+00"
+  },
+  "mff-ar-2025-progress-report.pdf": {
+   "status": "mapped",
+   "error": null,
+   "pages": 93,
+   "bundles": 12,
+   "llm_calls": 21,
+   "review": 3,
+   "fallback": 9,
+   "prompt_tokens": 194777,
+   "completion_tokens": 69296,
+   "replay_misses": 0,
+   "raw_observations": 21,
+   "raw_numeric_table_cells": 189,
+   "facts_built": 98,
+   "facts_rejected": 4,
+   "facts_duplicate": 0,
+   "conflict_rows": 0,
+   "review_rows": 0,
+   "rejected_cells": 0,
+   "same_cell_readings": 1,
+   "retry_causes": {
+    "no_period": 76
+   },
+   "notes": {
+    "text_or_date_cells": 19
+   },
+   "verification_levels": {
+    "unverified": 88,
+    "verified": 5,
+    "tied": 0
+   },
+   "unverified_reasons": {
+    "period:not_stated": 85,
+    "on_page:number_only": 38,
+    "currency:not_stated": 6,
+    "period:None": 2
+   },
+   "duplicate_rows": 0,
+   "bundles_tables_but_no_observations": 5,
+   "bundles_empty": 0,
+   "attempt_count": 2,
+   "observations": 93,
+   "rust": {
+    "db_ms": 1325,
+    "edges": 354,
+    "nodes": 406,
+    "pages": 93,
+    "embed_ms": 6532,
+    "embedded": 353,
+    "parse_ms": 4107,
+    "total_ms": 11965,
+    "started_at": "2026-12-11T07:55:55.461833643+00:00",
+    "finished_at": "2026-12-11T07:56:07.427186020+00:00"
+   },
+   "python": {
+    "notes": {
+     "text_or_date_cells": 19
+    },
+    "review": 3,
+    "status": "mapped",
+    "bundles": 12,
+    "total_ms": 242620.2,
+    "fallbacks": 9,
+    "llm_calls": 21,
+    "llm_ms_max": 116636.8,
+    "llm_ms_sum": 917940.4,
+    "retrieval_ms": 1635.8,
+    "retry_causes": {
+     "no_period": 76
+    },
+    "to_mapped_ms": 196688.3,
+    "conflict_rows": 0,
+    "facts_inserted": 93,
+    "facts_rejected": 4,
+    "rejected_cells": 0,
+    "sem_wait_ms_max": 30715.3,
+    "sem_wait_ms_sum": 222310.8,
+    "validate_ms_sum": 2078.8,
+    "discovery_llm_ms": 25934.7,
+    "same_cell_readings": 1,
+    "discovery_backtest_ms": 941.6,
+    "discovery_lock_held_ms": 26903.4,
+    "discovery_lock_wait_ms": 19028.1,
+    "promote_lock_held_ms_sum": 23964.3,
+    "promote_lock_wait_ms_max": 68583.3,
+    "promote_lock_wait_ms_sum": 438994.1
+   },
+   "python_detail": {
+    "claimed_at": "2026-12-11T08:01:58.806722+00:00",
+    "mapped_at": "2026-12-11T08:05:15.495082+00:00",
+    "finished_at": "2026-12-11T08:06:01.426934+00:00",
+    "retrieval_pool_wait_ms": 0.0,
+    "bundles_ms": 195049.9,
+    "discovery": {
+     "llm_ms": 25934.7,
+     "total_ms": 45931.4,
+     "context_ms": 16.5,
+     "backtest_ms": 941.6,
+     "lock_held_ms": 26903.4,
+     "lock_wait_ms": 19028.1
+    }
+   },
+   "created_at": "2026-12-11 07:55:50.141778+00"
+  },
+  "ril_integrated_ar_2025_26.pdf": {
+   "status": "mapped",
+   "error": null,
+   "pages": 147,
+   "bundles": 12,
+   "llm_calls": 13,
+   "review": 3,
+   "fallback": 1,
+   "prompt_tokens": 122766,
+   "completion_tokens": 27321,
+   "replay_misses": 0,
+   "raw_observations": 101,
+   "raw_numeric_table_cells": 42,
+   "facts_built": 143,
+   "facts_rejected": 0,
+   "facts_duplicate": 0,
+   "conflict_rows": 28,
+   "review_rows": 49,
+   "rejected_cells": 0,
+   "same_cell_readings": 1,
+   "retry_causes": {
+    "quote": 1
+   },
+   "notes": {},
+   "verification_levels": {
+    "unverified": 100,
+    "verified": 42,
+    "tied": 0
+   },
+   "unverified_reasons": {
+    "period:not_stated": 61,
+    "needs_review": 49,
+    "currency:contradicted": 31,
+    "on_page:number_only": 30,
+    "period:None": 30,
+    "scope:unknown": 8,
+    "sign": 3,
+    "on_page:skipped_image_source": 1
+   },
+   "duplicate_rows": 0,
+   "bundles_tables_but_no_observations": 0,
+   "bundles_empty": 1,
+   "attempt_count": 2,
+   "observations": 142,
+   "rust": {
+    "db_ms": 9773,
+    "edges": 3586,
+    "nodes": 4406,
+    "pages": 147,
+    "embed_ms": 64837,
+    "embedded": 3585,
+    "parse_ms": 11200,
+    "total_ms": 85811,
+    "started_at": "2026-12-11T07:55:56.650361780+00:00",
+    "finished_at": "2026-12-11T07:57:22.462337984+00:00"
+   },
+   "python": {
+    "notes": {},
+    "review": 3,
+    "status": "mapped",
+    "bundles": 12,
+    "total_ms": 166083.3,
+    "fallbacks": 1,
+    "llm_calls": 13,
+    "llm_ms_max": 116846.4,
+    "llm_ms_sum": 345464.3,
+    "retrieval_ms": 8287.5,
+    "retry_causes": {
+     "quote": 1
+    },
+    "to_mapped_ms": 135379.9,
+    "conflict_rows": 28,
+    "facts_inserted": 142,
+    "facts_rejected": 0,
+    "rejected_cells": 0,
+    "sem_wait_ms_max": 31830.5,
+    "sem_wait_ms_sum": 198100.6,
+    "validate_ms_sum": 4703.0,
+    "discovery_llm_ms": 19825.9,
+    "same_cell_readings": 1,
+    "discovery_backtest_ms": 725.1,
+    "discovery_lock_held_ms": 20584.8,
+    "discovery_lock_wait_ms": 10118.1,
+    "promote_lock_held_ms_sum": 23080.9,
+    "promote_lock_wait_ms_max": 54280.0,
+    "promote_lock_wait_ms_sum": 529842.5
+   },
+   "python_detail": {
+    "claimed_at": "2026-12-11T08:02:23.935410+00:00",
+    "mapped_at": "2026-12-11T08:04:39.315328+00:00",
+    "finished_at": "2026-12-11T08:05:10.018693+00:00",
+    "retrieval_pool_wait_ms": 0.0,
+    "bundles_ms": 127090.4,
+    "discovery": {
+     "llm_ms": 19825.9,
+     "total_ms": 30703.0,
+     "context_ms": 20.6,
+     "backtest_ms": 725.1,
+     "lock_held_ms": 20584.8,
+     "lock_wait_ms": 10118.1
+    }
+   },
+   "created_at": "2026-12-11 07:55:50.216054+00"
+  }
+ },
+ "page_coverage": {
+  "apple_10k_fy2025.pdf": {
+   "page_count": 80,
+   "pages_covered": 20,
+   "coverage": 0.25,
+   "numeric_table_pages": 36,
+   "numeric_table_pages_uncovered": 17
+  },
+  "toyota_summary_fy2025.pdf": {
+   "page_count": 30,
+   "pages_covered": 12,
+   "coverage": 0.4,
+   "numeric_table_pages": 6,
+   "numeric_table_pages_uncovered": 3
+  },
+  "wipro_q2fy27_pr.pdf": {
+   "page_count": 16,
+   "pages_covered": 15,
+   "coverage": 0.9375,
+   "numeric_table_pages": 10,
+   "numeric_table_pages_uncovered": 0
+  },
+  "wmf_audit_fy2025.pdf": {
+   "page_count": 20,
+   "pages_covered": 16,
+   "coverage": 0.8,
+   "numeric_table_pages": 1,
+   "numeric_table_pages_uncovered": 0
+  },
+  "friars_990pf_2023.pdf": {
+   "page_count": 56,
+   "pages_covered": 16,
+   "coverage": 0.2857,
+   "numeric_table_pages": 10,
+   "numeric_table_pages_uncovered": 4
+  },
+  "mts_202609.pdf": {
+   "page_count": 39,
+   "pages_covered": 18,
+   "coverage": 0.4615,
+   "numeric_table_pages": 23,
+   "numeric_table_pages_uncovered": 8
+  },
+  "h41_20261210.pdf": {
+   "page_count": 11,
+   "pages_covered": 11,
+   "coverage": 1.0,
+   "numeric_table_pages": 8,
+   "numeric_table_pages_uncovered": 0
+  },
+  "derived_mixed_nvda_pr_q3fy27.pdf": {
+   "page_count": 10,
+   "pages_covered": 10,
+   "coverage": 1.0,
+   "numeric_table_pages": 0,
+   "numeric_table_pages_uncovered": 0
+  },
+  "adb-financial-report-2025.pdf": {
+   "page_count": 258,
+   "pages_covered": 18,
+   "coverage": 0.0698,
+   "numeric_table_pages": 19,
+   "numeric_table_pages_uncovered": 15
+  },
+  "calpers_acfr_2024.pdf": {
+   "page_count": 254,
+   "pages_covered": 16,
+   "coverage": 0.063,
+   "numeric_table_pages": 174,
+   "numeric_table_pages_uncovered": 165
+  },
+  "infosys-ar-26.pdf": {
+   "page_count": 383,
+   "pages_covered": 16,
+   "coverage": 0.0418,
+   "numeric_table_pages": 41,
+   "numeric_table_pages_uncovered": 35
+  },
+  "mff-ar-2025-progress-report.pdf": {
+   "page_count": 93,
+   "pages_covered": 18,
+   "coverage": 0.1935,
+   "numeric_table_pages": 74,
+   "numeric_table_pages_uncovered": 58
+  },
+  "ril_integrated_ar_2025_26.pdf": {
+   "page_count": 147,
+   "pages_covered": 17,
+   "coverage": 0.1156,
+   "numeric_table_pages": 8,
+   "numeric_table_pages_uncovered": 7
+  }
+ },
+ "corpus_recall": {
+  "note": "Recall only. Each document prints far more numbers than are expected, so unmatched ledger rows are not errors and no precision/F1 is reported.",
+  "all": {
+   "expected": 558,
+   "found": 392,
+   "recall": 0.7025,
+   "found_with_plausible_metric": 296,
+   "recall_with_plausible_metric": 0.5305,
+   "matched_on_key_and_digits": 398,
+   "exact_among_matched": 0.9849,
+   "period_errors_within_7_days": 2,
+   "found_equal_to_unrounded_source": 219,
+   "status_counts": {
+    "found": 392,
+    "sign_error": 6,
+    "period_error": 15,
+    "plausible_metric_other_value": 20,
+    "missing": 125
+   },
+   "plausible_metric_other_value_but_model_returned_expected": 0,
+   "missing_causes": {
+    "page_in_bundle_number_not_in_parsed_text": 75,
+    "page_in_bundle_number_in_parsed_text_model_returned_nothing": 45,
+    "page_never_in_a_bundle": 4,
+    "returned_but_not_in_ledger_under_this_key": 1
+   },
+   "supplementary": {
+    "right_at_document_precision_not_found": 2,
+    "recall_including_document_precision": 0.7061,
+    "recall_with_plausible_metric_including_document_precision": 0.5341,
+    "sign_errors_where_ledger_equals_printed_sign": 6
+   },
+   "instants_expected": 94,
+   "instants_without_period_end_match": 17,
+   "instants_value_found_at_other_period": 0,
+   "instants_with_no_ledger_row_ending_on_that_date": 0
+  },
+  "independent_sources": {
+   "expected": 537,
+   "found": 381,
+   "recall": 0.7095,
+   "found_with_plausible_metric": 289,
+   "recall_with_plausible_metric": 0.5382,
+   "matched_on_key_and_digits": 387,
+   "exact_among_matched": 0.9845,
+   "period_errors_within_7_days": 2,
+   "found_equal_to_unrounded_source": 208,
+   "status_counts": {
+    "found": 381,
+    "sign_error": 6,
+    "period_error": 15,
+    "plausible_metric_other_value": 19,
+    "missing": 116
+   },
+   "plausible_metric_other_value_but_model_returned_expected": 0,
+   "missing_causes": {
+    "page_in_bundle_number_not_in_parsed_text": 71,
+    "page_in_bundle_number_in_parsed_text_model_returned_nothing": 42,
+    "page_never_in_a_bundle": 2,
+    "returned_but_not_in_ledger_under_this_key": 1
+   },
+   "supplementary": {
+    "right_at_document_precision_not_found": 2,
+    "recall_including_document_precision": 0.7132,
+    "recall_with_plausible_metric_including_document_precision": 0.5419,
+    "sign_errors_where_ledger_equals_printed_sign": 6
+   },
+   "instants_expected": 90,
+   "instants_without_period_end_match": 14,
+   "instants_value_found_at_other_period": 0,
+   "instants_with_no_ledger_row_ending_on_that_date": 0
+  },
+  "hand_read": {
+   "expected": 21,
+   "found": 11,
+   "recall": 0.5238,
+   "found_with_plausible_metric": 7,
+   "recall_with_plausible_metric": 0.3333,
+   "matched_on_key_and_digits": 11,
+   "exact_among_matched": 1.0,
+   "period_errors_within_7_days": 0,
+   "found_equal_to_unrounded_source": 11,
+   "status_counts": {
+    "found": 11,
+    "plausible_metric_other_value": 1,
+    "missing": 9
+   },
+   "plausible_metric_other_value_but_model_returned_expected": 0,
+   "missing_causes": {
+    "page_in_bundle_number_not_in_parsed_text": 4,
+    "page_in_bundle_number_in_parsed_text_model_returned_nothing": 3,
+    "page_never_in_a_bundle": 2
+   },
+   "supplementary": {
+    "right_at_document_precision_not_found": 0,
+    "recall_including_document_precision": 0.5238,
+    "recall_with_plausible_metric_including_document_precision": 0.3333,
+    "sign_errors_where_ledger_equals_printed_sign": 0
+   },
+   "instants_expected": 4,
+   "instants_without_period_end_match": 3,
+   "instants_value_found_at_other_period": 0,
+   "instants_with_no_ledger_row_ending_on_that_date": 0
+  },
+  "by_doc": {
+   "apple_10k_fy2025.pdf": {
+    "expected": 76,
+    "found": 70,
+    "recall": 0.9211,
+    "found_with_plausible_metric": 66,
+    "recall_with_plausible_metric": 0.8684,
+    "matched_on_key_and_digits": 76,
+    "exact_among_matched": 0.9211,
+    "period_errors_within_7_days": 0,
+    "found_equal_to_unrounded_source": 70,
+    "status_counts": {
+     "found": 70,
+     "sign_error": 6
+    },
+    "plausible_metric_other_value_but_model_returned_expected": 0,
+    "missing_causes": {},
+    "supplementary": {
+     "right_at_document_precision_not_found": 0,
+     "recall_including_document_precision": 0.9211,
+     "recall_with_plausible_metric_including_document_precision": 0.8684,
+     "sign_errors_where_ledger_equals_printed_sign": 6
+    },
+    "instants_expected": 28,
+    "instants_without_period_end_match": 0,
+    "instants_value_found_at_other_period": 0,
+    "instants_with_no_ledger_row_ending_on_that_date": 0
+   },
+   "derived_mixed_nvda_pr_q3fy27.pdf": {
+    "expected": 103,
+    "found": 42,
+    "recall": 0.4078,
+    "found_with_plausible_metric": 40,
+    "recall_with_plausible_metric": 0.3883,
+    "matched_on_key_and_digits": 42,
+    "exact_among_matched": 1.0,
+    "period_errors_within_7_days": 2,
+    "found_equal_to_unrounded_source": 42,
+    "status_counts": {
+     "found": 42,
+     "period_error": 2,
+     "plausible_metric_other_value": 5,
+     "missing": 54
+    },
+    "plausible_metric_other_value_but_model_returned_expected": 0,
+    "missing_causes": {
+     "page_in_bundle_number_not_in_parsed_text": 53,
+     "returned_but_not_in_ledger_under_this_key": 1
+    },
+    "supplementary": {
+     "right_at_document_precision_not_found": 1,
+     "recall_including_document_precision": 0.4175,
+     "recall_with_plausible_metric_including_document_precision": 0.3981,
+     "sign_errors_where_ledger_equals_printed_sign": 0
+    },
+    "instants_expected": 27,
+    "instants_without_period_end_match": 0,
+    "instants_value_found_at_other_period": 0,
+    "instants_with_no_ledger_row_ending_on_that_date": 0
+   },
+   "friars_990pf_2023.pdf": {
+    "expected": 16,
+    "found": 15,
+    "recall": 0.9375,
+    "found_with_plausible_metric": 10,
+    "recall_with_plausible_metric": 0.625,
+    "matched_on_key_and_digits": 15,
+    "exact_among_matched": 1.0,
+    "period_errors_within_7_days": 0,
+    "found_equal_to_unrounded_source": 15,
+    "status_counts": {
+     "found": 15,
+     "period_error": 1
+    },
+    "plausible_metric_other_value_but_model_returned_expected": 0,
+    "missing_causes": {},
+    "supplementary": {
+     "right_at_document_precision_not_found": 0,
+     "recall_including_document_precision": 0.9375,
+     "recall_with_plausible_metric_including_document_precision": 0.625,
+     "sign_errors_where_ledger_equals_printed_sign": 0
+    },
+    "instants_expected": 4,
+    "instants_without_period_end_match": 0,
+    "instants_value_found_at_other_period": 0,
+    "instants_with_no_ledger_row_ending_on_that_date": 0
+   },
+   "h41_20261210.pdf": {
+    "expected": 7,
+    "found": 5,
+    "recall": 0.7143,
+    "found_with_plausible_metric": 1,
+    "recall_with_plausible_metric": 0.1429,
+    "matched_on_key_and_digits": 5,
+    "exact_among_matched": 1.0,
+    "period_errors_within_7_days": 0,
+    "found_equal_to_unrounded_source": 5,
+    "status_counts": {
+     "found": 5,
+     "missing": 2
+    },
+    "plausible_metric_other_value_but_model_returned_expected": 0,
+    "missing_causes": {
+     "page_in_bundle_number_in_parsed_text_model_returned_nothing": 2
+    },
+    "supplementary": {
+     "right_at_document_precision_not_found": 0,
+     "recall_including_document_precision": 0.7143,
+     "recall_with_plausible_metric_including_document_precision": 0.1429,
+     "sign_errors_where_ledger_equals_printed_sign": 0
+    },
+    "instants_expected": 1,
+    "instants_without_period_end_match": 0,
+    "instants_value_found_at_other_period": 0,
+    "instants_with_no_ledger_row_ending_on_that_date": 0
+   },
+   "mts_202609.pdf": {
+    "expected": 277,
+    "found": 219,
+    "recall": 0.7906,
+    "found_with_plausible_metric": 140,
+    "recall_with_plausible_metric": 0.5054,
+    "matched_on_key_and_digits": 219,
+    "exact_among_matched": 1.0,
+    "period_errors_within_7_days": 0,
+    "found_equal_to_unrounded_source": 48,
+    "status_counts": {
+     "found": 219,
+     "period_error": 12,
+     "missing": 46
+    },
+    "plausible_metric_other_value_but_model_returned_expected": 0,
+    "missing_causes": {
+     "page_in_bundle_number_in_parsed_text_model_returned_nothing": 42,
+     "page_in_bundle_number_not_in_parsed_text": 4
+    },
+    "supplementary": {
+     "right_at_document_precision_not_found": 0,
+     "recall_including_document_precision": 0.7906,
+     "recall_with_plausible_metric_including_document_precision": 0.5054,
+     "sign_errors_where_ledger_equals_printed_sign": 0
+    },
+    "instants_expected": 0,
+    "instants_without_period_end_match": 0,
+    "instants_value_found_at_other_period": 0,
+    "instants_with_no_ledger_row_ending_on_that_date": 0
+   },
+   "toyota_summary_fy2025.pdf": {
+    "expected": 62,
+    "found": 35,
+    "recall": 0.5645,
+    "found_with_plausible_metric": 33,
+    "recall_with_plausible_metric": 0.5323,
+    "matched_on_key_and_digits": 35,
+    "exact_among_matched": 1.0,
+    "period_errors_within_7_days": 0,
+    "found_equal_to_unrounded_source": 33,
+    "status_counts": {
+     "found": 35,
+     "plausible_metric_other_value": 14,
+     "missing": 13
+    },
+    "plausible_metric_other_value_but_model_returned_expected": 0,
+    "missing_causes": {
+     "page_in_bundle_number_not_in_parsed_text": 13
+    },
+    "supplementary": {
+     "right_at_document_precision_not_found": 1,
+     "recall_including_document_precision": 0.5806,
+     "recall_with_plausible_metric_including_document_precision": 0.5484,
+     "sign_errors_where_ledger_equals_printed_sign": 0
+    },
+    "instants_expected": 28,
+    "instants_without_period_end_match": 11,
+    "instants_value_found_at_other_period": 0,
+    "instants_with_no_ledger_row_ending_on_that_date": 0
+   },
+   "wipro_q2fy27_pr.pdf": {
+    "expected": 6,
+    "found": 6,
+    "recall": 1.0,
+    "found_with_plausible_metric": 6,
+    "recall_with_plausible_metric": 1.0,
+    "matched_on_key_and_digits": 6,
+    "exact_among_matched": 1.0,
+    "period_errors_within_7_days": 0,
+    "found_equal_to_unrounded_source": 6,
+    "status_counts": {
+     "found": 6
+    },
+    "plausible_metric_other_value_but_model_returned_expected": 0,
+    "missing_causes": {},
+    "supplementary": {
+     "right_at_document_precision_not_found": 0,
+     "recall_including_document_precision": 1.0,
+     "recall_with_plausible_metric_including_document_precision": 1.0,
+     "sign_errors_where_ledger_equals_printed_sign": 0
+    },
+    "instants_expected": 0,
+    "instants_without_period_end_match": 0,
+    "instants_value_found_at_other_period": 0,
+    "instants_with_no_ledger_row_ending_on_that_date": 0
+   },
+   "wmf_audit_fy2025.pdf": {
+    "expected": 11,
+    "found": 0,
+    "recall": 0.0,
+    "found_with_plausible_metric": 0,
+    "recall_with_plausible_metric": 0.0,
+    "matched_on_key_and_digits": 0,
+    "exact_among_matched": null,
+    "period_errors_within_7_days": 0,
+    "found_equal_to_unrounded_source": 0,
+    "status_counts": {
+     "plausible_metric_other_value": 1,
+     "missing": 10
+    },
+    "plausible_metric_other_value_but_model_returned_expected": 0,
+    "missing_causes": {
+     "page_in_bundle_number_not_in_parsed_text": 5,
+     "page_never_in_a_bundle": 4,
+     "page_in_bundle_number_in_parsed_text_model_returned_nothing": 1
+    },
+    "supplementary": {
+     "right_at_document_precision_not_found": 0,
+     "recall_including_document_precision": 0.0,
+     "recall_with_plausible_metric_including_document_precision": 0.0,
+     "sign_errors_where_ledger_equals_printed_sign": 0
+    },
+    "instants_expected": 6,
+    "instants_without_period_end_match": 6,
+    "instants_value_found_at_other_period": 0,
+    "instants_with_no_ledger_row_ending_on_that_date": 0
+   }
+  }
+ }
+}

@@ -1,0 +1,328 @@
+{
+ "runs": 3,
+ "suite": "new",
+ "per_run": [
+  {
+   "accuracy": {
+    "expected": 68,
+    "tp": 53,
+    "fp": 15,
+    "fn": 15,
+    "precision": 0.7794,
+    "recall": 0.7794,
+    "f1": 0.7794,
+    "exact": 53,
+    "exact_rate": 0.7794,
+    "within_0_5pct_rate": 0.7794,
+    "scale_errors": 0,
+    "sign_errors": 0,
+    "period_errors": 2,
+    "entity_errors": 0,
+    "currency_errors": 10,
+    "metric_errors": 3,
+    "counterparty_errors": 0,
+    "missing": 0,
+    "granularity_errors": 0,
+    "duplicate_rows": 0,
+    "duplicate_rows_conflicting": 0
+   },
+   "totals": {
+    "documents": 7,
+    "failed_documents": 0,
+    "bundles": 9,
+    "review": 0,
+    "review_rate": 0.0,
+    "fallback": 0,
+    "fallback_rate": 0.0,
+    "observations": 68,
+    "prompt_tokens": 44330,
+    "completion_tokens": 3816,
+    "replay_misses": 0,
+    "formulas_active": [
+     "net_income",
+     "profit_before_tax"
+    ]
+   }
+  },
+  {
+   "accuracy": {
+    "expected": 68,
+    "tp": 65,
+    "fp": 5,
+    "fn": 3,
+    "precision": 0.9286,
+    "recall": 0.9559,
+    "f1": 0.942,
+    "exact": 65,
+    "exact_rate": 0.9559,
+    "within_0_5pct_rate": 0.9559,
+    "scale_errors": 0,
+    "sign_errors": 0,
+    "period_errors": 0,
+    "entity_errors": 0,
+    "currency_errors": 0,
+    "metric_errors": 3,
+    "counterparty_errors": 0,
+    "missing": 0,
+    "granularity_errors": 0,
+    "duplicate_rows": 0,
+    "duplicate_rows_conflicting": 0
+   },
+   "totals": {
+    "documents": 7,
+    "failed_documents": 0,
+    "bundles": 9,
+    "review": 0,
+    "review_rate": 0.0,
+    "fallback": 0,
+    "fallback_rate": 0.0,
+    "observations": 70,
+    "prompt_tokens": 44317,
+    "completion_tokens": 3840,
+    "replay_misses": 0,
+    "formulas_active": [
+     "net_income",
+     "profit_before_tax"
+    ]
+   }
+  },
+  {
+   "accuracy": {
+    "expected": 68,
+    "tp": 57,
+    "fp": 7,
+    "fn": 11,
+    "precision": 0.8906,
+    "recall": 0.8382,
+    "f1": 0.8636,
+    "exact": 57,
+    "exact_rate": 0.8382,
+    "within_0_5pct_rate": 0.8382,
+    "scale_errors": 0,
+    "sign_errors": 0,
+    "period_errors": 0,
+    "entity_errors": 0,
+    "currency_errors": 0,
+    "metric_errors": 7,
+    "counterparty_errors": 0,
+    "missing": 4,
+    "granularity_errors": 0,
+    "duplicate_rows": 0,
+    "duplicate_rows_conflicting": 0
+   },
+   "totals": {
+    "documents": 7,
+    "failed_documents": 0,
+    "bundles": 9,
+    "review": 2,
+    "review_rate": 0.2222,
+    "fallback": 2,
+    "fallback_rate": 0.2222,
+    "observations": 64,
+    "prompt_tokens": 54095,
+    "completion_tokens": 4302,
+    "replay_misses": 0,
+    "formulas_active": [
+     "net_income",
+     "profit_before_tax"
+    ]
+   }
+  }
+ ],
+ "accuracy": {
+  "expected": {
+   "min": 68,
+   "mean": 68.0,
+   "max": 68,
+   "spread": 0
+  },
+  "tp": {
+   "min": 53,
+   "mean": 58.3333,
+   "max": 65,
+   "spread": 12
+  },
+  "fp": {
+   "min": 5,
+   "mean": 9.0,
+   "max": 15,
+   "spread": 10
+  },
+  "fn": {
+   "min": 3,
+   "mean": 9.6667,
+   "max": 15,
+   "spread": 12
+  },
+  "precision": {
+   "min": 0.7794,
+   "mean": 0.8662,
+   "max": 0.9286,
+   "spread": 0.1492
+  },
+  "recall": {
+   "min": 0.7794,
+   "mean": 0.8578,
+   "max": 0.9559,
+   "spread": 0.1765
+  },
+  "f1": {
+   "min": 0.7794,
+   "mean": 0.8617,
+   "max": 0.942,
+   "spread": 0.1626
+  },
+  "exact": {
+   "min": 53,
+   "mean": 58.3333,
+   "max": 65,
+   "spread": 12
+  },
+  "exact_rate": {
+   "min": 0.7794,
+   "mean": 0.8578,
+   "max": 0.9559,
+   "spread": 0.1765
+  },
+  "within_0_5pct_rate": {
+   "min": 0.7794,
+   "mean": 0.8578,
+   "max": 0.9559,
+   "spread": 0.1765
+  },
+  "scale_errors": {
+   "min": 0,
+   "mean": 0.0,
+   "max": 0,
+   "spread": 0
+  },
+  "sign_errors": {
+   "min": 0,
+   "mean": 0.0,
+   "max": 0,
+   "spread": 0
+  },
+  "period_errors": {
+   "min": 0,
+   "mean": 0.6667,
+   "max": 2,
+   "spread": 2
+  },
+  "entity_errors": {
+   "min": 0,
+   "mean": 0.0,
+   "max": 0,
+   "spread": 0
+  },
+  "currency_errors": {
+   "min": 0,
+   "mean": 3.3333,
+   "max": 10,
+   "spread": 10
+  },
+  "metric_errors": {
+   "min": 3,
+   "mean": 4.3333,
+   "max": 7,
+   "spread": 4
+  },
+  "counterparty_errors": {
+   "min": 0,
+   "mean": 0.0,
+   "max": 0,
+   "spread": 0
+  },
+  "missing": {
+   "min": 0,
+   "mean": 1.3333,
+   "max": 4,
+   "spread": 4
+  },
+  "granularity_errors": {
+   "min": 0,
+   "mean": 0.0,
+   "max": 0,
+   "spread": 0
+  },
+  "duplicate_rows": {
+   "min": 0,
+   "mean": 0.0,
+   "max": 0,
+   "spread": 0
+  },
+  "duplicate_rows_conflicting": {
+   "min": 0,
+   "mean": 0.0,
+   "max": 0,
+   "spread": 0
+  }
+ },
+ "totals": {
+  "documents": {
+   "min": 7,
+   "mean": 7.0,
+   "max": 7,
+   "spread": 0
+  },
+  "failed_documents": {
+   "min": 0,
+   "mean": 0.0,
+   "max": 0,
+   "spread": 0
+  },
+  "bundles": {
+   "min": 9,
+   "mean": 9.0,
+   "max": 9,
+   "spread": 0
+  },
+  "review": {
+   "min": 0,
+   "mean": 0.6667,
+   "max": 2,
+   "spread": 2
+  },
+  "review_rate": {
+   "min": 0.0,
+   "mean": 0.0741,
+   "max": 0.2222,
+   "spread": 0.2222
+  },
+  "fallback": {
+   "min": 0,
+   "mean": 0.6667,
+   "max": 2,
+   "spread": 2
+  },
+  "fallback_rate": {
+   "min": 0.0,
+   "mean": 0.0741,
+   "max": 0.2222,
+   "spread": 0.2222
+  },
+  "observations": {
+   "min": 64,
+   "mean": 67.3333,
+   "max": 70,
+   "spread": 6
+  },
+  "prompt_tokens": {
+   "min": 44317,
+   "mean": 47580.6667,
+   "max": 54095,
+   "spread": 9778
+  },
+  "completion_tokens": {
+   "min": 3816,
+   "mean": 3986.0,
+   "max": 4302,
+   "spread": 486
+  },
+  "replay_misses": {
+   "min": 0,
+   "mean": 0.0,
+   "max": 0,
+   "spread": 0
+  }
+ }
+}
