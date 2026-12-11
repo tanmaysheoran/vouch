@@ -1,0 +1,212 @@
+{
+  "facts": [
+    {
+      "fact_id": "unicef_audited_fs_2024:001",
+      "metric": "Cash and cash equivalents",
+      "value": "778975000",
+      "period_type": "instant",
+      "period_start": null,
+      "period_end": "2024-12-31",
+      "currency": "USD",
+      "unit_type": "monetary",
+      "reporting_scope": "UNICEF organization-wide",
+      "entity_as_printed_in_document": "United Nations Children’s Fund",
+      "verification": "hand-read",
+      "use_for_scoring": true,
+      "check": {
+        "pages": [
+          67
+        ],
+        "printed_page": "65/150",
+        "statement": "I. Statement of financial position",
+        "printed_row": "Cash and cash equivalents",
+        "printed_column": "2024",
+        "matched_text": "778 975",
+        "printed_scale": "Thousands of United States dollars",
+        "display_scale_assumed": 1000
+      }
+    },
+    {
+      "fact_id": "unicef_audited_fs_2024:002",
+      "metric": "Total assets",
+      "value": "17429298000",
+      "period_type": "instant",
+      "period_start": null,
+      "period_end": "2024-12-31",
+      "currency": "USD",
+      "unit_type": "monetary",
+      "reporting_scope": "UNICEF organization-wide",
+      "entity_as_printed_in_document": "United Nations Children’s Fund",
+      "verification": "hand-read",
+      "use_for_scoring": true,
+      "check": {
+        "pages": [
+          67
+        ],
+        "printed_page": "65/150",
+        "statement": "I. Statement of financial position",
+        "printed_row": "Total assets",
+        "printed_column": "2024",
+        "matched_text": "17 429 298",
+        "printed_scale": "Thousands of United States dollars",
+        "display_scale_assumed": 1000
+      }
+    },
+    {
+      "fact_id": "unicef_audited_fs_2024:003",
+      "metric": "Total liabilities",
+      "value": "4417726000",
+      "period_type": "instant",
+      "period_start": null,
+      "period_end": "2024-12-31",
+      "currency": "USD",
+      "unit_type": "monetary",
+      "reporting_scope": "UNICEF organization-wide",
+      "entity_as_printed_in_document": "United Nations Children’s Fund",
+      "verification": "hand-read",
+      "use_for_scoring": true,
+      "check": {
+        "pages": [
+          67
+        ],
+        "printed_page": "65/150",
+        "statement": "I. Statement of financial position",
+        "printed_row": "Total liabilities",
+        "printed_column": "2024",
+        "matched_text": "4 417 726",
+        "printed_scale": "Thousands of United States dollars",
+        "display_scale_assumed": 1000
+      }
+    },
+    {
+      "fact_id": "unicef_audited_fs_2024:004",
+      "metric": "Net assets",
+      "value": "12793062000",
+      "period_type": "instant",
+      "period_start": null,
+      "period_end": "2023-12-31",
+      "currency": "USD",
+      "unit_type": "monetary",
+      "reporting_scope": "UNICEF organization-wide",
+      "entity_as_printed_in_document": "United Nations Children’s Fund",
+      "verification": "hand-read",
+      "use_for_scoring": true,
+      "check": {
+        "pages": [
+          67
+        ],
+        "printed_page": "65/150",
+        "statement": "I. Statement of financial position",
+        "printed_row": "Net assets",
+        "printed_column": "2023",
+        "matched_text": "12 793 062",
+        "printed_scale": "Thousands of United States dollars",
+        "display_scale_assumed": 1000
+      }
+    },
+    {
+      "fact_id": "unicef_audited_fs_2024:005",
+      "metric": "Voluntary contributions",
+      "value": "8129247000",
+      "period_type": "duration",
+      "period_start": "2024-01-01",
+      "period_end": "2024-12-31",
+      "currency": "USD",
+      "unit_type": "monetary",
+      "reporting_scope": "UNICEF organization-wide",
+      "entity_as_printed_in_document": "United Nations Children’s Fund",
+      "verification": "hand-read",
+      "use_for_scoring": true,
+      "check": {
+        "pages": [
+          68
+        ],
+        "printed_page": "66/150",
+        "statement": "II. Statement of financial performance",
+        "printed_row": "Voluntary contributions",
+        "printed_column": "2024",
+        "matched_text": "8 129 247",
+        "printed_scale": "Thousands of United States dollars",
+        "display_scale_assumed": 1000
+      }
+    },
+    {
+      "fact_id": "unicef_audited_fs_2024:006",
+      "metric": "Total revenue",
+      "value": "8611608000",
+      "period_type": "duration",
+      "period_start": "2024-01-01",
+      "period_end": "2024-12-31",
+      "currency": "USD",
+      "unit_type": "monetary",
+      "reporting_scope": "UNICEF organization-wide",
+      "entity_as_printed_in_document": "United Nations Children’s Fund",
+      "verification": "hand-read",
+      "use_for_scoring": true,
+      "check": {
+        "pages": [
+          68
+        ],
+        "printed_page": "66/150",
+        "statement": "II. Statement of financial performance",
+        "printed_row": "Total revenue",
+        "printed_column": "2024",
+        "matched_text": "8 611 608",
+        "printed_scale": "Thousands of United States dollars",
+        "display_scale_assumed": 1000
+      }
+    },
+    {
+      "fact_id": "unicef_audited_fs_2024:007",
+      "metric": "Total expenses",
+      "value": "8514715000",
+      "period_type": "duration",
+      "period_start": "2024-01-01",
+      "period_end": "2024-12-31",
+      "currency": "USD",
+      "unit_type": "monetary",
+      "reporting_scope": "UNICEF organization-wide",
+      "entity_as_printed_in_document": "United Nations Children’s Fund",
+      "verification": "hand-read",
+      "use_for_scoring": true,
+      "check": {
+        "pages": [
+          68
+        ],
+        "printed_page": "66/150",
+        "statement": "II. Statement of financial performance",
+        "printed_row": "Total expenses",
+        "printed_column": "2024",
+        "matched_text": "8 514 715",
+        "printed_scale": "Thousands of United States dollars",
+        "display_scale_assumed": 1000
+      }
+    },
+    {
+      "fact_id": "unicef_audited_fs_2024:008",
+      "metric": "Net surplus",
+      "value": "127976000",
+      "period_type": "duration",
+      "period_start": "2024-01-01",
+      "period_end": "2024-12-31",
+      "currency": "USD",
+      "unit_type": "monetary",
+      "reporting_scope": "UNICEF organization-wide",
+      "entity_as_printed_in_document": "United Nations Children’s Fund",
+      "verification": "hand-read",
+      "use_for_scoring": true,
+      "check": {
+        "pages": [
+          68
+        ],
+        "printed_page": "66/150",
+        "statement": "II. Statement of financial performance",
+        "printed_row": "Net surplus",
+        "printed_column": "2024",
+        "matched_text": "127 976",
+        "printed_scale": "Thousands of United States dollars",
+        "display_scale_assumed": 1000
+      }
+    }
+  ]
+}

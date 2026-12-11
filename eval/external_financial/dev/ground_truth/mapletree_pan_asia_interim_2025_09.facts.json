@@ -1,0 +1,212 @@
+{
+  "facts": [
+    {
+      "fact_id": "mapletree_pan_asia_interim_2025_09:001",
+      "metric": "Cash and bank balances",
+      "value": "154064000",
+      "period_type": "instant",
+      "period_start": null,
+      "period_end": "2025-09-30",
+      "currency": "SGD",
+      "unit_type": "monetary",
+      "reporting_scope": "Group consolidated",
+      "entity_as_printed_in_document": "Mapletree Pan Asia Commercial Trust",
+      "verification": "hand-read",
+      "use_for_scoring": true,
+      "check": {
+        "pages": [
+          8
+        ],
+        "printed_page": "8",
+        "statement": "Statements of Financial Position",
+        "printed_row": "Cash and bank balances",
+        "printed_column": "Group / 30 Sep 2025",
+        "matched_text": "154,064",
+        "printed_scale": "S$’000",
+        "display_scale_assumed": 1000
+      }
+    },
+    {
+      "fact_id": "mapletree_pan_asia_interim_2025_09:002",
+      "metric": "Total assets",
+      "value": "15839882000",
+      "period_type": "instant",
+      "period_start": null,
+      "period_end": "2025-09-30",
+      "currency": "SGD",
+      "unit_type": "monetary",
+      "reporting_scope": "Group consolidated",
+      "entity_as_printed_in_document": "Mapletree Pan Asia Commercial Trust",
+      "verification": "hand-read",
+      "use_for_scoring": true,
+      "check": {
+        "pages": [
+          8
+        ],
+        "printed_page": "8",
+        "statement": "Statements of Financial Position",
+        "printed_row": "Total assets",
+        "printed_column": "Group / 30 Sep 2025",
+        "matched_text": "15,839,882",
+        "printed_scale": "S$’000",
+        "display_scale_assumed": 1000
+      }
+    },
+    {
+      "fact_id": "mapletree_pan_asia_interim_2025_09:003",
+      "metric": "Net assets",
+      "value": "9474888000",
+      "period_type": "instant",
+      "period_start": null,
+      "period_end": "2025-09-30",
+      "currency": "SGD",
+      "unit_type": "monetary",
+      "reporting_scope": "Group consolidated",
+      "entity_as_printed_in_document": "Mapletree Pan Asia Commercial Trust",
+      "verification": "hand-read",
+      "use_for_scoring": true,
+      "check": {
+        "pages": [
+          8
+        ],
+        "printed_page": "8",
+        "statement": "Statements of Financial Position",
+        "printed_row": "Net assets",
+        "printed_column": "Group / 30 Sep 2025",
+        "matched_text": "9,474,888",
+        "printed_scale": "S$’000",
+        "display_scale_assumed": 1000
+      }
+    },
+    {
+      "fact_id": "mapletree_pan_asia_interim_2025_09:004",
+      "metric": "Gross revenue",
+      "value": "218486000",
+      "period_type": "duration",
+      "period_start": "2025-07-01",
+      "period_end": "2025-09-30",
+      "currency": "SGD",
+      "unit_type": "monetary",
+      "reporting_scope": "Group consolidated",
+      "entity_as_printed_in_document": "Mapletree Pan Asia Commercial Trust",
+      "verification": "hand-read",
+      "use_for_scoring": true,
+      "check": {
+        "pages": [
+          4
+        ],
+        "printed_page": "4",
+        "statement": "Consolidated Statement of Profit or Loss",
+        "printed_row": "Gross revenue",
+        "printed_column": "2Q FY25/26",
+        "matched_text": "218,486",
+        "printed_scale": "S$’000",
+        "display_scale_assumed": 1000
+      }
+    },
+    {
+      "fact_id": "mapletree_pan_asia_interim_2025_09:005",
+      "metric": "Property operating expenses",
+      "value": "-54582000",
+      "period_type": "duration",
+      "period_start": "2025-07-01",
+      "period_end": "2025-09-30",
+      "currency": "SGD",
+      "unit_type": "monetary",
+      "reporting_scope": "Group consolidated",
+      "entity_as_printed_in_document": "Mapletree Pan Asia Commercial Trust",
+      "verification": "hand-read",
+      "use_for_scoring": true,
+      "check": {
+        "pages": [
+          4
+        ],
+        "printed_page": "4",
+        "statement": "Consolidated Statement of Profit or Loss",
+        "printed_row": "Property operating expenses",
+        "printed_column": "2Q FY25/26",
+        "matched_text": "(54,582)",
+        "printed_scale": "S$’000",
+        "display_scale_assumed": 1000
+      }
+    },
+    {
+      "fact_id": "mapletree_pan_asia_interim_2025_09:006",
+      "metric": "Net property income",
+      "value": "163904000",
+      "period_type": "duration",
+      "period_start": "2025-07-01",
+      "period_end": "2025-09-30",
+      "currency": "SGD",
+      "unit_type": "monetary",
+      "reporting_scope": "Group consolidated",
+      "entity_as_printed_in_document": "Mapletree Pan Asia Commercial Trust",
+      "verification": "hand-read",
+      "use_for_scoring": true,
+      "check": {
+        "pages": [
+          4
+        ],
+        "printed_page": "4",
+        "statement": "Consolidated Statement of Profit or Loss",
+        "printed_row": "Net property income",
+        "printed_column": "2Q FY25/26",
+        "matched_text": "163,904",
+        "printed_scale": "S$’000",
+        "display_scale_assumed": 1000
+      }
+    },
+    {
+      "fact_id": "mapletree_pan_asia_interim_2025_09:007",
+      "metric": "Gross revenue",
+      "value": "437102000",
+      "period_type": "duration",
+      "period_start": "2025-04-01",
+      "period_end": "2025-09-30",
+      "currency": "SGD",
+      "unit_type": "monetary",
+      "reporting_scope": "Group consolidated",
+      "entity_as_printed_in_document": "Mapletree Pan Asia Commercial Trust",
+      "verification": "hand-read",
+      "use_for_scoring": true,
+      "check": {
+        "pages": [
+          4
+        ],
+        "printed_page": "4",
+        "statement": "Consolidated Statement of Profit or Loss",
+        "printed_row": "Gross revenue",
+        "printed_column": "1H FY25/26",
+        "matched_text": "437,102",
+        "printed_scale": "S$’000",
+        "display_scale_assumed": 1000
+      }
+    },
+    {
+      "fact_id": "mapletree_pan_asia_interim_2025_09:008",
+      "metric": "Net property income",
+      "value": "329894000",
+      "period_type": "duration",
+      "period_start": "2025-04-01",
+      "period_end": "2025-09-30",
+      "currency": "SGD",
+      "unit_type": "monetary",
+      "reporting_scope": "Group consolidated",
+      "entity_as_printed_in_document": "Mapletree Pan Asia Commercial Trust",
+      "verification": "hand-read",
+      "use_for_scoring": true,
+      "check": {
+        "pages": [
+          4
+        ],
+        "printed_page": "4",
+        "statement": "Consolidated Statement of Profit or Loss",
+        "printed_row": "Net property income",
+        "printed_column": "1H FY25/26",
+        "matched_text": "329,894",
+        "printed_scale": "S$’000",
+        "display_scale_assumed": 1000
+      }
+    }
+  ]
+}

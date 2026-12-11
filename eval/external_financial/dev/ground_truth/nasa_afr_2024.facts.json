@@ -1,0 +1,212 @@
+{
+  "facts": [
+    {
+      "fact_id": "nasa_afr_2024:001",
+      "metric": "Intragovernmental fund balance with Treasury",
+      "value": "17186000000",
+      "period_type": "instant",
+      "period_start": null,
+      "period_end": "2024-09-30",
+      "currency": "USD",
+      "unit_type": "monetary",
+      "reporting_scope": "NASA consolidated",
+      "entity_as_printed_in_document": "National Aeronautics and Space Administration",
+      "verification": "hand-read",
+      "use_for_scoring": true,
+      "check": {
+        "pages": [
+          50
+        ],
+        "printed_page": "49",
+        "statement": "Consolidated Balance Sheets",
+        "printed_row": "Fund Balance with Treasury",
+        "printed_column": "2024",
+        "matched_text": "17,186",
+        "printed_scale": "IN MILLIONS",
+        "display_scale_assumed": 1000000
+      }
+    },
+    {
+      "fact_id": "nasa_afr_2024:002",
+      "metric": "Total Assets",
+      "value": "27504000000",
+      "period_type": "instant",
+      "period_start": null,
+      "period_end": "2024-09-30",
+      "currency": "USD",
+      "unit_type": "monetary",
+      "reporting_scope": "NASA consolidated",
+      "entity_as_printed_in_document": "National Aeronautics and Space Administration",
+      "verification": "hand-read",
+      "use_for_scoring": true,
+      "check": {
+        "pages": [
+          50
+        ],
+        "printed_page": "49",
+        "statement": "Consolidated Balance Sheets",
+        "printed_row": "Total Assets",
+        "printed_column": "2024",
+        "matched_text": "27,504",
+        "printed_scale": "IN MILLIONS",
+        "display_scale_assumed": 1000000
+      }
+    },
+    {
+      "fact_id": "nasa_afr_2024:003",
+      "metric": "Total Liabilities",
+      "value": "7664000000",
+      "period_type": "instant",
+      "period_start": null,
+      "period_end": "2024-09-30",
+      "currency": "USD",
+      "unit_type": "monetary",
+      "reporting_scope": "NASA consolidated",
+      "entity_as_printed_in_document": "National Aeronautics and Space Administration",
+      "verification": "hand-read",
+      "use_for_scoring": true,
+      "check": {
+        "pages": [
+          50
+        ],
+        "printed_page": "49",
+        "statement": "Consolidated Balance Sheets",
+        "printed_row": "Total Liabilities",
+        "printed_column": "2024",
+        "matched_text": "7,664",
+        "printed_scale": "IN MILLIONS",
+        "display_scale_assumed": 1000000
+      }
+    },
+    {
+      "fact_id": "nasa_afr_2024:004",
+      "metric": "Total Assets",
+      "value": "26135000000",
+      "period_type": "instant",
+      "period_start": null,
+      "period_end": "2023-09-30",
+      "currency": "USD",
+      "unit_type": "monetary",
+      "reporting_scope": "NASA consolidated",
+      "entity_as_printed_in_document": "National Aeronautics and Space Administration",
+      "verification": "hand-read",
+      "use_for_scoring": true,
+      "check": {
+        "pages": [
+          50
+        ],
+        "printed_page": "49",
+        "statement": "Consolidated Balance Sheets",
+        "printed_row": "Total Assets",
+        "printed_column": "2023",
+        "matched_text": "26,135",
+        "printed_scale": "IN MILLIONS",
+        "display_scale_assumed": 1000000
+      }
+    },
+    {
+      "fact_id": "nasa_afr_2024:005",
+      "metric": "Total Gross Costs",
+      "value": "26551000000",
+      "period_type": "duration",
+      "period_start": "2023-10-01",
+      "period_end": "2024-09-30",
+      "currency": "USD",
+      "unit_type": "monetary",
+      "reporting_scope": "NASA consolidated, Net Cost of Operations section",
+      "entity_as_printed_in_document": "National Aeronautics and Space Administration",
+      "verification": "hand-read",
+      "use_for_scoring": true,
+      "check": {
+        "pages": [
+          51
+        ],
+        "printed_page": "50",
+        "statement": "Consolidated Statements of Net Cost",
+        "printed_row": "Total Gross Costs",
+        "printed_column": "2024",
+        "matched_text": "26,551",
+        "printed_scale": "IN MILLIONS",
+        "display_scale_assumed": 1000000
+      }
+    },
+    {
+      "fact_id": "nasa_afr_2024:006",
+      "metric": "Total earned revenue",
+      "value": "1817000000",
+      "period_type": "duration",
+      "period_start": "2023-10-01",
+      "period_end": "2024-09-30",
+      "currency": "USD",
+      "unit_type": "monetary",
+      "reporting_scope": "NASA consolidated, Net Cost of Operations section",
+      "entity_as_printed_in_document": "National Aeronautics and Space Administration",
+      "verification": "hand-read",
+      "use_for_scoring": true,
+      "check": {
+        "pages": [
+          51
+        ],
+        "printed_page": "50",
+        "statement": "Consolidated Statements of Net Cost",
+        "printed_row": "Less: Total Earned Revenue",
+        "printed_column": "2024",
+        "matched_text": "1,817",
+        "printed_scale": "IN MILLIONS",
+        "display_scale_assumed": 1000000
+      }
+    },
+    {
+      "fact_id": "nasa_afr_2024:007",
+      "metric": "Net cost of operations",
+      "value": "24734000000",
+      "period_type": "duration",
+      "period_start": "2023-10-01",
+      "period_end": "2024-09-30",
+      "currency": "USD",
+      "unit_type": "monetary",
+      "reporting_scope": "NASA consolidated, Net Cost of Operations section",
+      "entity_as_printed_in_document": "National Aeronautics and Space Administration",
+      "verification": "hand-read",
+      "use_for_scoring": true,
+      "check": {
+        "pages": [
+          51
+        ],
+        "printed_page": "50",
+        "statement": "Consolidated Statements of Net Cost",
+        "printed_row": "Net Costs",
+        "printed_column": "2024",
+        "matched_text": "24,734",
+        "printed_scale": "IN MILLIONS",
+        "display_scale_assumed": 1000000
+      }
+    },
+    {
+      "fact_id": "nasa_afr_2024:008",
+      "metric": "Net cost of operations",
+      "value": "24616000000",
+      "period_type": "duration",
+      "period_start": "2022-10-01",
+      "period_end": "2023-09-30",
+      "currency": "USD",
+      "unit_type": "monetary",
+      "reporting_scope": "NASA consolidated, Net Cost of Operations section",
+      "entity_as_printed_in_document": "National Aeronautics and Space Administration",
+      "verification": "hand-read",
+      "use_for_scoring": true,
+      "check": {
+        "pages": [
+          51
+        ],
+        "printed_page": "50",
+        "statement": "Consolidated Statements of Net Cost",
+        "printed_row": "Net Costs",
+        "printed_column": "2023",
+        "matched_text": "24,616",
+        "printed_scale": "IN MILLIONS",
+        "display_scale_assumed": 1000000
+      }
+    }
+  ]
+}

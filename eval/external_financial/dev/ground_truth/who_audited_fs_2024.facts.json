@@ -1,0 +1,212 @@
+{
+  "facts": [
+    {
+      "fact_id": "who_audited_fs_2024:001",
+      "metric": "Cash and cash equivalents",
+      "value": "545052000",
+      "period_type": "instant",
+      "period_start": null,
+      "period_end": "2024-12-31",
+      "currency": "USD",
+      "unit_type": "monetary",
+      "reporting_scope": "WHO organization-wide",
+      "entity_as_printed_in_document": "World Health Organization",
+      "verification": "hand-read",
+      "use_for_scoring": true,
+      "check": {
+        "pages": [
+          40
+        ],
+        "printed_page": "40",
+        "statement": "Statement I. Statement of Financial Position",
+        "printed_row": "Cash and cash equivalents",
+        "printed_column": "31 December 2024",
+        "matched_text": "545 052",
+        "printed_scale": "in US$ thousands",
+        "display_scale_assumed": 1000
+      }
+    },
+    {
+      "fact_id": "who_audited_fs_2024:002",
+      "metric": "TOTAL ASSETS",
+      "value": "6899856000",
+      "period_type": "instant",
+      "period_start": null,
+      "period_end": "2024-12-31",
+      "currency": "USD",
+      "unit_type": "monetary",
+      "reporting_scope": "WHO organization-wide",
+      "entity_as_printed_in_document": "World Health Organization",
+      "verification": "hand-read",
+      "use_for_scoring": true,
+      "check": {
+        "pages": [
+          40
+        ],
+        "printed_page": "40",
+        "statement": "Statement I. Statement of Financial Position",
+        "printed_row": "TOTAL ASSETS",
+        "printed_column": "31 December 2024",
+        "matched_text": "6 899 856",
+        "printed_scale": "in US$ thousands",
+        "display_scale_assumed": 1000
+      }
+    },
+    {
+      "fact_id": "who_audited_fs_2024:003",
+      "metric": "TOTAL LIABILITIES",
+      "value": "2967965000",
+      "period_type": "instant",
+      "period_start": null,
+      "period_end": "2024-12-31",
+      "currency": "USD",
+      "unit_type": "monetary",
+      "reporting_scope": "WHO organization-wide",
+      "entity_as_printed_in_document": "World Health Organization",
+      "verification": "hand-read",
+      "use_for_scoring": true,
+      "check": {
+        "pages": [
+          40
+        ],
+        "printed_page": "40",
+        "statement": "Statement I. Statement of Financial Position",
+        "printed_row": "TOTAL LIABILITIES",
+        "printed_column": "31 December 2024",
+        "matched_text": "2 967 965",
+        "printed_scale": "in US$ thousands",
+        "display_scale_assumed": 1000
+      }
+    },
+    {
+      "fact_id": "who_audited_fs_2024:004",
+      "metric": "TOTAL NET ASSETS/EQUITY",
+      "value": "4532137000",
+      "period_type": "instant",
+      "period_start": null,
+      "period_end": "2023-12-31",
+      "currency": "USD",
+      "unit_type": "monetary",
+      "reporting_scope": "WHO organization-wide",
+      "entity_as_printed_in_document": "World Health Organization",
+      "verification": "hand-read",
+      "use_for_scoring": true,
+      "check": {
+        "pages": [
+          40
+        ],
+        "printed_page": "40",
+        "statement": "Statement I. Statement of Financial Position",
+        "printed_row": "TOTAL NET ASSETS/EQUITY",
+        "printed_column": "31 December 2023",
+        "matched_text": "4 532 137",
+        "printed_scale": "in US$ thousands",
+        "display_scale_assumed": 1000
+      }
+    },
+    {
+      "fact_id": "who_audited_fs_2024:005",
+      "metric": "Voluntary contributions",
+      "value": "2562505000",
+      "period_type": "duration",
+      "period_start": "2024-01-01",
+      "period_end": "2024-12-31",
+      "currency": "USD",
+      "unit_type": "monetary",
+      "reporting_scope": "WHO organization-wide",
+      "entity_as_printed_in_document": "World Health Organization",
+      "verification": "hand-read",
+      "use_for_scoring": true,
+      "check": {
+        "pages": [
+          41
+        ],
+        "printed_page": "41",
+        "statement": "Statement II. Statement of Financial Performance",
+        "printed_row": "Voluntary contributions",
+        "printed_column": "31 December 2024",
+        "matched_text": "2 562 505",
+        "printed_scale": "in US$ thousands",
+        "display_scale_assumed": 1000
+      }
+    },
+    {
+      "fact_id": "who_audited_fs_2024:006",
+      "metric": "Total revenue",
+      "value": "3172443000",
+      "period_type": "duration",
+      "period_start": "2024-01-01",
+      "period_end": "2024-12-31",
+      "currency": "USD",
+      "unit_type": "monetary",
+      "reporting_scope": "WHO organization-wide",
+      "entity_as_printed_in_document": "World Health Organization",
+      "verification": "hand-read",
+      "use_for_scoring": true,
+      "check": {
+        "pages": [
+          41
+        ],
+        "printed_page": "41",
+        "statement": "Statement II. Statement of Financial Performance",
+        "printed_row": "Total revenue",
+        "printed_column": "31 December 2024",
+        "matched_text": "3 172 443",
+        "printed_scale": "in US$ thousands",
+        "display_scale_assumed": 1000
+      }
+    },
+    {
+      "fact_id": "who_audited_fs_2024:007",
+      "metric": "Total expenses",
+      "value": "3763287000",
+      "period_type": "duration",
+      "period_start": "2024-01-01",
+      "period_end": "2024-12-31",
+      "currency": "USD",
+      "unit_type": "monetary",
+      "reporting_scope": "WHO organization-wide",
+      "entity_as_printed_in_document": "World Health Organization",
+      "verification": "hand-read",
+      "use_for_scoring": true,
+      "check": {
+        "pages": [
+          41
+        ],
+        "printed_page": "41",
+        "statement": "Statement II. Statement of Financial Performance",
+        "printed_row": "Total expenses",
+        "printed_column": "31 December 2024",
+        "matched_text": "3 763 287",
+        "printed_scale": "in US$ thousands",
+        "display_scale_assumed": 1000
+      }
+    },
+    {
+      "fact_id": "who_audited_fs_2024:008",
+      "metric": "TOTAL SURPLUS/(DEFICIT) FOR THE YEAR",
+      "value": "-449932000",
+      "period_type": "duration",
+      "period_start": "2024-01-01",
+      "period_end": "2024-12-31",
+      "currency": "USD",
+      "unit_type": "monetary",
+      "reporting_scope": "WHO organization-wide",
+      "entity_as_printed_in_document": "World Health Organization",
+      "verification": "hand-read",
+      "use_for_scoring": true,
+      "check": {
+        "pages": [
+          41
+        ],
+        "printed_page": "41",
+        "statement": "Statement II. Statement of Financial Performance",
+        "printed_row": "TOTAL SURPLUS/(DEFICIT) FOR THE YEAR",
+        "printed_column": "31 December 2024",
+        "matched_text": "(449 932)",
+        "printed_scale": "in US$ thousands",
+        "display_scale_assumed": 1000
+      }
+    }
+  ]
+}

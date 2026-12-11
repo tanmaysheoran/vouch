@@ -1,0 +1,212 @@
+{
+  "facts": [
+    {
+      "fact_id": "mapletree_industrial_trust_ar_2025:001",
+      "metric": "Cash and cash equivalents",
+      "value": "107626000",
+      "period_type": "instant",
+      "period_start": null,
+      "period_end": "2025-03-31",
+      "currency": "SGD",
+      "unit_type": "monetary",
+      "reporting_scope": "Group consolidated",
+      "entity_as_printed_in_document": "Mapletree Industrial Trust",
+      "verification": "hand-read",
+      "use_for_scoring": true,
+      "check": {
+        "pages": [
+          124
+        ],
+        "printed_page": "122",
+        "statement": "STATEMENTS OF FINANCIAL POSITION",
+        "printed_row": "Cash and cash equivalents",
+        "printed_column": "Group / 31 March 2025",
+        "matched_text": "107,626",
+        "printed_scale": "$’000",
+        "display_scale_assumed": 1000
+      }
+    },
+    {
+      "fact_id": "mapletree_industrial_trust_ar_2025:002",
+      "metric": "Total assets",
+      "value": "8800196000",
+      "period_type": "instant",
+      "period_start": null,
+      "period_end": "2025-03-31",
+      "currency": "SGD",
+      "unit_type": "monetary",
+      "reporting_scope": "Group consolidated",
+      "entity_as_printed_in_document": "Mapletree Industrial Trust",
+      "verification": "hand-read",
+      "use_for_scoring": true,
+      "check": {
+        "pages": [
+          124
+        ],
+        "printed_page": "122",
+        "statement": "STATEMENTS OF FINANCIAL POSITION",
+        "printed_row": "Total assets",
+        "printed_column": "Group / 31 March 2025",
+        "matched_text": "8,800,196",
+        "printed_scale": "$’000",
+        "display_scale_assumed": 1000
+      }
+    },
+    {
+      "fact_id": "mapletree_industrial_trust_ar_2025:003",
+      "metric": "Total liabilities",
+      "value": "3607741000",
+      "period_type": "instant",
+      "period_start": null,
+      "period_end": "2025-03-31",
+      "currency": "SGD",
+      "unit_type": "monetary",
+      "reporting_scope": "Group consolidated",
+      "entity_as_printed_in_document": "Mapletree Industrial Trust",
+      "verification": "hand-read",
+      "use_for_scoring": true,
+      "check": {
+        "pages": [
+          124
+        ],
+        "printed_page": "122",
+        "statement": "STATEMENTS OF FINANCIAL POSITION",
+        "printed_row": "Total liabilities",
+        "printed_column": "Group / 31 March 2025",
+        "matched_text": "3,607,741",
+        "printed_scale": "$’000",
+        "display_scale_assumed": 1000
+      }
+    },
+    {
+      "fact_id": "mapletree_industrial_trust_ar_2025:004",
+      "metric": "NET ASSETS",
+      "value": "5288732000",
+      "period_type": "instant",
+      "period_start": null,
+      "period_end": "2024-03-31",
+      "currency": "SGD",
+      "unit_type": "monetary",
+      "reporting_scope": "Group consolidated",
+      "entity_as_printed_in_document": "Mapletree Industrial Trust",
+      "verification": "hand-read",
+      "use_for_scoring": true,
+      "check": {
+        "pages": [
+          124
+        ],
+        "printed_page": "122",
+        "statement": "STATEMENTS OF FINANCIAL POSITION",
+        "printed_row": "NET ASSETS",
+        "printed_column": "Group / 31 March 2024",
+        "matched_text": "5,288,732",
+        "printed_scale": "$’000",
+        "display_scale_assumed": 1000
+      }
+    },
+    {
+      "fact_id": "mapletree_industrial_trust_ar_2025:005",
+      "metric": "Gross revenue",
+      "value": "711833000",
+      "period_type": "duration",
+      "period_start": "2024-04-01",
+      "period_end": "2025-03-31",
+      "currency": "SGD",
+      "unit_type": "monetary",
+      "reporting_scope": "Group consolidated",
+      "entity_as_printed_in_document": "Mapletree Industrial Trust",
+      "verification": "hand-read",
+      "use_for_scoring": true,
+      "check": {
+        "pages": [
+          122
+        ],
+        "printed_page": "120",
+        "statement": "STATEMENTS OF PROFIT OR LOSS",
+        "printed_row": "Gross revenue",
+        "printed_column": "Group / FY24/25",
+        "matched_text": "711,833",
+        "printed_scale": "$’000",
+        "display_scale_assumed": 1000
+      }
+    },
+    {
+      "fact_id": "mapletree_industrial_trust_ar_2025:006",
+      "metric": "Property operating expenses",
+      "value": "-180373000",
+      "period_type": "duration",
+      "period_start": "2024-04-01",
+      "period_end": "2025-03-31",
+      "currency": "SGD",
+      "unit_type": "monetary",
+      "reporting_scope": "Group consolidated",
+      "entity_as_printed_in_document": "Mapletree Industrial Trust",
+      "verification": "hand-read",
+      "use_for_scoring": true,
+      "check": {
+        "pages": [
+          122
+        ],
+        "printed_page": "120",
+        "statement": "STATEMENTS OF PROFIT OR LOSS",
+        "printed_row": "Property operating expenses",
+        "printed_column": "Group / FY24/25",
+        "matched_text": "(180,373)",
+        "printed_scale": "$’000",
+        "display_scale_assumed": 1000
+      }
+    },
+    {
+      "fact_id": "mapletree_industrial_trust_ar_2025:007",
+      "metric": "Net property income",
+      "value": "531460000",
+      "period_type": "duration",
+      "period_start": "2024-04-01",
+      "period_end": "2025-03-31",
+      "currency": "SGD",
+      "unit_type": "monetary",
+      "reporting_scope": "Group consolidated",
+      "entity_as_printed_in_document": "Mapletree Industrial Trust",
+      "verification": "hand-read",
+      "use_for_scoring": true,
+      "check": {
+        "pages": [
+          122
+        ],
+        "printed_page": "120",
+        "statement": "STATEMENTS OF PROFIT OR LOSS",
+        "printed_row": "Net property income",
+        "printed_column": "Group / FY24/25",
+        "matched_text": "531,460",
+        "printed_scale": "$’000",
+        "display_scale_assumed": 1000
+      }
+    },
+    {
+      "fact_id": "mapletree_industrial_trust_ar_2025:008",
+      "metric": "Profit for the financial year",
+      "value": "345441000",
+      "period_type": "duration",
+      "period_start": "2024-04-01",
+      "period_end": "2025-03-31",
+      "currency": "SGD",
+      "unit_type": "monetary",
+      "reporting_scope": "Group consolidated",
+      "entity_as_printed_in_document": "Mapletree Industrial Trust",
+      "verification": "hand-read",
+      "use_for_scoring": true,
+      "check": {
+        "pages": [
+          122
+        ],
+        "printed_page": "120",
+        "statement": "STATEMENTS OF PROFIT OR LOSS",
+        "printed_row": "Profit for the financial year",
+        "printed_column": "Group / FY24/25",
+        "matched_text": "345,441",
+        "printed_scale": "$’000",
+        "display_scale_assumed": 1000
+      }
+    }
+  ]
+}

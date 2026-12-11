@@ -1,0 +1,212 @@
+{
+  "facts": [
+    {
+      "fact_id": "bank_of_england_ar_2025:001",
+      "metric": "Cash and balances with other central banks",
+      "value": "1065000000",
+      "period_type": "instant",
+      "period_start": null,
+      "period_end": "2025-02-28",
+      "currency": "GBP",
+      "unit_type": "monetary",
+      "reporting_scope": "Banking Department only",
+      "entity_as_printed_in_document": "Bank of England Banking Department",
+      "verification": "hand-read",
+      "use_for_scoring": true,
+      "check": {
+        "pages": [
+          108
+        ],
+        "printed_page": "106",
+        "statement": "Banking Department statement of financial position",
+        "printed_row": "Cash and balances with other central banks",
+        "printed_column": "2025 (£mn)",
+        "matched_text": "1,065",
+        "printed_scale": "£mn",
+        "display_scale_assumed": 1000000
+      }
+    },
+    {
+      "fact_id": "bank_of_england_ar_2025:002",
+      "metric": "Total assets",
+      "value": "868578000000",
+      "period_type": "instant",
+      "period_start": null,
+      "period_end": "2025-02-28",
+      "currency": "GBP",
+      "unit_type": "monetary",
+      "reporting_scope": "Banking Department only",
+      "entity_as_printed_in_document": "Bank of England Banking Department",
+      "verification": "hand-read",
+      "use_for_scoring": true,
+      "check": {
+        "pages": [
+          108
+        ],
+        "printed_page": "106",
+        "statement": "Banking Department statement of financial position",
+        "printed_row": "Total assets",
+        "printed_column": "2025 (£mn)",
+        "matched_text": "868,578",
+        "printed_scale": "£mn",
+        "display_scale_assumed": 1000000
+      }
+    },
+    {
+      "fact_id": "bank_of_england_ar_2025:003",
+      "metric": "Total liabilities",
+      "value": "862981000000",
+      "period_type": "instant",
+      "period_start": null,
+      "period_end": "2025-02-28",
+      "currency": "GBP",
+      "unit_type": "monetary",
+      "reporting_scope": "Banking Department only",
+      "entity_as_printed_in_document": "Bank of England Banking Department",
+      "verification": "hand-read",
+      "use_for_scoring": true,
+      "check": {
+        "pages": [
+          108
+        ],
+        "printed_page": "106",
+        "statement": "Banking Department statement of financial position",
+        "printed_row": "Total liabilities",
+        "printed_column": "2025 (£mn)",
+        "matched_text": "862,981",
+        "printed_scale": "£mn",
+        "display_scale_assumed": 1000000
+      }
+    },
+    {
+      "fact_id": "bank_of_england_ar_2025:004",
+      "metric": "Total assets",
+      "value": "943285000000",
+      "period_type": "instant",
+      "period_start": null,
+      "period_end": "2024-02-29",
+      "currency": "GBP",
+      "unit_type": "monetary",
+      "reporting_scope": "Banking Department only",
+      "entity_as_printed_in_document": "Bank of England Banking Department",
+      "verification": "hand-read",
+      "use_for_scoring": true,
+      "check": {
+        "pages": [
+          108
+        ],
+        "printed_page": "106",
+        "statement": "Banking Department statement of financial position",
+        "printed_row": "Total assets",
+        "printed_column": "2024 (£mn)",
+        "matched_text": "943,285",
+        "printed_scale": "£mn",
+        "display_scale_assumed": 1000000
+      }
+    },
+    {
+      "fact_id": "bank_of_england_ar_2025:005",
+      "metric": "Net interest (expense)/income",
+      "value": "-537000000",
+      "period_type": "duration",
+      "period_start": "2024-03-01",
+      "period_end": "2025-02-28",
+      "currency": "GBP",
+      "unit_type": "monetary",
+      "reporting_scope": "Banking Department only",
+      "entity_as_printed_in_document": "Bank of England Banking Department",
+      "verification": "hand-read",
+      "use_for_scoring": true,
+      "check": {
+        "pages": [
+          106
+        ],
+        "printed_page": "104",
+        "statement": "Banking Department statement of income",
+        "printed_row": "Net interest (expense)/income",
+        "printed_column": "2025 (£mn)",
+        "matched_text": "(537)",
+        "printed_scale": "£mn",
+        "display_scale_assumed": 1000000
+      }
+    },
+    {
+      "fact_id": "bank_of_england_ar_2025:006",
+      "metric": "Net operating income",
+      "value": "983000000",
+      "period_type": "duration",
+      "period_start": "2024-03-01",
+      "period_end": "2025-02-28",
+      "currency": "GBP",
+      "unit_type": "monetary",
+      "reporting_scope": "Banking Department only",
+      "entity_as_printed_in_document": "Bank of England Banking Department",
+      "verification": "hand-read",
+      "use_for_scoring": true,
+      "check": {
+        "pages": [
+          106
+        ],
+        "printed_page": "104",
+        "statement": "Banking Department statement of income",
+        "printed_row": "Net operating income",
+        "printed_column": "2025 (£mn)",
+        "matched_text": "983",
+        "printed_scale": "£mn",
+        "display_scale_assumed": 1000000
+      }
+    },
+    {
+      "fact_id": "bank_of_england_ar_2025:007",
+      "metric": "Operating expenses",
+      "value": "-855000000",
+      "period_type": "duration",
+      "period_start": "2024-03-01",
+      "period_end": "2025-02-28",
+      "currency": "GBP",
+      "unit_type": "monetary",
+      "reporting_scope": "Banking Department only",
+      "entity_as_printed_in_document": "Bank of England Banking Department",
+      "verification": "hand-read",
+      "use_for_scoring": true,
+      "check": {
+        "pages": [
+          106
+        ],
+        "printed_page": "104",
+        "statement": "Banking Department statement of income",
+        "printed_row": "Operating expenses",
+        "printed_column": "2025 (£mn)",
+        "matched_text": "(855)",
+        "printed_scale": "£mn",
+        "display_scale_assumed": 1000000
+      }
+    },
+    {
+      "fact_id": "bank_of_england_ar_2025:008",
+      "metric": "Profit after tax",
+      "value": "98000000",
+      "period_type": "duration",
+      "period_start": "2024-03-01",
+      "period_end": "2025-02-28",
+      "currency": "GBP",
+      "unit_type": "monetary",
+      "reporting_scope": "Banking Department only",
+      "entity_as_printed_in_document": "Bank of England Banking Department",
+      "verification": "hand-read",
+      "use_for_scoring": true,
+      "check": {
+        "pages": [
+          106
+        ],
+        "printed_page": "104",
+        "statement": "Banking Department statement of income",
+        "printed_row": "Profit after tax",
+        "printed_column": "2025 (£mn)",
+        "matched_text": "98",
+        "printed_scale": "£mn",
+        "display_scale_assumed": 1000000
+      }
+    }
+  ]
+}

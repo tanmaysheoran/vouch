@@ -1,0 +1,212 @@
+{
+  "facts": [
+    {
+      "fact_id": "ecb_annual_accounts_2025:001",
+      "metric": "Gold and gold receivables",
+      "value": "59754000000",
+      "period_type": "instant",
+      "period_start": null,
+      "period_end": "2025-12-31",
+      "currency": "EUR",
+      "unit_type": "monetary",
+      "reporting_scope": "ECB standalone",
+      "entity_as_printed_in_document": "European Central Bank",
+      "verification": "hand-read",
+      "use_for_scoring": true,
+      "check": {
+        "pages": [
+          31
+        ],
+        "printed_page": "30",
+        "statement": "Balance sheet",
+        "printed_row": "Gold and gold receivables",
+        "printed_column": "2025",
+        "matched_text": "59,754",
+        "printed_scale": "EUR millions",
+        "display_scale_assumed": 1000000
+      }
+    },
+    {
+      "fact_id": "ecb_annual_accounts_2025:002",
+      "metric": "Total assets",
+      "value": "603339000000",
+      "period_type": "instant",
+      "period_start": null,
+      "period_end": "2025-12-31",
+      "currency": "EUR",
+      "unit_type": "monetary",
+      "reporting_scope": "ECB standalone",
+      "entity_as_printed_in_document": "European Central Bank",
+      "verification": "hand-read",
+      "use_for_scoring": true,
+      "check": {
+        "pages": [
+          31
+        ],
+        "printed_page": "30",
+        "statement": "Balance sheet",
+        "printed_row": "Total assets",
+        "printed_column": "2025",
+        "matched_text": "603,339",
+        "printed_scale": "EUR millions",
+        "display_scale_assumed": 1000000
+      }
+    },
+    {
+      "fact_id": "ecb_annual_accounts_2025:003",
+      "metric": "Total assets",
+      "value": "640600000000",
+      "period_type": "instant",
+      "period_start": null,
+      "period_end": "2024-12-31",
+      "currency": "EUR",
+      "unit_type": "monetary",
+      "reporting_scope": "ECB standalone",
+      "entity_as_printed_in_document": "European Central Bank",
+      "verification": "hand-read",
+      "use_for_scoring": true,
+      "check": {
+        "pages": [
+          31
+        ],
+        "printed_page": "30",
+        "statement": "Balance sheet",
+        "printed_row": "Total assets",
+        "printed_column": "2024",
+        "matched_text": "640,600",
+        "printed_scale": "EUR millions",
+        "display_scale_assumed": 1000000
+      }
+    },
+    {
+      "fact_id": "ecb_annual_accounts_2025:004",
+      "metric": "Net interest income/(expense)",
+      "value": "-178000000",
+      "period_type": "duration",
+      "period_start": "2025-01-01",
+      "period_end": "2025-12-31",
+      "currency": "EUR",
+      "unit_type": "monetary",
+      "reporting_scope": "ECB standalone",
+      "entity_as_printed_in_document": "European Central Bank",
+      "verification": "hand-read",
+      "use_for_scoring": true,
+      "check": {
+        "pages": [
+          33
+        ],
+        "printed_page": "32",
+        "statement": "Profit and loss account",
+        "printed_row": "Net interest income/(expense)",
+        "printed_column": "2025",
+        "matched_text": "(178)",
+        "printed_scale": "EUR millions",
+        "display_scale_assumed": 1000000
+      }
+    },
+    {
+      "fact_id": "ecb_annual_accounts_2025:005",
+      "metric": "Interest income",
+      "value": "39328000000",
+      "period_type": "duration",
+      "period_start": "2025-01-01",
+      "period_end": "2025-12-31",
+      "currency": "EUR",
+      "unit_type": "monetary",
+      "reporting_scope": "ECB standalone",
+      "entity_as_printed_in_document": "European Central Bank",
+      "verification": "hand-read",
+      "use_for_scoring": true,
+      "check": {
+        "pages": [
+          33
+        ],
+        "printed_page": "32",
+        "statement": "Profit and loss account",
+        "printed_row": "Interest income",
+        "printed_column": "2025",
+        "matched_text": "39,328",
+        "printed_scale": "EUR millions",
+        "display_scale_assumed": 1000000
+      }
+    },
+    {
+      "fact_id": "ecb_annual_accounts_2025:006",
+      "metric": "Staff costs",
+      "value": "-809000000",
+      "period_type": "duration",
+      "period_start": "2025-01-01",
+      "period_end": "2025-12-31",
+      "currency": "EUR",
+      "unit_type": "monetary",
+      "reporting_scope": "ECB standalone",
+      "entity_as_printed_in_document": "European Central Bank",
+      "verification": "hand-read",
+      "use_for_scoring": true,
+      "check": {
+        "pages": [
+          33
+        ],
+        "printed_page": "32",
+        "statement": "Profit and loss account",
+        "printed_row": "Staff costs",
+        "printed_column": "2025",
+        "matched_text": "(809)",
+        "printed_scale": "EUR millions",
+        "display_scale_assumed": 1000000
+      }
+    },
+    {
+      "fact_id": "ecb_annual_accounts_2025:007",
+      "metric": "Profit/(loss) for the year",
+      "value": "-1254000000",
+      "period_type": "duration",
+      "period_start": "2025-01-01",
+      "period_end": "2025-12-31",
+      "currency": "EUR",
+      "unit_type": "monetary",
+      "reporting_scope": "ECB standalone",
+      "entity_as_printed_in_document": "European Central Bank",
+      "verification": "hand-read",
+      "use_for_scoring": true,
+      "check": {
+        "pages": [
+          33
+        ],
+        "printed_page": "32",
+        "statement": "Profit and loss account",
+        "printed_row": "Profit/(loss) for the year",
+        "printed_column": "2025",
+        "matched_text": "(1,254)",
+        "printed_scale": "EUR millions",
+        "display_scale_assumed": 1000000
+      }
+    },
+    {
+      "fact_id": "ecb_annual_accounts_2025:008",
+      "metric": "Profit/(loss) for the year",
+      "value": "-7944000000",
+      "period_type": "duration",
+      "period_start": "2024-01-01",
+      "period_end": "2024-12-31",
+      "currency": "EUR",
+      "unit_type": "monetary",
+      "reporting_scope": "ECB standalone",
+      "entity_as_printed_in_document": "European Central Bank",
+      "verification": "hand-read",
+      "use_for_scoring": true,
+      "check": {
+        "pages": [
+          33
+        ],
+        "printed_page": "32",
+        "statement": "Profit and loss account",
+        "printed_row": "Profit/(loss) for the year",
+        "printed_column": "2024",
+        "matched_text": "(7,944)",
+        "printed_scale": "EUR millions",
+        "display_scale_assumed": 1000000
+      }
+    }
+  ]
+}
