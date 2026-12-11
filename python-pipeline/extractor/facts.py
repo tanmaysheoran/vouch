@@ -663,19 +663,35 @@ def _signed(display: str | None) -> bool:
     return "(" in t or any(c in t for c in _MINUS)
 
 
+NON_ADDITIVE_TYPES = {"percent", "ratio", "per_share"}
+
+
 def check_table_totals(result: ExtractionBundleResult, facts: list[CandidateFact],
-                       tol_rel: float, tol_abs: float) -> None:
-    """Rows that declare `sum_of_rows` must equal that sum, per value column."""
+                       tol_rel: float, tol_abs: float) -> list[Issue]:
+    """Rows that declare `sum_of_rows` must equal that sum, per value column.
+
+    Only additive cells are summed: percentages, ratios, per-share values and change/growth
+    columns are not (a column of growth rates does not add up). A total that does not tie is
+    evidence that something in the table is off, not that each number in it is wrong: the cells
+    involved are marked table_total=failed and flagged for review, never rejected, and the table
+    is reported as a note. A row listed as a part of itself is ignored."""
     by_cell = {(f.table_index, f.row_index, f.column_key): f for f in facts if f.origin == "table_cell"}
+    notes: list[Issue] = []
     for t_idx, table in enumerate(result.tables):
+        change_cols = {c.key for c in table.columns if _CHANGE_HEADER_RE.search(c.header or "")}
         for r_idx, row in enumerate(table.rows):
             if not row.sum_of_rows:
                 continue
+            part_idx = [i for i in row.sum_of_rows if 0 <= i < len(table.rows) and i != r_idx]
             for key in row.cells:
+                if key in change_cols:
+                    continue
                 total = by_cell.get((t_idx, r_idx, key))
-                parts = [by_cell.get((t_idx, i, key)) for i in row.sum_of_rows if 0 <= i < len(table.rows)]
+                parts = [by_cell.get((t_idx, i, key)) for i in part_idx]
                 parts = [p for p in parts if p is not None]
                 if total is None or not parts:
+                    continue
+                if any(f.value_type in NON_ADDITIVE_TYPES for f in [total, *parts]):
                     continue
                 computed = sum((p.value_raw for p in parts), Decimal(0))
                 allowed = max(Decimal(str(tol_abs)), Decimal(str(tol_rel)) * abs(total.value_raw))
@@ -685,11 +701,13 @@ def check_table_totals(result: ExtractionBundleResult, facts: list[CandidateFact
                         continue
                     f.checks["table_total"] = "passed" if ok else "failed"
                     if not ok:
-                        f.fail("table_total", 
-                            f"table {t_idx} '{table.table_title}' column {key}: row '{row.label}' = {total.value_raw} "
-                            f"but rows {row.sum_of_rows} sum to {computed}")
+                        f.flag("table_total_failed")
+                if not ok:
+                    notes.append(Issue("table_total", f"table {t_idx} '{table.table_title}' column {key}: row "
+                                       f"'{row.label}' = {total.value_raw} but rows {part_idx} sum to {computed}"))
     for f in facts:
         f.checks.setdefault("table_total", "not_run")
+    return notes
 
 
 def coverage_issue(result: ExtractionBundleResult, facts: list[CandidateFact], nodes: list[Any],

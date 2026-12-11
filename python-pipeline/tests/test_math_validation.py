@@ -93,20 +93,27 @@ async def test_failed_checks_escalate_once_then_keep_good_rows_and_reject_bad_on
     outcome = await process_single_bundle(db_pool, app_config, embedder, llm, asyncio.Semaphore(2), bundle)
     assert llm.calls == ["primary", "fallback"]
     assert outcome["needs_human_review"] is True
-    assert outcome["rejected_facts"] == 3  # both table cells (total does not tie) and the misquoted value
+    assert outcome["rejected_facts"] == 1  # the misquoted value; a total that does not tie only flags
 
     async with db_pool.acquire() as conn:
         rows = await conn.fetch(
-            "SELECT line_label, value_normalized, checks::text, math_verified FROM core.metric_observations WHERE source_doc_id = $1",
+            """
+            SELECT line_label, value_normalized, checks::text, math_verified, needs_review, review_reasons
+            FROM core.metric_observations WHERE source_doc_id = $1 ORDER BY line_label
+            """,
             doc_id,
         )
-        assert [(r["line_label"], r["value_normalized"]) for r in rows] == [("Revenue", Decimal("10000000.0"))]
-        checks = json.loads(rows[0]["checks"])
+        by = {r["line_label"]: r for r in rows}
+        assert sorted(by) == ["A", "Revenue", "Total"]
+        checks = json.loads(by["Revenue"]["checks"])
         assert checks["quote"] == "passed" and checks["on_page"] == "passed"
-        assert rows[0]["math_verified"] is False  # no table total was checked for this row
+        assert by["Revenue"]["math_verified"] is False and by["Revenue"]["needs_review"] is False
+        for label in ("A", "Total"):
+            assert json.loads(by[label]["checks"])["table_total"] == "failed"
+            assert by[label]["needs_review"] is True and list(by[label]["review_reasons"]) == ["table_total_failed"]
 
         rejected = await conn.fetch("SELECT reasons FROM staging.rejected_facts WHERE doc_id = $1", doc_id)
-        assert len(rejected) == 3
+        assert len(rejected) == 1
         rx = await conn.fetch(
             "SELECT attempt, fallback_used, needs_human_review FROM staging.raw_extractions WHERE doc_id = $1 ORDER BY created_at",
             doc_id,

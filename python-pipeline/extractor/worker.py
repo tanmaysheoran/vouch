@@ -134,7 +134,8 @@ async def _evaluate(
     ] if cited else []
     pdf_text = await _pdf_text_for(bundle.file_path, cited)
     check_facts(facts, bundle.nodes, bundle.page_nums, page_nodes=page_nodes, pdf_text=pdf_text)
-    check_table_totals(result, facts, cfg.validation.math_tolerance_rel, cfg.validation.math_tolerance_abs)
+    built.notes.extend(check_table_totals(result, facts, cfg.validation.math_tolerance_rel,
+                                          cfg.validation.math_tolerance_abs))
     coverage = coverage_issue(result, facts, bundle.nodes)
     if coverage:
         issues.append(coverage)
@@ -293,7 +294,7 @@ async def process_single_bundle(
     final_issues = list(final_eval.issues) if final_eval else []
     if final_eval is None:
         final_issues = [f"extraction failed: {e}" for _, _, _, e, _ in attempts if e is not None]
-    needs_review = bool(rejected) or bool(final_issues)
+    needs_review = bool(rejected) or bool(final_issues) or any(f.review_reasons for f in (final_eval.facts if final_eval else []))
     fallback_used = len(attempts) > 1
     tm["needs_review"] = needs_review
     tm["prompt_tokens"] = sum(int(u.get("prompt_tokens", 0) or 0) for _, _, u, _, _ in attempts)

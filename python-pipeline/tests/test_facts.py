@@ -175,11 +175,31 @@ def test_table_total_that_does_not_tie_fails_the_cells_involved() -> None:
     table.rows[-1].cells["fv"] = "175,000,000"
     result = ExtractionBundleResult(tables=[table])
     facts = build_facts(result).facts
-    check_table_totals(result, facts, tol_rel=0.005, tol_abs=1.0)
+    notes = check_table_totals(result, facts, tol_rel=0.005, tol_abs=1.0)
     fv = [f for f in facts if f.column_key == "fv"]
     uc = [f for f in facts if f.column_key == "uc"]
-    assert all(f.checks["table_total"] == "failed" and f.failures for f in fv)
-    assert all(f.checks["table_total"] == "passed" and not f.failures for f in uc)
+    # a failed tie flags the cells for review; it does not reject values that are printed
+    assert all(f.checks["table_total"] == "failed" and f.review_reasons == ["table_total_failed"] for f in fv)
+    assert all(f.passed for f in facts)
+    assert all(f.checks["table_total"] == "passed" and not f.review_reasons for f in uc)
+    assert len(notes) == 1 and "column fv" in str(notes[0])
+
+
+def test_totals_skip_growth_columns_and_ignore_a_total_listed_as_its_own_part() -> None:
+    table = ExtractedLineItemTable(
+        entity_name="Infosys Limited", table_title="Financial performance", statement_type="income_statement",
+        currency="INR", unit_scale="crores", source_page=33,
+        columns=[TableColumn(key="c1", header="2026", **FY24), TableColumn(key="g", header="% of total", value_type="percent", **FY24)],
+        rows=[TableRow(label="Employee benefit expenses", value_type="amount", cells={"c1": "73,239", "g": "8.6%"}),
+              TableRow(label="Other expenses", value_type="amount", cells={"c1": "10,000", "g": "35.7%"}),
+              TableRow(label="Total expenses", value_type="amount", is_total=True, sum_of_rows=[0, 1, 2],
+                       cells={"c1": "83,239", "g": "9.0%"})],
+    )
+    result = ExtractionBundleResult(tables=[table])
+    facts = build_facts(result).facts
+    assert check_table_totals(result, facts, tol_rel=0.005, tol_abs=1.0) == []
+    assert {f.checks["table_total"] for f in facts if f.column_key == "c1"} == {"passed"}
+    assert {f.checks["table_total"] for f in facts if f.column_key == "g"} == {"not_run"}
 
 
 def test_percent_and_per_share_rows_are_not_scaled_and_dates_text_are_skipped() -> None:

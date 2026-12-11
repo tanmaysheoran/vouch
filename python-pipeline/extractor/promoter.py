@@ -206,11 +206,12 @@ async def promote_bundle_to_core(
                     period_label_raw, statement_section, line_item_context,
                     source_extraction_id, source_doc_id, source_page,
                     math_verified, formula_check_status,
-                    fact_key, line_label, dimensions, scope, value_type, origin, checks
+                    fact_key, line_label, dimensions, scope, value_type, origin, checks,
+                    needs_review, review_reasons
                 )
                 VALUES (
                     $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14::jsonb,
-                    $15, $16, $17, $18, $19, $20, $21, $22::jsonb, $23, $24, $25, $26::jsonb
+                    $15, $16, $17, $18, $19, $20, $21, $22::jsonb, $23, $24, $25, $26::jsonb, $27, $28
                 )
                 ON CONFLICT (fact_key, value_normalized) DO NOTHING
                 RETURNING observation_id
@@ -241,6 +242,8 @@ async def promote_bundle_to_core(
                 fact.value_type,
                 fact.origin,
                 json.dumps(checks),
+                bool(fact.review_reasons),
+                list(fact.review_reasons),
             )
             if obs_id is None:
                 duplicates += 1
