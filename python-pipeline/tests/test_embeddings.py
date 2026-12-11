@@ -166,6 +166,13 @@ async def test_cassettes_are_per_text_strict_and_safe_under_concurrent_writes(mo
             with pytest.raises(RuntimeError, match="Embedding replay miss"):
                 await create_embedder(other).embed(["a"])
 
+    monkeypatch.setenv("LLM_REPLAY_MODE", "replay")
+    monkeypatch.delenv("EMBEDDING_REPLAY_MODE")
+    assert await create_embedder(cfg).embed(["bbb", "a"]) == second
+    monkeypatch.setenv("EMBEDDING_REPLAY_MODE", "off")
+    with pytest.raises(ValueError, match="LLM replay requires embedding replay"):
+        create_embedder(cfg)
+
 
 async def test_opt_in_transport_preserves_pg_vectors_and_ranking(monkeypatch):
     # Pin to exact f32s, as returned by both OpenAI embedding encodings.

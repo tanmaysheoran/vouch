@@ -288,12 +288,15 @@ class CassetteEmbedder(BaseEmbedder):
 
 
 def create_embedder(cfg: EmbeddingConfig) -> BaseEmbedder:
-    mode = (os.getenv("EMBEDDING_REPLAY_MODE") or "off").strip().lower()
+    llm_mode = (os.getenv("LLM_REPLAY_MODE") or "off").strip().lower()
+    mode = (os.getenv("EMBEDDING_REPLAY_MODE") or llm_mode).strip().lower()
     if mode not in ("off", "record", "replay"):
         raise ValueError(f"Unsupported embedding replay mode: {mode}")
+    if llm_mode == "replay" and mode != "replay":
+        raise ValueError("LLM replay requires embedding replay")
     provider = cfg.provider.strip().lower()
     if mode != "off":
-        root = Path(os.getenv("EMBEDDING_REPLAY_DIR") or "/cassettes")
+        root = Path(os.getenv("EMBEDDING_REPLAY_DIR") or os.getenv("LLM_REPLAY_DIR") or "/cassettes")
         return CassetteEmbedder(cfg, provider, mode, root)
     return _create_live_embedder(cfg, provider)
 

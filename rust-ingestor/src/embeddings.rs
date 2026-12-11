@@ -84,7 +84,12 @@ fn build_http_client(http1_only: bool) -> Result<reqwest::Client> {
 
 impl Embedder {
     pub fn from_config(cfg: &EmbeddingConfig) -> Result<Self> {
-        let mode = env::var("EMBEDDING_REPLAY_MODE").unwrap_or_else(|_| "off".into());
+        let llm_mode = env::var("LLM_REPLAY_MODE").unwrap_or_else(|_| "off".into());
+        let mode = env::var("EMBEDDING_REPLAY_MODE").ok().filter(|v| !v.trim().is_empty())
+            .unwrap_or_else(|| llm_mode.clone());
+        if llm_mode.trim().eq_ignore_ascii_case("replay") && !mode.trim().eq_ignore_ascii_case("replay") {
+            return Err(anyhow!("LLM replay requires embedding replay"));
+        }
         match mode.trim().to_ascii_lowercase().as_str() {
             "off" | "" => Self::from_live_config(cfg),
             "record" | "replay" => {
@@ -102,7 +107,9 @@ impl Embedder {
                     &cfg.provider, endpoint, &cfg.model, cfg.dimensions,
                 ))?;
                 let directory = PathBuf::from(
-                    env::var("EMBEDDING_REPLAY_DIR").unwrap_or_else(|_| "/cassettes".into()),
+                    env::var("EMBEDDING_REPLAY_DIR").ok().filter(|v| !v.is_empty())
+                        .or_else(|| env::var("LLM_REPLAY_DIR").ok().filter(|v| !v.is_empty()))
+                        .unwrap_or_else(|| "/cassettes".into()),
                 ).join("embeddings-v1").join("rust").join(hex::encode(Sha256::digest(namespace)));
                 let live = (mode.trim().eq_ignore_ascii_case("record"))
                     .then(|| Self::from_live_config(cfg).map(Box::new))
