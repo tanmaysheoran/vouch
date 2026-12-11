@@ -143,7 +143,9 @@ async def collect(pool: asyncpg.Pool) -> dict[str, Any]:
                o.math_verified, o.formula_check_status,
                o.source_extraction_id::text AS extraction_id, o.source_doc_id::text AS doc_id,
                x.model_used, x.fallback_used,
-               o.created_at::text, o.updated_at::text
+               o.created_at::text, o.updated_at::text,
+               o.line_label, o.dimensions::text AS dimensions, o.scope, o.value_type, o.origin,
+               o.checks::text AS checks, o.needs_review, o.review_reasons
         FROM core.metric_observations o
         JOIN staging.documents d ON d.doc_id = o.source_doc_id
         JOIN core.entities e ON e.entity_id = o.entity_id
@@ -202,6 +204,15 @@ async def collect(pool: asyncpg.Pool) -> dict[str, Any]:
         """
     )
 
+    rejected = await pool.fetch(
+        """
+        SELECT r.rejected_id::text, d.filename AS doc, r.extraction_id::text, r.fact::text AS fact,
+               r.reasons, r.created_at::text
+        FROM staging.rejected_facts r JOIN staging.documents d ON d.doc_id = r.doc_id
+        ORDER BY d.filename, r.created_at
+        """
+    )
+
     def rows(rs: list[asyncpg.Record]) -> list[dict[str, Any]]:
         return [dict(r) for r in rs]
 
@@ -214,11 +225,18 @@ async def collect(pool: asyncpg.Pool) -> dict[str, Any]:
         "formulas": rows(formulas),
         "discovery_runs": rows(discovery_runs),
         "line_item_tables": rows(tables),
+        "rejected_facts": rows(rejected),
     }
     for d in out["documents"]:
         d["stage_timings"] = json.loads(d["stage_timings"] or "{}")
     for o in out["observations"]:
         o["line_item_context"] = json.loads(o["line_item_context"] or "{}")
+        o["dimensions"] = json.loads(o.get("dimensions") or "{}")
+        o["checks"] = json.loads(o.get("checks") or "{}")
+        o["review_reasons"] = list(o.get("review_reasons") or [])
+    for r in out["rejected_facts"]:
+        r["fact"] = json.loads(r["fact"])
+        r["reasons"] = list(r["reasons"] or [])
     for x in out["extractions"]:
         x["validation_errors"] = json.loads(x["validation_errors"] or "[]")
         x["raw_json"] = json.loads(x["raw_json"] or "{}")
@@ -583,7 +601,8 @@ def export_documents(data: dict[str, Any], out_dir: Path, cassettes: list[dict[s
         py = doc["stage_timings"].get("python", {})
         bundles_tm = py.get("bundles", [])
         x_by_id = {x["extraction_id"]: x for x in data["extractions"]}
-        bundle_by_extraction = {b.get("extraction_id"): b.get("bundle_index") for b in bundles_tm}
+        bundle_by_extraction = {x: b.get("bundle_index") for b in bundles_tm
+                                for x in (b.get("extraction_ids") or [b.get("extraction_id")])}
 
         obs = [o for o in data["observations"] if o["doc"] == name]
         for o in obs:
@@ -599,6 +618,7 @@ def export_documents(data: dict[str, Any], out_dir: Path, cassettes: list[dict[s
             if x["doc"] == name and x["needs_human_review"]
         ]
         write_json(ddir / "review.json", review)
+        write_json(ddir / "rejected_facts.json", [r for r in data.get("rejected_facts", []) if r["doc"] == name])
 
         doc_cassettes = [c for c in cassettes if c.get("doc_id") == doc["doc_id"]]
         bundles = []
@@ -620,6 +640,9 @@ def export_documents(data: dict[str, Any], out_dir: Path, cassettes: list[dict[s
                 "node_ids": node_ids,
                 "primary_node_ids": b.get("primary_node_ids", []),
                 "extraction_id": b.get("extraction_id"),
+                "extraction_ids": b.get("extraction_ids"),
+                "facts_built": (b.get("fallback") or b.get("primary") or {}).get("facts"),
+                "facts_rejected": b.get("facts_rejected"),
                 "needs_review": b.get("needs_review"),
                 "fallback_tier": (b.get("fallback") or {}).get("tier"),
                 "model_used": x.get("model_used"),
@@ -666,21 +689,34 @@ def doc_stats(data: dict[str, Any]) -> dict[str, Any]:
         xs = [x for x in data["extractions"] if x["doc"] == name]
         st = doc["stage_timings"]
         py = st.get("python", {})
+        py_bundles = py.get("bundles") or []
+        # Since the fact-building change there is one extraction row per model call; the last
+        # call of each bundle is the one whose answer was kept.
+        by_id = {x["extraction_id"]: x for x in xs}
+        finals = [by_id[b["extraction_id"]] for b in py_bundles if b.get("extraction_id") in by_id] or xs
         stats[name] = {
             "status": doc["status"],
             "error": doc["error_log"],
             "pages": doc["page_count"],
-            "bundles": len(xs),
+            "bundles": len(py_bundles) or len(xs),
+            "llm_calls": len(xs),
             "review": sum(1 for x in xs if x["needs_human_review"]),
             "fallback": sum(1 for x in xs if x["fallback_used"]),
             "prompt_tokens": sum(int(x["prompt_tokens"]) for x in xs),
             "completion_tokens": sum(int(x["completion_tokens"]) for x in xs),
             "replay_misses": sum(1 for x in xs if any("replay miss" in str(e) for e in x["validation_errors"])),
-            "raw_observations": sum(len((x["raw_json"] or {}).get("observations", [])) for x in xs),
+            "raw_observations": sum(len((x["raw_json"] or {}).get("observations", [])) for x in finals),
+            "raw_numeric_table_cells": sum(
+                1 for x in finals for t in (x["raw_json"] or {}).get("tables", []) for r in t.get("rows", [])
+                for v in (r.get("cells") or {}).values() if isinstance(v, str) and re.search(r"\d", v)),
+            "facts_built": sum((b.get("fallback") or b.get("primary") or {}).get("facts", 0) for b in py_bundles),
+            "facts_rejected": sum(b.get("facts_rejected", 0) for b in py_bundles),
+            "facts_duplicate": sum(b.get("facts_duplicate", 0) for b in py_bundles),
+            "conflict_rows": sum(1 for o in data["observations"] if o["doc"] == name and o.get("needs_review")),
             "bundles_tables_but_no_observations": sum(
-                1 for x in xs if not (x["raw_json"] or {}).get("observations") and (x["raw_json"] or {}).get("tables")),
+                1 for x in finals if not (x["raw_json"] or {}).get("observations") and (x["raw_json"] or {}).get("tables")),
             "bundles_empty": sum(
-                1 for x in xs if not (x["raw_json"] or {}).get("observations") and not (x["raw_json"] or {}).get("tables")),
+                1 for x in finals if not (x["raw_json"] or {}).get("observations") and not (x["raw_json"] or {}).get("tables")),
             "attempt_count": doc.get("attempt_count"),
             "observations": sum(1 for o in data["observations"] if o["doc"] == name),
             "rust": st.get("rust"),
@@ -699,6 +735,9 @@ def totals(stats: dict[str, Any], data: dict[str, Any]) -> dict[str, Any]:
         "bundles": bundles,
         "review": sum(s["review"] for s in stats.values()),
         "review_rate": round(sum(s["review"] for s in stats.values()) / bundles, 4) if bundles else 0.0,
+        "llm_calls": sum(s.get("llm_calls", s["bundles"]) for s in stats.values()),
+        "facts_rejected": sum(s.get("facts_rejected", 0) for s in stats.values()),
+        "conflict_rows": sum(s.get("conflict_rows", 0) for s in stats.values()),
         "fallback": sum(s["fallback"] for s in stats.values()),
         "fallback_rate": round(sum(s["fallback"] for s in stats.values()) / bundles, 4) if bundles else 0.0,
         "prompt_tokens": sum(s["prompt_tokens"] for s in stats.values()),
