@@ -40,6 +40,7 @@ async def record_raw_extraction(
     needs_human_review: bool,
     attempt: str = "primary",
 ) -> UUID:
+    cost_usd = usage.get("cost_usd")
     return await conn.fetchval(
         """
         INSERT INTO staging.raw_extractions (
@@ -57,7 +58,7 @@ async def record_raw_extraction(
         fallback_used,
         int(usage.get("prompt_tokens", 0)),
         int(usage.get("completion_tokens", 0)),
-        Decimal(str(usage.get("cost_usd", 0.0))),
+        Decimal(str(cost_usd)) if cost_usd is not None else None,
         bundle_result.model_dump_json(),
         math_verified,
         formula_verified,

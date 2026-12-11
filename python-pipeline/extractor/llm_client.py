@@ -12,6 +12,7 @@ from datetime import date
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 import instructor
 import litellm
@@ -316,7 +317,7 @@ class ModelAgnosticLLMClient:
             result, raw_completion = await self._client.chat.completions.create_with_completion(
                 **kwargs
             )
-            return result, _extract_usage(raw_completion, model_name)
+            return result, _extract_usage(raw_completion, model_name, self.cfg.api_base)
 
         if self._replay is None:
             return await _call()
@@ -403,7 +404,7 @@ class ModelAgnosticLLMClient:
             for formula in result.formulas:
                 if formula.refines_formula_id in by_ref:
                     formula.refines_formula_id = by_ref[formula.refines_formula_id]
-            return result, _extract_usage(raw_completion, model_name)
+            return result, _extract_usage(raw_completion, model_name, self.cfg.api_base)
 
         if self._replay is None:
             return await _call()
@@ -452,15 +453,33 @@ def _bundle_record_extra(
     }
 
 
-def _extract_usage(completion: Any, model_name: str) -> dict[str, Any]:
+def _extract_usage(
+    completion: Any, model_name: str, api_base: str | None = None
+) -> dict[str, Any]:
     usage_obj = getattr(completion, "usage", None)
     prompt_tokens = int(getattr(usage_obj, "prompt_tokens", 0) or 0)
     completion_tokens = int(getattr(usage_obj, "completion_tokens", 0) or 0)
-    cost = 0.0
-    try:
-        cost = float(litellm.completion_cost(completion_response=completion) or 0.0)
-    except Exception:
-        cost = 0.0
+    # Price the requested deployment, even when the response reports a different alias.
+    # Use exact catalog entries: provider fallbacks can price a different model.
+    price_key = model_name
+    if model_name.startswith("openai/"):
+        name = model_name.removeprefix("openai/")
+        host = urlsplit(api_base or "").hostname or ""
+        if host.endswith(".openai.azure.com"):
+            price_key = f"azure/{name}"
+        elif host in ("", "api.openai.com") and price_key not in litellm.model_cost:
+            price_key = name
+    rates = litellm.model_cost.get(price_key, {})
+    input_rate = rates.get("input_cost_per_token")
+    output_rate = rates.get("output_cost_per_token")
+    if prompt_tokens > 272_000:
+        input_rate = rates.get("input_cost_per_token_above_272k_tokens", input_rate)
+        output_rate = rates.get("output_cost_per_token_above_272k_tokens", output_rate)
+    cost = None
+    if usage_obj is not None and input_rate is not None and output_rate is not None:
+        cost = input_rate * prompt_tokens + output_rate * completion_tokens
+    else:
+        logger.warning("LLM cost unknown for %s: no exact token rates or usage", price_key)
     return {
         "model_used": model_name,
         "prompt_tokens": prompt_tokens,

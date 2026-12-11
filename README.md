@@ -14,7 +14,8 @@
   - Automatically analyzes discovered metrics and observed data to infer accounting/financial formulas via a safe AST `Decimal` evaluator.
   - Deterministically back-tests candidates against historical data and auto-promotes at `>= 95%` pass rate across `>= 3` samples, versioning and superseding older formulas as new metrics are discovered while respecting human overrides.
 - **Pluggable Local & Cloud Embeddings:**
-  - Defaults to local CPU `fastembed` (`BAAI/bge-small-en-v1.5`, 384-dim).
+  - Defaults to Azure AI Foundry `text-embedding-3-large` (1536 dimensions).
+  - The `.env.example` template selects local CPU `fastembed` as an explicit override.
   - Swappable via `config/models.yaml` or env vars to `ollama`, `openai_compatible`, or `litellm`.
 
 ## Quickstart (End-to-End Docker)
@@ -47,7 +48,8 @@
 ## Swapping Models or Embeddings
 
 Edit `config/models.yaml`:
-- **LLM:** Change `llm.primary_model`, `fallback_reasoning_model`, `vision_model`, `formula_inference_model` to any LiteLLM string (`anthropic/claude-sonnet-4-5`, `openai/gpt-4o`, `gemini/gemini-2.5-pro`, `ollama/qwen2.5:32b`).
+- **LLM:** Primary extraction, fallback reasoning, triage, vision, and formula discovery default to GPT-6.2 Sol via `openai/sol-6-2` (Azure OpenAI-compatible deployment `sol-6-2`). Override each role with `llm.primary_model`, `llm.fallback_reasoning_model`, `llm.triage_model`, `llm.vision_model`, or `llm.formula_inference_model`. Python also accepts an alternate YAML path through `VOUCH_CONFIG_PATH`.
+- **Usage:** Stored LLM costs are token-rate estimates at the requested deployment's catalog rate, without cache discounts. A null `cost_usd` means an exact rate or usage was unavailable. The `sol-6-2` alias has no exact entry in the bundled catalog; canonical GPT-6.2 Sol rates can be used for budgeting, but the deployment's billing is unverified.
 - **Embeddings:** Set `embeddings.provider` to `local_fastembed`, `ollama`, `openai_compatible`, or `litellm`. If switching to a model with a different vector dimension, run `db/scripts/alter_embedding_dim.sql` and trigger `POST /api/v1/admin/reindex-embeddings`.
 
 ## Running Verification Tests

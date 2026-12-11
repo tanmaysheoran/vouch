@@ -432,7 +432,7 @@ async def _discover_and_evolve_formulas_locked(
         promoted_total,
         superseded_total,
         usage.get("model_used"),
-        usage.get("cost_usd", 0.0),
+        usage.get("cost_usd"),
         int(usage.get("prompt_tokens", 0) or 0),
         int(usage.get("completion_tokens", 0) or 0),
     )

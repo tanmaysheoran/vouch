@@ -225,7 +225,7 @@ async def collect(pool: asyncpg.Pool) -> dict[str, Any]:
         """
         SELECT trigger_reason, new_metrics_detected, candidates_proposed, formulas_promoted,
                formulas_superseded, model_used, status, error_log, created_at::text,
-               prompt_tokens, completion_tokens, timings::text AS timings
+               prompt_tokens, completion_tokens, cost_usd::text, timings::text AS timings
         FROM staging.formula_discovery_runs ORDER BY created_at
         """
     )

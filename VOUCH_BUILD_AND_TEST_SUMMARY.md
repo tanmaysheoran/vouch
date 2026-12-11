@@ -326,7 +326,7 @@ Generated and verified in `/home/tanmay-dev-server/.gemini/antigravity-cli/brain
 
 ## 7. Live Hosting, API Reference & Operations
 
-### Running Docker Containers
+### Docker Containers at the Time of the Recorded Run
 
 | Container | Role / Configuration | Binding / Status |
 | :--- | :--- | :--- |

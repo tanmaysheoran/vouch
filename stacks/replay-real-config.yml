@@ -6,7 +6,11 @@ services:
       EMBEDDING_PROVIDER: ""
       EMBEDDING_MODEL: ""
       EMBEDDING_DIMENSIONS: ""
+    volumes: &real-config-volumes
+      - ${VOUCH_REPLAY_MODELS_FILE:-../config/models.yaml}:/app/config/models.yaml:ro
   python-worker:
     environment: *real-config
+    volumes: *real-config-volumes
   rust-ingestor:
     environment: *real-config
+    volumes: *real-config-volumes

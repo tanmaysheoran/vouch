@@ -152,4 +152,8 @@ page list to pass to `pages`.
 - In mock mode the extractor only understands the original table shapes, so the `new`
   suite measures plumbing (it scores 0). Its value is the Rust-side checks and real runs.
 - Cassettes match the recorded configuration and requests. Changing models, embeddings,
-  document content or prompt construction may require a new recording.
+  document content or prompt construction may require a new recording. To replay a real
+  recording with its original model settings, set `VOUCH_REPLAY_MODELS_FILE` to the
+  absolute path of the original `models.yaml` before invoking the harness. For example,
+  `git show 122620b:config/models.yaml` provides the pre-Sol configuration for Luna
+  recordings made with those settings.

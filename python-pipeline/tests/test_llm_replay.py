@@ -6,12 +6,13 @@ from pathlib import Path
 from threading import Event
 from types import SimpleNamespace
 
+import litellm
 import pytest
 
-from extractor.llm_client import ModelAgnosticLLMClient
+from extractor.llm_client import ModelAgnosticLLMClient, _extract_usage
 from extractor.llm_replay import LLMReplayedError, LLMReplayMissError, normalize_prompt_context
 from extractor.retrieval import ContextNode, ExtractionBundle
-from shared.config import LLMConfig
+from shared.config import LLMConfig, load_config
 
 TABLE_MD = """| Metric | Q1 2025 | Q2 2025 |
 | --- | --- | --- |
@@ -50,6 +51,79 @@ def _client(mode: str, directory) -> ModelAgnosticLLMClient:
     return ModelAgnosticLLMClient(
         LLMConfig(replay_mode=mode, replay_dir=str(directory)), mock_mode=True
     )
+
+
+@pytest.mark.parametrize("config_source", ["yaml", "missing", "override"])
+async def test_live_request_models(monkeypatch, tmp_path, config_source) -> None:
+    sol = "openai/sol-6-2"
+    roles = {
+        "primary": "primary_model",
+        "triage": "triage_model",
+        "fallback": "fallback_reasoning_model",
+        "vision": "vision_model",
+        "formula": "formula_inference_model",
+    }
+    azure_endpoint = "https://example.openai.azure.com/openai/v1"
+    monkeypatch.setenv("AZURE_AI_ENDPOINT", azure_endpoint)
+    monkeypatch.setenv("AZURE_AI_API_KEY", "test-credential")
+    monkeypatch.setenv("LLM_REPLAY_MODE", "off")
+    monkeypatch.delenv("EMBEDDING_MODEL", raising=False)
+    config = tmp_path / "models.yaml"
+    if config_source == "yaml":
+        config = Path(__file__).resolve().parents[1] / "config/models.yaml"
+        if not config.is_file():
+            config = Path(__file__).resolve().parents[2] / "config/models.yaml"
+    elif config_source == "override":
+        config.write_text("llm:\n" + "".join(f"  {key}: openai/test-{role}\n" for role, key in roles.items()))
+    monkeypatch.setenv("VOUCH_CONFIG_PATH", str(config))
+    cfg = load_config()
+    monkeypatch.setattr(litellm, "model_cost", {})
+    calls = []
+
+    async def completion(**kwargs):
+        calls.append(kwargs)
+        return kwargs["response_model"](), SimpleNamespace(
+            usage=SimpleNamespace(prompt_tokens=100, completion_tokens=50)
+        )
+
+    client = ModelAgnosticLLMClient(cfg.llm, vision_cfg=cfg.vision)
+    monkeypatch.setattr(client._client.chat.completions, "create_with_completion", completion)
+    for role in roles:
+        if role == "formula":
+            _, usage = await client.infer_formulas({})
+        else:
+            bundle = _bundle()
+            if role == "vision":
+                image = tmp_path / "page.png"
+                image.write_bytes(b"test image content")
+                bundle.image_paths = [str(image)]
+            _, usage = await client.extract_bundle(bundle, model_tier=role)
+        expected = f"openai/test-{role}" if config_source == "override" else sol
+        assert calls[-1]["model"] == usage["model_used"] == expected
+        assert calls[-1]["api_key"] == "test-credential"
+        assert calls[-1]["api_base"] == cfg.llm.api_base
+        assert usage["cost_usd"] is None
+        if role == "vision":
+            assert calls[-1]["messages"][-1]["content"][1]["type"] == "image_url"
+        if role in ("formula", "fallback"):
+            assert calls[-1]["reasoning_effort"] == "medium"
+    assert cfg.embeddings.model == "text-embedding-3-large"
+
+
+def test_usage_pricing_uses_exact_requested_deployment(monkeypatch) -> None:
+    lunas_rates = {"input_cost_per_token": 0.10e-6, "output_cost_per_token": 0.50e-6}
+    sols_rates = {"input_cost_per_token": 2e-6, "output_cost_per_token": 10e-6}
+    monkeypatch.setattr(litellm, "model_cost", {
+        "azure/gpt-6-luna": lunas_rates,
+        "azure/gpt-6.2-sol": sols_rates,
+    })
+    response = SimpleNamespace(
+        model="gpt-6-luna", usage=SimpleNamespace(prompt_tokens=1_000, completion_tokens=500)
+    )
+    endpoint = "https://example.openai.azure.com/openai/v1"
+    assert _extract_usage(response, "openai/gpt-6.2-sol", endpoint)["cost_usd"] == pytest.approx(0.007)
+    assert _extract_usage(response, "openai/gpt-6-luna", endpoint)["cost_usd"] == pytest.approx(0.00035)
+    assert _extract_usage(response, "openai/sol-6-2", endpoint)["cost_usd"] is None
 
 
 async def test_replay_serves_recorded_extraction_across_runs_and_fails_loudly_on_miss(tmp_path) -> None:
