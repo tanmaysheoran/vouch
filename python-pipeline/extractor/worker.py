@@ -29,7 +29,7 @@ from extractor.formula_engine.validator import (
 )
 from extractor.llm_client import ModelAgnosticLLMClient
 from extractor.promoter import promote_bundle_to_core, record_raw_extraction, record_rejected_facts
-from extractor.retrieval import ExtractionBundle, assemble_document_bundles
+from extractor.retrieval import ContextNode, ExtractionBundle, assemble_document_bundles
 from extractor.schemas import ExtractionBundleResult
 from shared.config import AppConfig, load_config
 from shared.db import create_db_pool
@@ -78,7 +78,20 @@ async def _evaluate(
 ) -> AttemptEvaluation:
     """Builds facts from the model result and runs every deterministic check on them."""
     facts, issues = build_facts(result)
-    check_facts(facts, bundle.nodes, bundle.page_nums)
+    cited = sorted({f.source_page for f in facts})
+    page_nodes = [
+        ContextNode(r["node_id"], r["page_num"], r["node_type"], None, r["raw_content"], "", None)
+        for r in await conn.fetch(
+            """
+            SELECT node_id, page_num, node_type, raw_content
+            FROM staging.nodes
+            WHERE doc_id = $1 AND page_num = ANY($2::int[])
+            """,
+            bundle.doc_id,
+            cited,
+        )
+    ] if cited else []
+    check_facts(facts, bundle.nodes, bundle.page_nums, page_nodes=page_nodes)
     check_table_totals(result, facts, cfg.validation.math_tolerance_rel, cfg.validation.math_tolerance_abs)
     coverage = coverage_issue(result, facts, bundle.nodes)
     if coverage:

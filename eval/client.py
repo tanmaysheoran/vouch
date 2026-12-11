@@ -160,7 +160,7 @@ async def collect(pool: asyncpg.Pool) -> dict[str, Any]:
         SELECT x.extraction_id::text, x.doc_id::text, d.filename AS doc, x.node_ids::text[] AS node_ids,
                x.model_used, x.fallback_used, x.prompt_tokens, x.completion_tokens, x.cost_usd::text,
                x.math_verified, x.formula_verified, x.needs_human_review,
-               x.validation_errors::text AS validation_errors, x.raw_json::text AS raw_json,
+               x.validation_errors::text AS validation_errors, x.raw_json::text AS raw_json, x.attempt,
                x.created_at::text
         FROM staging.raw_extractions x JOIN staging.documents d ON d.doc_id = x.doc_id
         ORDER BY d.filename, x.created_at

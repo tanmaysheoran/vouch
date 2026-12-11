@@ -240,3 +240,15 @@ def test_coverage_flags_an_empty_result_on_a_numeric_table() -> None:
     nodes = [_node(3, table_text, node_type="table")]
     assert coverage_issue(ExtractionBundleResult(), [], nodes) is not None
     assert coverage_issue(ExtractionBundleResult(), [], [_node(3, "| a | 1 |", node_type="table")]) is None
+
+
+def test_on_page_uses_the_whole_page_text_when_the_table_sits_in_another_bundle() -> None:
+    bundle_nodes = [_node(1, "During Q1 2025 the fund deployed capital.")]
+    page_nodes = [_node(1, "| Revenue | 100.0 | 120.0 |", node_type="table")]
+    facts, _ = build_facts(ExtractionBundleResult(observations=[
+        _obs(value_raw=Decimal("100.0"), raw_display="100.0", unit_scale="millions", source_page=1),
+        _obs(value_raw=Decimal("100.0"), raw_display="100.0", unit_scale="millions", source_page=4),
+    ]))
+    check_facts(facts, bundle_nodes, [1], page_nodes=page_nodes)
+    assert facts[0].checks["on_page"] == "passed"
+    assert facts[1].checks["page"] == "failed"  # page 4 was never shown to the model

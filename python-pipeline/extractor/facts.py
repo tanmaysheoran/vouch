@@ -374,10 +374,19 @@ def _image_source_on(page: int, page_text: PageText, nodes_by_page_types: dict[i
     return page in page_text.image_only or "image_figure" in nodes_by_page_types.get(page, set())
 
 
-def check_facts(facts: list[CandidateFact], nodes: list[Any], bundle_pages: list[int]) -> None:
-    page_text = page_text_from_nodes(nodes, bundle_pages)
+def check_facts(facts: list[CandidateFact], nodes: list[Any], bundle_pages: list[int],
+                page_nodes: list[Any] | None = None) -> None:
+    """`nodes` are the bundle's nodes (which pages the model was shown); `page_nodes`, if given,
+    are all parsed nodes of the cited pages in the document, used for the on-page check. A page
+    can be in a bundle through some of its nodes while its table sits in another bundle; the
+    model may still read the table from the page image, so the whole page's text is the fair test."""
+    bundle_page_set = set(bundle_pages) | {n.page_num for n in nodes}
+    seen = {n.node_id for n in nodes}
+    text_nodes = list(nodes) + [n for n in page_nodes or [] if n.node_id not in seen]
+    page_text = page_text_from_nodes(text_nodes, bundle_page_set)
+    page_text.pages = bundle_page_set
     types_by_page: dict[int, set[str]] = {}
-    for n in nodes:
+    for n in text_nodes:
         types_by_page.setdefault(n.page_num, set()).add(n.node_type)
 
     for f in facts:
