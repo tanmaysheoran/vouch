@@ -1,0 +1,398 @@
+<!doctype html>
+<html lang="en" data-type="software" data-radius="sharp" data-ground="sage" data-buttons="tonal" data-motion>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Vouch Architecture: two-lane Rust, Python, and PostgreSQL 16 pipeline</title>
+<meta name="description" content="Technical overview of Vouch: Rust pdf_oxide layout parsing and structural document graphs, PostgreSQL 16 pgvector queue and ledger, deterministic Python verification, and Decimal AST formulas.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Vouch Architecture: two-lane Rust, Python, and PostgreSQL 16 pipeline">
+<meta property="og:description" content="How Vouch parses financial PDFs in Rust, stores staging graphs and canonical ledgers in one PostgreSQL 16 container, and verifies every extracted cell in Python.">
+<meta property="og:image" content="share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#eef0f3">
+<link rel="canonical" href="https://vouch.arp244.dev/architecture.html">
+<meta name="site-kind" content="software">
+<meta name="page-type" content="software">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wdth,wght@75..100,400..700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+<link rel="stylesheet" href="assets/system.css">
+<link rel="stylesheet" href="assets/ui/cards.css">
+<link rel="stylesheet" href="assets/motion/motion.css">
+<link rel="stylesheet" href="assets/backgrounds/backgrounds.css">
+<link rel="stylesheet" href="assets/layout/layout.css">
+<link rel="stylesheet" href="assets/icons/icon.css">
+<link rel="stylesheet" href="assets/diagrams/diagram.css">
+<link rel="stylesheet" href="assets/vouch.css">
+
+<style>
+:root {
+  --p-bg: #eef0f3; --p-surface: #e2e5ea; --p-ink: #0b0c0e; --p-muted: #5d6470;
+  --p-accent: #1f2de6; --p-accent-ink: #ffffff; --p-action: #1f2de6; --p-action-ink: #ffffff;
+  --p-inv-bg: #0b0c0e; --p-inv-surface: #17181a; --p-inv-ink: #eef0f3; --p-inv-muted: #8e8f92;
+  --p-inv-accent: #eef0f3; --p-inv-accent-ink: #0b0c0e; --p-inv-action: #eef0f3; --p-inv-action-ink: #0b0c0e;
+  --font-display: "Instrument Sans", system-ui, sans-serif;
+  --font-text: "Instrument Sans", system-ui, sans-serif;
+  --font-mono: "DM Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --display-weight: 500;
+  --display-tracking: -0.028em;
+  --display-tracking-xl: -0.036em;
+  --display-stretch: 96%;
+  --ly-scale: 1.04;
+}
+</style>
+
+<script>(function(){try{var t=localStorage.getItem('vouch-theme');if(t!=='light'&&t!=='dark'){t=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}document.documentElement.dataset.theme=t;document.documentElement.dataset.tone=t;}catch(e){}})()</script>
+<script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
+<script src="assets/backgrounds/backgrounds.js"></script>
+<script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
+<link rel="modulepreload" href="assets/moments/moments.js">
+<link rel="modulepreload" href="assets/moments/lib.js">
+<link rel="modulepreload" href="assets/moments/iris-opens/moment.js">
+</head>
+<body>
+<!-- type: software (technical overview subpage)
+     palette: cool-grey-cobalt, typeface: instrument, radius: sharp, buttons: tonal, mark: arc
+     moment: iris-opens (#lane-python) -->
+
+<header class="nav">
+  <div class="wrap nav__bar">
+    <a class="skip-link" href="#top">Skip to content</a>
+    <a class="nav__logo" href="index.html"><span class="mark" data-mark="arc" aria-hidden="true"></span>Vouch</a>
+    <nav class="nav__links" aria-label="Main">
+      <div class="nav__item"><a class="nav__link" href="index.html#pipeline">Overview</a></div>
+      <div class="nav__item"><a class="nav__link" href="architecture.html" aria-current="page">Architecture</a></div>
+      <div class="nav__item"><a class="nav__link" href="benchmarks.html">Benchmarks</a></div>
+      <div class="nav__item"><a class="nav__link" href="index.html#api">API</a></div>
+      <div class="nav__item"><a class="nav__link" href="https://github.com/tanmaysheoran/vouch/blob/main/AGENTS.md" target="_blank" rel="noopener">Agents</a></div>
+    </nav>
+    <div class="nav__actions">
+      <button type="button" class="v-theme-btn" id="theme-toggle" aria-label="Toggle color theme" aria-pressed="false">
+        <svg class="ic-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+        <svg class="ic-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+      </button>
+      <a class="nav__link v-gh-link" href="https://github.com/tanmaysheoran/vouch" target="_blank" rel="noopener"><img src="assets/icons/github.svg" alt="" width="16" height="16">GitHub</a>
+      <a class="btn btn--primary" href="index.html#quickstart">Run with Docker</a>
+    </div>
+    <button class="nav__toggle" type="button" aria-expanded="false" aria-label="Menu">
+      <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+</header>
+
+<main id="top">
+  <!-- 1. HERO: SYSTEM TOPOLOGY (1H) -->
+  <section class="hero hero--sub" data-enter aria-labelledby="arch-hero-h">
+    <div class="wrap">
+      <div class="hero-text">
+        <div class="v-sub-head">
+          <div class="v-sub-head__left">
+            <a class="pill" href="benchmarks.html">
+              <span>Technical Overview</span>
+              <span class="muted">See measured benchmarks -></span>
+            </a>
+            <h1 id="arch-hero-h">Two compute lanes over one Postgres ledger</h1>
+          </div>
+          <div class="v-sub-head__right">
+            <p class="hero__lead">CPU-bound layout parsing and graph construction run in Rust; async semantic retrieval, deterministic cell verification, and Decimal AST back-testing run in Python over one PostgreSQL 16 + pgvector container.</p>
+            <div class="btn-row">
+              <a class="btn btn--primary" href="#lane-rust">Inspect Lane 1<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+              <a class="btn btn--secondary v-gh-btn" href="https://github.com/tanmaysheoran/vouch" target="_blank" rel="noopener"><img src="assets/icons/github.svg" alt="" width="16" height="16">View on GitHub</a>
+            </div>
+          </div>
+        </div>
+
+        <div class="v-sub-visual">
+          <div class="panel" style="--p-h: 270px; border-radius: 0; background: var(--card);">
+            <div class="dg" data-diagram data-icon-base="assets/icons/">
+              <script type="application/json">
+                {
+                  "layout": "lanes",
+                  "curve": "curve",
+                  "ground": "dots",
+                  "alt": "End-to-end Vouch topology: filings enter the Rust ingestor, persist into PostgreSQL 16 staging and core tables, and drive parallel Python retrieval, deterministic verification, and formula evaluation.",
+                  "input": { "label": "PDF & Images", "icon": "pdf", "meta": "SHA-256" },
+                  "core": { "label": "PostgreSQL 16", "icon": "postgres", "meta": "SKIP LOCKED" },
+                  "lanes": [
+                    { "label": "Lane 1 · Rust", "icon": "rust", "meta": "rayon + pdf_oxide" },
+                    { "label": "Lane 2 · Facts", "icon": "python", "meta": "facts.py checks" },
+                    { "label": "Formula AST", "icon": "ui:shield-check", "meta": "Decimal grain" }
+                  ],
+                  "output": { "label": "FastAPI & Exports", "icon": "fastapi", "meta": "CSV · XLSX · PDF", "done": true }
+                }
+              </script>
+            </div>
+          </div>
+          <dl class="v-bench-kpis">
+            <div class="v-bench-kpi"><dt>Message brokers</dt><dd>0</dd><small>PostgreSQL SKIP LOCKED queue</small></div>
+            <div class="v-bench-kpi"><dt>Database tables</dt><dd>14</dd><small>7 staging.* + 7 core.* schemas</small></div>
+            <div class="v-bench-kpi"><dt>Vector indexes</dt><dd>3 HNSW</dd><small>Nodes, aliases, metric definitions</small></div>
+            <div class="v-bench-kpi"><dt>SQL migrations</dt><dd>0001–0011</dd><small>SHA-256 checksum verified</small></div>
+          </dl>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. LANE 1: RUST INGESTOR (ground-surface, 1H) -->
+  <section class="section ground-surface" id="lane-rust" style="--h: 1" aria-labelledby="rust-h">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="rust-h">Lane 1: Rust ingestion and structural graph. <span class="muted">CPU-bound parsing in rust-ingestor/src/ before any LLM token is spent.</span></h2>
+      </div>
+
+      <div class="v-stage-box">
+        <div class="v-code-bar">
+          <div class="emil-tabs emil-tabs--dark" id="rust-stage-tabs" role="tablist" aria-label="Rust ingestor stages">
+            <div class="emil-tabs__list">
+              <button type="button" class="emil-tabs__btn" role="tab" aria-selected="true" data-stage="parse">1. Layout &amp; Tables</button>
+              <button type="button" class="emil-tabs__btn" role="tab" aria-selected="false" data-stage="filter">2. Boilerplate Filter</button>
+              <button type="button" class="emil-tabs__btn" role="tab" aria-selected="false" data-stage="graph">3. Document Graph</button>
+              <button type="button" class="emil-tabs__btn" role="tab" aria-selected="false" data-stage="embed">4. Batch Vectors</button>
+            </div>
+            <div class="emil-tabs__overlay" aria-hidden="true">
+              <span>1. Layout &amp; Tables</span>
+              <span>2. Boilerplate Filter</span>
+              <span>3. Document Graph</span>
+              <span>4. Batch Vectors</span>
+            </div>
+          </div>
+          <span class="v-bench-meta" id="rust-stage-file">rust-ingestor/src/parser.rs · table_layout.rs</span>
+        </div>
+
+        <div class="v-stage-body emil-swap" id="rust-stage-body">
+          <div class="v-stage-copy">
+            <h3 id="rust-stage-title">Reconstructs pipe-tables and catches scanned pages</h3>
+            <p id="rust-stage-desc">Workers claim pending documents via PostgreSQL FOR UPDATE SKIP LOCKED and parse pages in parallel with Rayon. pdf_oxide reconstructs multi-column tables into clean Markdown pipe-tables, pdfimages detects embedded figures, and pdftoppm renders near-empty or scanned pages for downstream vision fallback.</p>
+            <div class="v-stage-tags" id="rust-stage-tags">
+              <span>pdf_oxide</span>
+              <span>rayon pool</span>
+              <span>pdfimages -list</span>
+              <span>pdftoppm 130 DPI</span>
+              <span>SHA-256 dedup</span>
+            </div>
+          </div>
+          <pre class="v-ast-pre" id="rust-stage-code"><span class="tok-c">// rust-ingestor/src/main.rs -> parser.rs</span>
+<span class="tok-k">claim</span>:  SELECT doc_id FROM staging.documents
+        WHERE status = 'pending' FOR UPDATE SKIP LOCKED;
+<span class="tok-k">parse</span>:  pdf_oxide layout -> pipe-table merge
+        near-empty page  -> node_type = 'scanned_page'
+        embedded chart   -> node_type = 'image_figure'
+<span class="tok-k">write</span>:  500-row bulk UNNEST insert -> status = 'parsed'</pre>
+        </div>
+
+        <div class="v-term-foot">
+          <span>Crate: vouch-ingestor (Rust + sqlx + fastembed)</span>
+          <span>Zero external queue brokers · crash-safe row locking</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. POSTGRESQL 16 BACKBONE (base ground, 1H) -->
+  <section class="section" id="postgres-backbone" style="--h: 1" aria-labelledby="pg-h">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="pg-h">One PostgreSQL 16 + pgvector container. <span class="muted">Staging graph, durable queue, vector index, and canonical Decimal ledger in 14 tables.</span></h2>
+      </div>
+
+      <div class="grid">
+        <div class="span-6">
+          <div class="v-schema-card">
+            <div class="v-schema-card__head">
+              <h3>staging.* (Queue, Graph &amp; Audit)</h3>
+              <span class="ic-tile ic-tile--32"><img src="assets/icons/postgres.svg" alt="" width="20" height="20"></span>
+            </div>
+            <ul class="v-schema-list">
+              <li><code>batches / documents</code><span>SHA-256 deduplicated jobs, SKIP LOCKED state machine (pending -> ingesting -> parsed -> extracting -> mapped), and per-stage timings.</span></li>
+              <li><code>nodes</code><span>Typed structural units (section, table, prose_snippet, footnote, scanned_page, image_figure) with reading_order and VECTOR(1536) HNSW index.</span></li>
+              <li><code>edges</code><span>Directed structural relationships: CONTAINS, CONTINUES_TABLE across page breaks, and REFERENCES_FOOTNOTE.</span></li>
+              <li><code>raw_extractions</code><span>Immutable model payload audit log, token usage, fallback flags, validation errors, and needs_human_review quarantine queue.</span></li>
+              <li><code>entity_aliases</code><span>Embedded issuer aliases resolved with vector similarity plus legal-entity SQL guardrails.</span></li>
+              <li><code>formula_discovery_runs</code><span>Tracks bounded AI formula discovery executions, token usage, and timing telemetry.</span></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="span-6">
+          <div class="v-schema-card">
+            <div class="v-schema-card__head">
+              <h3>core.* (Canonical Financial Ledger)</h3>
+              <span class="ic-tile ic-tile--32"><img src="assets/icons/ui-database.svg" alt="" width="18" height="18"></span>
+            </div>
+            <ul class="v-schema-list">
+              <li><code>entities</code><span>Canonical issuers, funds, pension systems, and reporting groups resolved across multi-year filings.</span></li>
+              <li><code>metric_definitions</code><span>Dynamically discovered financial metric catalog with HNSW embeddings for cross-filing code alignment.</span></li>
+              <li><code>metric_observations</code><span>Normalized Decimal values, explicit period bounds, currency, scope_name, printed_key, provenance, and verification_level (0, 1, or 2).</span></li>
+              <li><code>line_item_tables</code><span>Multi-column financial tables preserved whole alongside statement section metadata and page coordinates.</span></li>
+              <li><code>line_item_rows</code><span>Ordered cell rows linked back to their parent table so full statement disclosures export cleanly to XLSX and PDF.</span></li>
+              <li><code>metric_formulas</code><span>Versioned accounting identities + formula_evaluations back-test audit trail with human override locks.</span></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. LANE 2: PYTHON EXTRACTION, FACTS.PY & FORMULA ENGINE (ground-inverse + iris-opens, 1H) -->
+  <section class="section ground-inverse" id="lane-python" data-moment="iris-opens" data-moment-opts='{"from": "base"}' style="--h: 1" aria-labelledby="py-h">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="py-h">Lane 2: Retrieval, deterministic checks, and formulas. <span class="muted">Models read structure; Python code owns arithmetic, normalization, and promotion.</span></h2>
+      </div>
+
+      <div class="grid">
+        <div class="span-6">
+          <div class="v-formula-card" style="height: 100%;">
+            <div>
+              <h3>1. Targeted 1–2 page graph bundles</h3>
+              <p style="margin-top:8px;">Six domain probe queries search staging.nodes via pgvector HNSW, expand 1-hop along CONTINUES_TABLE and REFERENCES_FOOTNOTE edges, and cap context at 12 bundles per document (24,000 chars per bundle). Smart vision attaches 130 DPI page JPEGs on scanned pages, figures, and complex tables.</p>
+            </div>
+            <pre class="v-ast-pre"><span class="tok-c"># python-pipeline/extractor/retrieval.py -> worker.py</span>
+<span class="tok-k">retrieve</span>: top_k=10 per probe + 1-hop graph expansion
+<span class="tok-k">extract</span>:  LiteLLM + Instructor structured JSON schema
+<span class="tok-k">retry</span>:    failed check -> fallback_reasoning_model
+                       -> vision_model (130 DPI JPEG)
+<span class="tok-k">guard</span>:    persistent failure -> staging.raw_extractions
+          (needs_human_review = true, blocked from core)</pre>
+          </div>
+        </div>
+
+        <div class="span-6">
+          <div class="v-formula-card" style="height: 100%;">
+            <div>
+              <h3>2. Deterministic cell synthesis &amp; Decimal AST</h3>
+              <p style="margin-top:8px;">extractor/facts.py parses parenthetical negatives, Indian/Western grouping, footnote markers, and inline scale multipliers directly from printed cell strings. Every promoted fact records six explicit checks and a persisted verification_level (0, 1, or 2), then back-tests candidate formulas in matching grain.</p>
+            </div>
+            <pre class="v-ast-pre"><span class="tok-c"># python-pipeline/extractor/facts.py &amp; formula_engine/</span>
+<span class="tok-k">checks</span>:   quote · page · on_page · table_total · formula · currency
+<span class="tok-k">level 2</span>:  on-page verified + reconciled by total or active formula
+<span class="tok-k">ast</span>:      SafeFormulaEvaluator (Decimal AST, never eval())
+<span class="tok-k">promote</span>:  pass_rate >= 95% across >= 3 grain-matched samples
+<span class="tok-k">lock</span>:     PATCH /api/v1/formulas/{id}/override</pre>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. ISOLATED TESTING & REPLAY HARNESS (ground-surface, 1H) -->
+  <section class="section ground-surface" id="invariants" style="--h: 1" aria-labelledby="inv-h">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="inv-h">Offline replay cassettes and engineering invariants. <span class="muted">Reproduce any real LLM run without API keys, live DB side effects, or spend.</span></h2>
+      </div>
+
+      <div class="grid">
+        <div class="span-6">
+          <div class="v-term-box" style="height: 100%;">
+            <div class="v-code-bar">
+              <span class="v-bench-meta" style="color:#cfd5df;">Isolated stacks &amp; deterministic replay</span>
+              <button type="button" class="v-copy-btn" data-copy-target="arch-replay-cmd" aria-label="Copy evaluation commands"><span>Copy</span></button>
+            </div>
+            <pre class="v-term-pre" id="arch-replay-cmd"># Isolated Rust + Python test stack (fresh DB, internal network)
+make test
+
+# Deterministic mock accuracy evaluation + baseline comparison
+make eval
+python3 eval/harness.py compare data/eval_runs/&lt;id&gt;/original eval/baselines/mock/original
+
+# Replay recorded LLM + embedding cassettes offline ($0 spend)
+python3 eval/harness.py run --mode mock --suites original \
+  --replay data/eval_runs/&lt;id&gt;/cassettes/original
+
+# Diff semantic observations and formulas across two code versions
+python3 eval/harness.py ledger-diff &lt;run-a&gt;/original &lt;run-b&gt;/original</pre>
+            <div class="v-term-foot">
+              <span>stacks/test.yml · stacks/replay.yml · eval/harness.py</span>
+              <span>Zero internet · zero host ports · fresh Postgres per run</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="span-6">
+          <div class="v-schema-card">
+            <div class="v-schema-card__head">
+              <h3>Non-negotiable codebase invariants</h3>
+              <span class="ic-tile ic-tile--32"><img src="assets/icons/ui-shield-check.svg" alt="" width="18" height="18"></span>
+            </div>
+            <ul class="v-schema-list">
+              <li><code>Isolated tests</code><span>Tests and evals never touch docker-compose.yml's live vouch_postgres instance.</span></li>
+              <li><code>Immutable SQL</code><span>shared/migrate.py verifies SHA-256 checksums in staging.schema_migrations on boot.</span></li>
+              <li><code>No eval()</code><span>All accounting expressions run exclusively through SafeFormulaEvaluator Decimal AST.</span></li>
+              <li><code>Grain safety</code><span>Formula back-testing compares observations only within matching entity, currency, period, and scope.</span></li>
+              <li><code>Replay parity</code><span>Rust and Python embedding providers and cassette keys stay aligned across both lanes.</span></li>
+            </ul>
+            <div style="margin-top: auto; padding-top: 8px;">
+              <a class="link" href="benchmarks.html">Inspect measured Direct-to-LLM vs. Vouch benchmarks</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer closing" style="--h: 1" aria-labelledby="close-h">
+  <div class="wrap">
+    <div class="closing__cta close--type">
+      <div class="section-head">
+        <h2 id="close-h">Run Vouch on your filings</h2>
+      </div>
+      <a class="btn btn--primary btn--xl btn--wide" href="index.html#quickstart">Run with Docker<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+    </div>
+
+    <div class="closing__links">
+      <div class="grid">
+        <div class="span-4 stack-5">
+          <a class="footer__mark" href="index.html"><span class="mark" data-mark="arc" aria-hidden="true"></span>Vouch</a>
+          <p class="t-small muted">Local-first financial PDF intelligence. Built by Tanmay Sheoran as part of the arp244 open-source collection.</p>
+        </div>
+        <div class="span-2 start-6 footer__col">
+          <h3>Pages</h3>
+          <ul>
+            <li><a href="index.html">Overview</a></li>
+            <li><a href="architecture.html">Architecture</a></li>
+            <li><a href="benchmarks.html">Benchmarks</a></li>
+            <li><a href="index.html#api">REST API</a></li>
+          </ul>
+        </div>
+        <div class="span-3 footer__col">
+          <h3>Documentation</h3>
+          <ul>
+            <li><a href="https://github.com/tanmaysheoran/vouch/blob/main/docs/INSTALLATION_AND_USAGE.md" target="_blank" rel="noopener">Installation guide</a></li>
+            <li><a href="https://github.com/tanmaysheoran/vouch/blob/main/AGENTS.md" target="_blank" rel="noopener">AGENTS.md playbook</a></li>
+            <li><a href="https://github.com/tanmaysheoran/vouch/blob/main/eval/README.md" target="_blank" rel="noopener">Evaluation harness</a></li>
+            <li><a href="https://github.com/tanmaysheoran/vouch/tree/main/eval/baselines/real" target="_blank" rel="noopener">Committed baselines</a></li>
+          </ul>
+        </div>
+        <div class="span-2 footer__col">
+          <h3>Project</h3>
+          <ul>
+            <li><a href="https://github.com/tanmaysheoran/vouch" target="_blank" rel="noopener">GitHub</a></li>
+            <li><a href="https://github.com/tanmaysheoran/vouch/releases/tag/v0.1" target="_blank" rel="noopener">Release v0.1</a></li>
+            <li><a href="https://github.com/tanmaysheoran/vouch/blob/main/LICENSE" target="_blank" rel="noopener">GNU AGPL-3.0</a></li>
+            <li><a href="https://arp244.dev" target="_blank" rel="noopener">arp244.dev</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="footer__legal">
+        <span>Vouch v0.1 · 2026 · GNU AGPL-3.0</span>
+        <span>Product names and logos are trademarks of their owners.</span>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script type="module" src="assets/system.js"></script>
+<script type="module" src="assets/motion/motion.js"></script>
+<script type="module" src="assets/layout/layout.js"></script>
+<script type="module" src="assets/diagrams/mount.js"></script>
+<script src="assets/vouch-app.js" defer></script>
+</body>
+</html>

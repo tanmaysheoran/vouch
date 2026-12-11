@@ -1,0 +1,558 @@
+{
+  "model": "openai/gpt-6.2-sol",
+  "dry_run": false,
+  "generated_at": "2026-12-11T18:59:44Z",
+  "fixtures": {
+    "original": {
+      "suite": "original",
+      "documents": 3,
+      "llm_calls": 3,
+      "errors": 0,
+      "wall_s": 10.75,
+      "prompt_tokens": 1846,
+      "completion_tokens": 3976,
+      "accuracy": {
+        "expected": 32,
+        "extracted_total": 34,
+        "tp": 32,
+        "fp": 2,
+        "fn": 0,
+        "precision": 0.9412,
+        "recall": 1.0,
+        "f1": 0.9697,
+        "exact": 31,
+        "exact_rate": 0.9688,
+        "scale_errors": 1,
+        "sign_errors": 0,
+        "value_errors": 0,
+        "currency_errors": 0,
+        "period_errors": 0,
+        "metric_errors": 0,
+        "entity_errors": 0,
+        "missing": 0
+      }
+    },
+    "new": {
+      "suite": "new",
+      "documents": 7,
+      "llm_calls": 7,
+      "errors": 0,
+      "wall_s": 15.46,
+      "prompt_tokens": 3702,
+      "completion_tokens": 7789,
+      "accuracy": {
+        "expected": 68,
+        "extracted_total": 68,
+        "tp": 41,
+        "fp": 25,
+        "fn": 27,
+        "precision": 0.6212,
+        "recall": 0.6029,
+        "f1": 0.6119,
+        "exact": 41,
+        "exact_rate": 0.6029,
+        "scale_errors": 0,
+        "sign_errors": 0,
+        "value_errors": 0,
+        "currency_errors": 23,
+        "period_errors": 0,
+        "metric_errors": 2,
+        "entity_errors": 2,
+        "missing": 0
+      }
+    }
+  },
+  "large_filings": {
+    "whole_doc": {
+      "documents": {
+        "apple_10k_fy2025.pdf": {
+          "pages": 80,
+          "raw_chars": 275494,
+          "est_tokens": 68873,
+          "ok": false,
+          "truncated": true,
+          "finish_reason": "length",
+          "error_type": "output_limit",
+          "error": "output_token_limit_exhausted (finish_reason=length)",
+          "elapsed_s": 80.03,
+          "prompt_tokens": 61333,
+          "completion_tokens": 16384,
+          "observations_returned": 0
+        },
+        "3m_10k_fy2023.pdf": {
+          "pages": 168,
+          "raw_chars": 682708,
+          "est_tokens": 170677,
+          "ok": false,
+          "truncated": true,
+          "finish_reason": "length",
+          "error_type": "output_limit",
+          "error": "output_token_limit_exhausted (finish_reason=length)",
+          "elapsed_s": 77.85,
+          "prompt_tokens": 146465,
+          "completion_tokens": 16384,
+          "observations_returned": 0
+        },
+        "wipro_20f_fy2025.pdf": {
+          "pages": 197,
+          "raw_chars": 754066,
+          "est_tokens": 188516,
+          "ok": false,
+          "truncated": true,
+          "finish_reason": "length",
+          "error_type": "output_limit",
+          "error": "output_token_limit_exhausted (finish_reason=length)",
+          "elapsed_s": 77.8,
+          "prompt_tokens": 165838,
+          "completion_tokens": 16384,
+          "observations_returned": 0
+        },
+        "santander_20f_2025.pdf": {
+          "pages": 1031,
+          "raw_chars": 3998190,
+          "est_tokens": 999547,
+          "ok": false,
+          "truncated": false,
+          "finish_reason": null,
+          "error_type": "context_overflow",
+          "error": "HTTP 400: {\n  \"error\": {\n    \"message\": \"Input tokens exceed the configured limit of 922000 tokens. Your messages resulted in 968678 tokens. Please reduce the length of the messages.\",\n    \"type\": \"invalid_request_error\",\n    \"param\": \"mess",
+          "elapsed_s": 2.83,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "observations_returned": 0
+        }
+      },
+      "corpus_recall": {
+        "note": "Recall only. Each document prints far more numbers than are expected, so unmatched ledger rows are not errors and no precision/F1 is reported.",
+        "all": {
+          "expected": 317,
+          "found": 0,
+          "recall": 0.0,
+          "found_with_plausible_metric": 0,
+          "recall_with_plausible_metric": 0.0,
+          "matched_on_key_and_digits": 0,
+          "exact_among_matched": null,
+          "period_errors_within_7_days": 0,
+          "found_equal_to_unrounded_source": 0,
+          "status_counts": {
+            "missing": 317
+          },
+          "plausible_metric_other_value_but_model_returned_expected": 0,
+          "missing_causes": {
+            "page_never_in_a_bundle": 317
+          },
+          "supplementary": {
+            "right_at_document_precision_not_found": 0,
+            "recall_including_document_precision": 0.0,
+            "recall_with_plausible_metric_including_document_precision": 0.0,
+            "sign_errors_where_ledger_equals_printed_sign": 0
+          },
+          "instants_expected": 118,
+          "instants_without_period_end_match": 118,
+          "instants_value_found_at_other_period": 0,
+          "instants_with_no_ledger_row_ending_on_that_date": 118
+        },
+        "independent_sources": {
+          "expected": 317,
+          "found": 0,
+          "recall": 0.0,
+          "found_with_plausible_metric": 0,
+          "recall_with_plausible_metric": 0.0,
+          "matched_on_key_and_digits": 0,
+          "exact_among_matched": null,
+          "period_errors_within_7_days": 0,
+          "found_equal_to_unrounded_source": 0,
+          "status_counts": {
+            "missing": 317
+          },
+          "plausible_metric_other_value_but_model_returned_expected": 0,
+          "missing_causes": {
+            "page_never_in_a_bundle": 317
+          },
+          "supplementary": {
+            "right_at_document_precision_not_found": 0,
+            "recall_including_document_precision": 0.0,
+            "recall_with_plausible_metric_including_document_precision": 0.0,
+            "sign_errors_where_ledger_equals_printed_sign": 0
+          },
+          "instants_expected": 118,
+          "instants_without_period_end_match": 118,
+          "instants_value_found_at_other_period": 0,
+          "instants_with_no_ledger_row_ending_on_that_date": 118
+        },
+        "hand_read": {
+          "expected": 0,
+          "found": 0,
+          "recall": null,
+          "found_with_plausible_metric": 0,
+          "recall_with_plausible_metric": null,
+          "matched_on_key_and_digits": 0,
+          "exact_among_matched": null,
+          "period_errors_within_7_days": 0,
+          "found_equal_to_unrounded_source": 0,
+          "status_counts": {},
+          "plausible_metric_other_value_but_model_returned_expected": 0,
+          "missing_causes": {},
+          "supplementary": {
+            "right_at_document_precision_not_found": 0,
+            "recall_including_document_precision": null,
+            "recall_with_plausible_metric_including_document_precision": null,
+            "sign_errors_where_ledger_equals_printed_sign": 0
+          },
+          "instants_expected": 0,
+          "instants_without_period_end_match": 0,
+          "instants_value_found_at_other_period": 0,
+          "instants_with_no_ledger_row_ending_on_that_date": 0
+        },
+        "by_doc": {
+          "3m_10k_fy2023.pdf": {
+            "expected": 72,
+            "found": 0,
+            "recall": 0.0,
+            "found_with_plausible_metric": 0,
+            "recall_with_plausible_metric": 0.0,
+            "matched_on_key_and_digits": 0,
+            "exact_among_matched": null,
+            "period_errors_within_7_days": 0,
+            "found_equal_to_unrounded_source": 0,
+            "status_counts": {
+              "missing": 72
+            },
+            "plausible_metric_other_value_but_model_returned_expected": 0,
+            "missing_causes": {
+              "page_never_in_a_bundle": 72
+            },
+            "supplementary": {
+              "right_at_document_precision_not_found": 0,
+              "recall_including_document_precision": 0.0,
+              "recall_with_plausible_metric_including_document_precision": 0.0,
+              "sign_errors_where_ledger_equals_printed_sign": 0
+            },
+            "instants_expected": 28,
+            "instants_without_period_end_match": 28,
+            "instants_value_found_at_other_period": 0,
+            "instants_with_no_ledger_row_ending_on_that_date": 28
+          },
+          "apple_10k_fy2025.pdf": {
+            "expected": 76,
+            "found": 0,
+            "recall": 0.0,
+            "found_with_plausible_metric": 0,
+            "recall_with_plausible_metric": 0.0,
+            "matched_on_key_and_digits": 0,
+            "exact_among_matched": null,
+            "period_errors_within_7_days": 0,
+            "found_equal_to_unrounded_source": 0,
+            "status_counts": {
+              "missing": 76
+            },
+            "plausible_metric_other_value_but_model_returned_expected": 0,
+            "missing_causes": {
+              "page_never_in_a_bundle": 76
+            },
+            "supplementary": {
+              "right_at_document_precision_not_found": 0,
+              "recall_including_document_precision": 0.0,
+              "recall_with_plausible_metric_including_document_precision": 0.0,
+              "sign_errors_where_ledger_equals_printed_sign": 0
+            },
+            "instants_expected": 28,
+            "instants_without_period_end_match": 28,
+            "instants_value_found_at_other_period": 0,
+            "instants_with_no_ledger_row_ending_on_that_date": 28
+          },
+          "santander_20f_2025.pdf": {
+            "expected": 64,
+            "found": 0,
+            "recall": 0.0,
+            "found_with_plausible_metric": 0,
+            "recall_with_plausible_metric": 0.0,
+            "matched_on_key_and_digits": 0,
+            "exact_among_matched": null,
+            "period_errors_within_7_days": 0,
+            "found_equal_to_unrounded_source": 0,
+            "status_counts": {
+              "missing": 64
+            },
+            "plausible_metric_other_value_but_model_returned_expected": 0,
+            "missing_causes": {
+              "page_never_in_a_bundle": 64
+            },
+            "supplementary": {
+              "right_at_document_precision_not_found": 0,
+              "recall_including_document_precision": 0.0,
+              "recall_with_plausible_metric_including_document_precision": 0.0,
+              "sign_errors_where_ledger_equals_printed_sign": 0
+            },
+            "instants_expected": 16,
+            "instants_without_period_end_match": 16,
+            "instants_value_found_at_other_period": 0,
+            "instants_with_no_ledger_row_ending_on_that_date": 16
+          },
+          "wipro_20f_fy2025.pdf": {
+            "expected": 105,
+            "found": 0,
+            "recall": 0.0,
+            "found_with_plausible_metric": 0,
+            "recall_with_plausible_metric": 0.0,
+            "matched_on_key_and_digits": 0,
+            "exact_among_matched": null,
+            "period_errors_within_7_days": 0,
+            "found_equal_to_unrounded_source": 0,
+            "status_counts": {
+              "missing": 105
+            },
+            "plausible_metric_other_value_but_model_returned_expected": 0,
+            "missing_causes": {
+              "page_never_in_a_bundle": 105
+            },
+            "supplementary": {
+              "right_at_document_precision_not_found": 0,
+              "recall_including_document_precision": 0.0,
+              "recall_with_plausible_metric_including_document_precision": 0.0,
+              "sign_errors_where_ledger_equals_printed_sign": 0
+            },
+            "instants_expected": 46,
+            "instants_without_period_end_match": 46,
+            "instants_value_found_at_other_period": 0,
+            "instants_with_no_ledger_row_ending_on_that_date": 46
+          }
+        }
+      }
+    },
+    "chunked": {
+      "documents": {
+        "santander_20f_2025.pdf": {
+          "pages": 1031,
+          "chunks": 70,
+          "skipped_for_cost": true,
+          "est_prompt_tokens_if_chunked": 1034547,
+          "errors": 0,
+          "wall_s": 0.0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "observations_returned": 0
+        },
+        "apple_10k_fy2025.pdf": {
+          "pages": 80,
+          "chunks": 5,
+          "errors": 1,
+          "wall_s": 130.91,
+          "prompt_tokens": 62853,
+          "completion_tokens": 36788,
+          "observations_returned": 238
+        },
+        "3m_10k_fy2023.pdf": {
+          "pages": 168,
+          "chunks": 12,
+          "errors": 6,
+          "wall_s": 130.91,
+          "prompt_tokens": 150667,
+          "completion_tokens": 104259,
+          "observations_returned": 51
+        },
+        "wipro_20f_fy2025.pdf": {
+          "pages": 197,
+          "chunks": 13,
+          "errors": 7,
+          "wall_s": 130.91,
+          "prompt_tokens": 170410,
+          "completion_tokens": 123292,
+          "observations_returned": 79
+        }
+      },
+      "totals": {
+        "documents": 4,
+        "pages": 1476,
+        "chunks": 100,
+        "prompt_tokens": 383930,
+        "completion_tokens": 264339,
+        "wall_s_sum": 392.73,
+        "observations_returned": 368,
+        "errors": 14
+      },
+      "corpus_recall": {
+        "note": "Recall only. Each document prints far more numbers than are expected, so unmatched ledger rows are not errors and no precision/F1 is reported.",
+        "all": {
+          "expected": 253,
+          "found": 18,
+          "recall": 0.0711,
+          "found_with_plausible_metric": 12,
+          "recall_with_plausible_metric": 0.0474,
+          "matched_on_key_and_digits": 20,
+          "exact_among_matched": 0.9,
+          "period_errors_within_7_days": 0,
+          "found_equal_to_unrounded_source": 18,
+          "status_counts": {
+            "found": 18,
+            "sign_error": 2,
+            "period_error": 1,
+            "plausible_metric_other_value": 2,
+            "missing": 230
+          },
+          "plausible_metric_other_value_but_model_returned_expected": 0,
+          "missing_causes": {
+            "page_never_in_a_bundle": 230
+          },
+          "supplementary": {
+            "right_at_document_precision_not_found": 0,
+            "recall_including_document_precision": 0.0711,
+            "recall_with_plausible_metric_including_document_precision": 0.0474,
+            "sign_errors_where_ledger_equals_printed_sign": 0
+          },
+          "instants_expected": 102,
+          "instants_without_period_end_match": 99,
+          "instants_value_found_at_other_period": 0,
+          "instants_with_no_ledger_row_ending_on_that_date": 0
+        },
+        "independent_sources": {
+          "expected": 253,
+          "found": 18,
+          "recall": 0.0711,
+          "found_with_plausible_metric": 12,
+          "recall_with_plausible_metric": 0.0474,
+          "matched_on_key_and_digits": 20,
+          "exact_among_matched": 0.9,
+          "period_errors_within_7_days": 0,
+          "found_equal_to_unrounded_source": 18,
+          "status_counts": {
+            "found": 18,
+            "sign_error": 2,
+            "period_error": 1,
+            "plausible_metric_other_value": 2,
+            "missing": 230
+          },
+          "plausible_metric_other_value_but_model_returned_expected": 0,
+          "missing_causes": {
+            "page_never_in_a_bundle": 230
+          },
+          "supplementary": {
+            "right_at_document_precision_not_found": 0,
+            "recall_including_document_precision": 0.0711,
+            "recall_with_plausible_metric_including_document_precision": 0.0474,
+            "sign_errors_where_ledger_equals_printed_sign": 0
+          },
+          "instants_expected": 102,
+          "instants_without_period_end_match": 99,
+          "instants_value_found_at_other_period": 0,
+          "instants_with_no_ledger_row_ending_on_that_date": 0
+        },
+        "hand_read": {
+          "expected": 0,
+          "found": 0,
+          "recall": null,
+          "found_with_plausible_metric": 0,
+          "recall_with_plausible_metric": null,
+          "matched_on_key_and_digits": 0,
+          "exact_among_matched": null,
+          "period_errors_within_7_days": 0,
+          "found_equal_to_unrounded_source": 0,
+          "status_counts": {},
+          "plausible_metric_other_value_but_model_returned_expected": 0,
+          "missing_causes": {},
+          "supplementary": {
+            "right_at_document_precision_not_found": 0,
+            "recall_including_document_precision": null,
+            "recall_with_plausible_metric_including_document_precision": null,
+            "sign_errors_where_ledger_equals_printed_sign": 0
+          },
+          "instants_expected": 0,
+          "instants_without_period_end_match": 0,
+          "instants_value_found_at_other_period": 0,
+          "instants_with_no_ledger_row_ending_on_that_date": 0
+        },
+        "by_doc": {
+          "3m_10k_fy2023.pdf": {
+            "expected": 72,
+            "found": 0,
+            "recall": 0.0,
+            "found_with_plausible_metric": 0,
+            "recall_with_plausible_metric": 0.0,
+            "matched_on_key_and_digits": 0,
+            "exact_among_matched": null,
+            "period_errors_within_7_days": 0,
+            "found_equal_to_unrounded_source": 0,
+            "status_counts": {
+              "period_error": 1,
+              "plausible_metric_other_value": 2,
+              "missing": 69
+            },
+            "plausible_metric_other_value_but_model_returned_expected": 0,
+            "missing_causes": {
+              "page_never_in_a_bundle": 69
+            },
+            "supplementary": {
+              "right_at_document_precision_not_found": 0,
+              "recall_including_document_precision": 0.0,
+              "recall_with_plausible_metric_including_document_precision": 0.0,
+              "sign_errors_where_ledger_equals_printed_sign": 0
+            },
+            "instants_expected": 28,
+            "instants_without_period_end_match": 27,
+            "instants_value_found_at_other_period": 0,
+            "instants_with_no_ledger_row_ending_on_that_date": 0
+          },
+          "apple_10k_fy2025.pdf": {
+            "expected": 76,
+            "found": 14,
+            "recall": 0.1842,
+            "found_with_plausible_metric": 12,
+            "recall_with_plausible_metric": 0.1579,
+            "matched_on_key_and_digits": 16,
+            "exact_among_matched": 0.875,
+            "period_errors_within_7_days": 0,
+            "found_equal_to_unrounded_source": 14,
+            "status_counts": {
+              "found": 14,
+              "sign_error": 2,
+              "missing": 60
+            },
+            "plausible_metric_other_value_but_model_returned_expected": 0,
+            "missing_causes": {
+              "page_never_in_a_bundle": 60
+            },
+            "supplementary": {
+              "right_at_document_precision_not_found": 0,
+              "recall_including_document_precision": 0.1842,
+              "recall_with_plausible_metric_including_document_precision": 0.1579,
+              "sign_errors_where_ledger_equals_printed_sign": 0
+            },
+            "instants_expected": 28,
+            "instants_without_period_end_match": 26,
+            "instants_value_found_at_other_period": 0,
+            "instants_with_no_ledger_row_ending_on_that_date": 0
+          },
+          "wipro_20f_fy2025.pdf": {
+            "expected": 105,
+            "found": 4,
+            "recall": 0.0381,
+            "found_with_plausible_metric": 0,
+            "recall_with_plausible_metric": 0.0,
+            "matched_on_key_and_digits": 4,
+            "exact_among_matched": 1.0,
+            "period_errors_within_7_days": 0,
+            "found_equal_to_unrounded_source": 4,
+            "status_counts": {
+              "found": 4,
+              "missing": 101
+            },
+            "plausible_metric_other_value_but_model_returned_expected": 0,
+            "missing_causes": {
+              "page_never_in_a_bundle": 101
+            },
+            "supplementary": {
+              "right_at_document_precision_not_found": 0,
+              "recall_including_document_precision": 0.0381,
+              "recall_with_plausible_metric_including_document_precision": 0.0,
+              "sign_errors_where_ledger_equals_printed_sign": 0
+            },
+            "instants_expected": 46,
+            "instants_without_period_end_match": 46,
+            "instants_value_found_at_other_period": 0,
+            "instants_with_no_ledger_row_ending_on_that_date": 0
+          }
+        }
+      }
+    }
+  }
+}

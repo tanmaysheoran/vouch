@@ -10,6 +10,54 @@
     window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   /* ------------------------------------------------------------------
+     0. Theme switcher (defaults to system preference, persists manual toggle)
+     ------------------------------------------------------------------ */
+  const rootEl = document.documentElement;
+  const themeColorMeta = document.querySelector('meta[name="theme-color"]');
+  const themeBtn = document.getElementById('theme-toggle');
+  const systemDarkMQ = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+
+  function applyTheme(theme, persist = false) {
+    const next = theme === 'dark' ? 'dark' : 'light';
+    rootEl.dataset.theme = next;
+    rootEl.dataset.tone = next;
+    if (themeColorMeta) themeColorMeta.setAttribute('content', next === 'dark' ? '#0b0c0e' : '#eef0f3');
+    if (themeBtn) {
+      themeBtn.setAttribute('aria-label', next === 'dark' ? 'Switch to light theme' : 'Switch to dark theme');
+      themeBtn.setAttribute('title', next === 'dark' ? 'Switch to light theme' : 'Switch to dark theme');
+      themeBtn.setAttribute('aria-pressed', next === 'dark' ? 'true' : 'false');
+    }
+    if (persist) {
+      try { localStorage.setItem('vouch-theme', next); } catch {}
+    }
+    window.dispatchEvent(new CustomEvent('vouch-theme-change', { detail: { theme: next } }));
+  }
+
+  let savedTheme = null;
+  try { savedTheme = localStorage.getItem('vouch-theme'); } catch {}
+  const initialTheme = (savedTheme === 'light' || savedTheme === 'dark')
+    ? savedTheme
+    : (systemDarkMQ && systemDarkMQ.matches ? 'dark' : 'light');
+  applyTheme(initialTheme, false);
+
+  if (themeBtn) {
+    themeBtn.addEventListener('click', () => {
+      const next = rootEl.dataset.theme === 'dark' ? 'light' : 'dark';
+      applyTheme(next, true);
+    });
+  }
+
+  if (systemDarkMQ && typeof systemDarkMQ.addEventListener === 'function') {
+    systemDarkMQ.addEventListener('change', e => {
+      let manual = null;
+      try { manual = localStorage.getItem('vouch-theme'); } catch {}
+      if (manual !== 'light' && manual !== 'dark') {
+        applyTheme(e.matches ? 'dark' : 'light', false);
+      }
+    });
+  }
+
+  /* ------------------------------------------------------------------
      1. Emil Kowalski clip-path seamless tab track
      ------------------------------------------------------------------ */
   function initClipTabs(container, onSelect) {
@@ -39,7 +87,7 @@
         b.setAttribute('aria-pressed', on ? 'true' : 'false');
       });
       syncClip(btn);
-      if (triggerCallback && onSelect) onSelect(btn.dataset.tab || btn.dataset.scenario || btn.dataset.cmd || btn.dataset.provider || btn.dataset.formula || btn.dataset.filter);
+      if (triggerCallback && onSelect) onSelect(btn.dataset.tab || btn.dataset.scenario || btn.dataset.cmd || btn.dataset.provider || btn.dataset.formula || btn.dataset.filter || btn.dataset.stage || btn.dataset.bench);
     }
 
     buttons.forEach(btn => {
@@ -540,5 +588,348 @@
     io.observe(verifySec);
   } else {
     mountChartWhenVisible();
+  }
+
+  /* ------------------------------------------------------------------
+     9. Architecture page: Rust Lane 1 interactive stage inspector
+     ------------------------------------------------------------------ */
+  const rustStages = {
+    parse: {
+      file: 'rust-ingestor/src/parser.rs · table_layout.rs',
+      title: 'Reconstructs pipe-tables and catches scanned pages',
+      desc: 'Workers claim pending documents via PostgreSQL FOR UPDATE SKIP LOCKED and parse pages in parallel with Rayon. pdf_oxide reconstructs multi-column tables into clean Markdown pipe-tables, pdfimages detects embedded figures, and pdftoppm renders near-empty or scanned pages for downstream vision fallback.',
+      tags: ['pdf_oxide', 'rayon pool', 'pdfimages -list', 'pdftoppm 130 DPI', 'SHA-256 dedup'],
+      code: [
+        '<span class="tok-c">// rust-ingestor/src/main.rs -> parser.rs</span>',
+        '<span class="tok-k">claim</span>:  SELECT doc_id FROM staging.documents',
+        '        WHERE status = \'pending\' FOR UPDATE SKIP LOCKED;',
+        '<span class="tok-k">parse</span>:  pdf_oxide layout -> pipe-table merge',
+        '        near-empty page  -> node_type = \'scanned_page\'',
+        '        embedded chart   -> node_type = \'image_figure\'',
+        '<span class="tok-k">write</span>:  500-row bulk UNNEST insert -> status = \'parsed\''
+      ].join('\n')
+    },
+    filter: {
+      file: 'rust-ingestor/src/filter.rs',
+      title: 'Eliminates zero-digit boilerplate before embedding',
+      desc: 'Annual reports and SEC 10-Ks contain hundreds of pages of legal disclaimers, governance prose, and marketing copy with no financial figures. Lane 1 drops zero-digit narrative blocks while preserving +/- 2 sentence windows around every financial value so scale captions and qualifiers stay intact.',
+      tags: ['zero-digit drop', '+/- 2 sentence window', 'scale captions preserved', 'reading_order'],
+      code: [
+        '<span class="tok-c">// rust-ingestor/src/filter.rs</span>',
+        '<span class="tok-k">drop</span>:   prose paragraphs containing 0 digits &amp; no financial cue',
+        '<span class="tok-k">keep</span>:   all table nodes, footnotes, scanned_page, image_figure',
+        '<span class="tok-k">window</span>: +/- 2 sentences around numeric prose statements',
+        '<span class="tok-k">result</span>: 6,191 stress-corpus pages -> 47,358 typed nodes'
+      ].join('\n')
+    },
+    graph: {
+      file: 'rust-ingestor/src/graph.rs',
+      title: 'Builds structural edges across pages and footnotes',
+      desc: 'Tables frequently span consecutive pages without repeating column headers, and critical scale or accounting policy caveats live in distant footnotes. Lane 1 links nodes with directed CONTAINS, CONTINUES_TABLE, and REFERENCES_FOOTNOTE edges so Python retrieval pulls 1-hop context deterministically.',
+      tags: ['CONTAINS', 'CONTINUES_TABLE', 'REFERENCES_FOOTNOTE', '1-hop expansion'],
+      code: [
+        '<span class="tok-c">// rust-ingestor/src/graph.rs</span>',
+        '<span class="tok-k">edge</span>:   section   --[CONTAINS]------------> table / prose',
+        '<span class="tok-k">edge</span>:   table(p42)--[CONTINUES_TABLE]-----> table(p43)',
+        '<span class="tok-k">edge</span>:   table(p42)--[REFERENCES_FOOTNOTE]-> footnote(Note 14)',
+        '<span class="tok-k">stress</span>: 38,546 structural edges persisted across 31 filings'
+      ].join('\n')
+    },
+    embed: {
+      file: 'rust-ingestor/src/embeddings.rs · db.rs',
+      title: 'Computes pluggable batch vectors with Rust/Python parity',
+      desc: 'Nodes are embedded in 64-item batches bounded by a global concurrency semaphore, supporting Azure AI Foundry (1536-dim), local CPU ONNX FastEmbed (384-dim), Ollama, and OpenAI-compatible endpoints. Identical text-hash replay keys keep Rust and Python embedding caches in lockstep.',
+      tags: ['batch_size 64', 'Semaphore(10)', 'fastembed ONNX', 'azure_foundry', 'HNSW VECTOR'],
+      code: [
+        '<span class="tok-c">// rust-ingestor/src/embeddings.rs -> db.rs</span>',
+        '<span class="tok-k">providers</span>: azure_foundry | local_fastembed | ollama | litellm',
+        '<span class="tok-k">dedup</span>:     embed unique node strings once per filing',
+        '<span class="tok-k">insert</span>:    UNNEST($1::uuid[], $2::vector[]) in 500-row chunks',
+        '<span class="tok-k">index</span>:     pgvector HNSW cosine distance (staging + core)'
+      ].join('\n')
+    }
+  };
+
+  initClipTabs(document.getElementById('rust-stage-tabs'), key => {
+    const st = rustStages[key];
+    if (!st) return;
+    const body = document.getElementById('rust-stage-body');
+    const fileEl = document.getElementById('rust-stage-file');
+    if (fileEl) fileEl.textContent = st.file;
+    swapWithBlur(body, () => {
+      const t = document.getElementById('rust-stage-title');
+      const d = document.getElementById('rust-stage-desc');
+      const tags = document.getElementById('rust-stage-tags');
+      const code = document.getElementById('rust-stage-code');
+      if (t) t.textContent = st.title;
+      if (d) d.textContent = st.desc;
+      if (tags) tags.innerHTML = st.tags.map(x => `<span>${x}</span>`).join('');
+      if (code) code.innerHTML = st.code;
+    });
+  });
+
+  /* ------------------------------------------------------------------
+     10. Benchmarks page: Interactive Apache ECharts (Track A + Track B)
+     ------------------------------------------------------------------ */
+  let benchHeroChart = null;
+  let benchHeroKey = 'sec_recall';
+  let benchCorpusChart = null;
+  let benchCorpusKey = 'samples';
+
+  const benchHeroViews = {
+    sec_recall: {
+      meta: 'Apple 10-K (80p), 3M 10-K (168p), Wipro 20-F (197p) · 253 SEC XBRL facts',
+      option: {
+        grid: { top: 34, right: 20, bottom: 30, left: 46 },
+        tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+        legend: { right: 10, top: 0, textStyle: { color: '#5d6470', fontFamily: '"DM Mono", monospace', fontSize: 11 } },
+        xAxis: {
+          type: 'category',
+          data: ['Apple 10-K (80p)', '3M 10-K (168p)', 'Wipro 20-F (197p)', 'Combined (445p)'],
+          axisLabel: { color: '#5d6470', fontFamily: '"DM Mono", monospace', fontSize: 11 }
+        },
+        yAxis: {
+          type: 'value',
+          max: 100,
+          axisLabel: { color: '#5d6470', fontFamily: '"DM Mono", monospace', fontSize: 11, formatter: '{value}%' },
+          splitLine: { lineStyle: { color: 'rgba(11,12,14,0.08)' } }
+        },
+        series: [
+          { name: 'Whole-doc LLM', type: 'bar', barMaxWidth: 22, itemStyle: { color: '#cbd5e1', borderRadius: [2, 2, 0, 0] }, data: [0, 0, 0, 0] },
+          { name: 'Chunked LLM', type: 'bar', barMaxWidth: 22, itemStyle: { color: '#64748b', borderRadius: [2, 2, 0, 0] }, data: [18.4, 0, 3.8, 7.1] },
+          { name: 'Vouch pipeline', type: 'bar', barMaxWidth: 22, itemStyle: { color: '#1f2de6', borderRadius: [2, 2, 0, 0] }, data: [92.1, 72.2, 4.8, 50.2] }
+        ]
+      }
+    },
+    fixtures_f1: {
+      meta: 'Controlled synthetic fixtures · 10 filings, 100 ground-truth facts (same gpt-6.2-sol model)',
+      option: {
+        grid: { top: 34, right: 20, bottom: 30, left: 46 },
+        tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+        legend: { right: 10, top: 0, textStyle: { color: '#5d6470', fontFamily: '"DM Mono", monospace', fontSize: 11 } },
+        xAxis: {
+          type: 'category',
+          data: ['original F1 (32 facts)', 'original Exact %', 'new F1 (68 facts)', 'new Exact %'],
+          axisLabel: { color: '#5d6470', fontFamily: '"DM Mono", monospace', fontSize: 11 }
+        },
+        yAxis: {
+          type: 'value',
+          max: 100,
+          axisLabel: { color: '#5d6470', fontFamily: '"DM Mono", monospace', fontSize: 11, formatter: '{value}%' },
+          splitLine: { lineStyle: { color: 'rgba(11,12,14,0.08)' } }
+        },
+        series: [
+          { name: 'Direct LLM', type: 'bar', barMaxWidth: 28, itemStyle: { color: '#64748b', borderRadius: [2, 2, 0, 0] }, data: [97.0, 96.9, 61.2, 60.3] },
+          { name: 'Vouch (3-run mean)', type: 'bar', barMaxWidth: 28, itemStyle: { color: '#1f2de6', borderRadius: [2, 2, 0, 0] }, data: [99.5, 100.0, 86.2, 85.8] }
+        ]
+      }
+    },
+    large_tokens: {
+      meta: 'Estimated raw PDF text tokens vs. Vouch bundled prompt tokens (in thousands)',
+      option: {
+        grid: { top: 34, right: 20, bottom: 30, left: 54 },
+        tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+        legend: { right: 10, top: 0, textStyle: { color: '#5d6470', fontFamily: '"DM Mono", monospace', fontSize: 11 } },
+        xAxis: {
+          type: 'category',
+          data: ['Santander 1,031p', 'Infosys 383p', 'Reliance 147p', 'CalPERS 254p', 'ADB 258p'],
+          axisLabel: { color: '#5d6470', fontFamily: '"DM Mono", monospace', fontSize: 11 }
+        },
+        yAxis: {
+          type: 'value',
+          axisLabel: { color: '#5d6470', fontFamily: '"DM Mono", monospace', fontSize: 11, formatter: '{value}k' },
+          splitLine: { lineStyle: { color: 'rgba(11,12,14,0.08)' } }
+        },
+        series: [
+          {
+            name: 'Raw PDF text',
+            type: 'bar',
+            barMaxWidth: 24,
+            itemStyle: { color: '#94a3b8', borderRadius: [2, 2, 0, 0] },
+            data: [1000, 326, 249, 180, 151],
+            markLine: {
+              symbol: 'none',
+              lineStyle: { color: '#b91c1c', type: 'dashed' },
+              label: { color: '#b91c1c', fontFamily: '"DM Mono", monospace', fontSize: 10, formatter: '128k window' },
+              data: [{ yAxis: 128 }]
+            }
+          },
+          { name: 'Vouch prompt tokens', type: 'bar', barMaxWidth: 24, itemStyle: { color: '#1f2de6', borderRadius: [2, 2, 0, 0] }, data: [106.5, 115.6, 112.9, 102.4, 79.4] }
+        ]
+      }
+    }
+  };
+
+  const benchCorpusViews = {
+    samples: {
+      meta: 'Raw pdftotext tokens vs. Vouch prompt tokens (incl. retries) across sample_pdfs/',
+      option: {
+        grid: { top: 34, right: 20, bottom: 30, left: 52 },
+        tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+        legend: { right: 8, top: 0, textStyle: { color: '#5d6470', fontFamily: '"DM Mono", monospace', fontSize: 11 } },
+        xAxis: {
+          type: 'category',
+          data: ['Infosys (383p)', 'Reliance (147p)', 'CalPERS (254p)', 'ADB (258p)', 'MFF* (93p)'],
+          axisLabel: { color: '#5d6470', fontFamily: '"DM Mono", monospace', fontSize: 11 }
+        },
+        yAxis: {
+          type: 'value',
+          axisLabel: { color: '#5d6470', fontFamily: '"DM Mono", monospace', fontSize: 11, formatter: '{value}k' },
+          splitLine: { lineStyle: { color: 'rgba(11,12,14,0.08)' } }
+        },
+        series: [
+          {
+            name: 'Raw PDF text',
+            type: 'bar',
+            barMaxWidth: 26,
+            itemStyle: { color: '#94a3b8', borderRadius: [2, 2, 0, 0] },
+            data: [326, 249, 180, 151, 53],
+            markLine: {
+              symbol: 'none',
+              lineStyle: { color: '#b91c1c', type: 'dashed' },
+              label: { color: '#b91c1c', fontFamily: '"DM Mono", monospace', fontSize: 10, formatter: '128k' },
+              data: [{ yAxis: 128 }]
+            }
+          },
+          { name: 'Vouch prompt', type: 'bar', barMaxWidth: 26, itemStyle: { color: '#1f2de6', borderRadius: [2, 2, 0, 0] }, data: [115.6, 112.9, 102.4, 79.4, 222.3] }
+        ]
+      }
+    },
+    stress_levels: {
+      meta: 'stress-step5: 31 filings, 6,191 pages, 15,953 normalized rows, 0 failed docs (922.3s)',
+      option: {
+        grid: { top: 34, right: 20, bottom: 30, left: 56 },
+        tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+        xAxis: {
+          type: 'category',
+          data: ['Level 2 Tied', 'Level 1 Verified', 'Level 0 Flagged', 'Rejected in code', 'Quarantined'],
+          axisLabel: { color: '#5d6470', fontFamily: '"DM Mono", monospace', fontSize: 11 }
+        },
+        yAxis: {
+          type: 'value',
+          axisLabel: { color: '#5d6470', fontFamily: '"DM Mono", monospace', fontSize: 11 },
+          splitLine: { lineStyle: { color: 'rgba(11,12,14,0.08)' } }
+        },
+        series: [
+          {
+            name: 'Count',
+            type: 'bar',
+            barMaxWidth: 38,
+            data: [
+              { value: 1191, itemStyle: { color: '#15803d', borderRadius: [3, 3, 0, 0] } },
+              { value: 6089, itemStyle: { color: '#1f2de6', borderRadius: [3, 3, 0, 0] } },
+              { value: 8673, itemStyle: { color: '#94a3b8', borderRadius: [3, 3, 0, 0] } },
+              { value: 203, itemStyle: { color: '#b45309', borderRadius: [3, 3, 0, 0] } },
+              { value: 36, itemStyle: { color: '#b91c1c', borderRadius: [3, 3, 0, 0] } }
+            ]
+          }
+        ]
+      }
+    }
+  };
+
+  function themePaletteForCharts() {
+    const dark = rootEl.dataset.theme === 'dark';
+    return {
+      text: dark ? '#98a0ad' : '#5d6470',
+      grid: dark ? 'rgba(255,255,255,0.08)' : 'rgba(11,12,14,0.08)',
+      vouch: dark ? '#5282ff' : '#1f2de6',
+      mutedBar: dark ? '#4b5563' : '#64748b',
+      rawBar: dark ? '#64748b' : '#94a3b8',
+      wholeBar: dark ? '#334155' : '#cbd5e1',
+      limit: dark ? '#f87171' : '#b91c1c',
+      tipBg: dark ? '#13161c' : '#0b0c0e'
+    };
+  }
+
+  function applyChartTheme(opt) {
+    const p = themePaletteForCharts();
+    const cloned = JSON.parse(JSON.stringify(opt));
+    cloned.tooltip = {
+      ...(cloned.tooltip || {}),
+      backgroundColor: p.tipBg,
+      borderColor: 'rgba(255,255,255,0.14)',
+      textStyle: { color: '#eef0f3', fontFamily: '"DM Mono", monospace', fontSize: 12 }
+    };
+    if (cloned.legend && cloned.legend.textStyle) cloned.legend.textStyle.color = p.text;
+    if (cloned.xAxis && cloned.xAxis.axisLabel) cloned.xAxis.axisLabel.color = p.text;
+    if (cloned.yAxis && cloned.yAxis.axisLabel) cloned.yAxis.axisLabel.color = p.text;
+    if (cloned.yAxis && cloned.yAxis.splitLine) cloned.yAxis.splitLine.lineStyle.color = p.grid;
+    if (Array.isArray(cloned.series)) {
+      cloned.series.forEach(s => {
+        if (s.itemStyle && s.itemStyle.color === '#1f2de6') s.itemStyle.color = p.vouch;
+        if (s.itemStyle && s.itemStyle.color === '#64748b') s.itemStyle.color = p.mutedBar;
+        if (s.itemStyle && s.itemStyle.color === '#94a3b8') s.itemStyle.color = p.rawBar;
+        if (s.itemStyle && s.itemStyle.color === '#cbd5e1') s.itemStyle.color = p.wholeBar;
+        if (s.markLine) {
+          s.markLine.lineStyle.color = p.limit;
+          s.markLine.label.color = p.limit;
+        }
+      });
+    }
+    return cloned;
+  }
+
+  function renderBenchHero(key) {
+    const view = benchHeroViews[key];
+    if (!view) return;
+    const meta = document.getElementById('bench-hero-meta');
+    if (meta) meta.textContent = view.meta;
+    if (!benchHeroChart) return;
+    benchHeroChart.setOption({ animation: !reducedMotion(), animationDuration: 320, ...applyChartTheme(view.option) }, true);
+  }
+
+  function renderBenchCorpus(key) {
+    const view = benchCorpusViews[key];
+    if (!view) return;
+    const meta = document.getElementById('bench-corpus-meta');
+    if (meta) meta.textContent = view.meta;
+    if (!benchCorpusChart) return;
+    benchCorpusChart.setOption({ animation: !reducedMotion(), animationDuration: 320, ...applyChartTheme(view.option) }, true);
+  }
+
+  window.addEventListener('vouch-theme-change', () => {
+    if (benchHeroChart) renderBenchHero(benchHeroKey);
+    if (benchCorpusChart) renderBenchCorpus(benchCorpusKey);
+  });
+
+  initClipTabs(document.getElementById('bench-hero-tabs'), key => {
+    benchHeroKey = key;
+    renderBenchHero(key);
+  });
+
+  initClipTabs(document.getElementById('bench-corpus-tabs'), key => {
+    benchCorpusKey = key;
+    renderBenchCorpus(key);
+  });
+
+  function mountBenchCharts() {
+    if (typeof window.echarts === 'undefined') return;
+    const hHost = document.getElementById('bench-hero-chart');
+    if (hHost && !benchHeroChart) {
+      const fb = hHost.querySelector('.v-chart-fallback');
+      if (fb) fb.remove();
+      benchHeroChart = window.echarts.init(hHost, null, { renderer: 'svg' });
+      renderBenchHero(benchHeroKey);
+    }
+    const cHost = document.getElementById('bench-corpus-chart');
+    if (cHost && !benchCorpusChart) {
+      const fb = cHost.querySelector('.v-chart-fallback');
+      if (fb) fb.remove();
+      benchCorpusChart = window.echarts.init(cHost, null, { renderer: 'svg' });
+      renderBenchCorpus(benchCorpusKey);
+    }
+    window.addEventListener('resize', () => {
+      if (benchHeroChart) benchHeroChart.resize();
+      if (benchCorpusChart) benchCorpusChart.resize();
+    });
+  }
+
+  if (document.getElementById('bench-hero-chart') || document.getElementById('bench-corpus-chart')) {
+    if (typeof window.echarts !== 'undefined') {
+      mountBenchCharts();
+    } else {
+      window.addEventListener('echarts-ready', mountBenchCharts, { once: true });
+    }
   }
 })();

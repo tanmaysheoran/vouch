@@ -1,0 +1,486 @@
+<!doctype html>
+<html lang="en" data-type="software" data-radius="sharp" data-ground="sage" data-buttons="tonal" data-motion>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Vouch Benchmarks: Direct-to-LLM uploads versus Vouch pipeline</title>
+<meta name="description" content="Measured head-to-head benchmarks comparing whole-document and chunked direct LLM uploads against Vouch on openai/gpt-6.2-sol across 10 fixtures, 4 SEC filings, and a 6,191-page 31-filing corpus.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Vouch Benchmarks: Direct-to-LLM uploads versus Vouch pipeline">
+<meta property="og:description" content="Real measured benchmarks: 7.1x higher XBRL recall on large SEC filings, +25 F1 points on complex fixtures, and 31 filings (6,191 pages) mapped in 15.4 minutes.">
+<meta property="og:image" content="share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#eef0f3">
+<link rel="canonical" href="https://vouch.arp244.dev/benchmarks.html">
+<meta name="site-kind" content="software">
+<meta name="page-type" content="software">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wdth,wght@75..100,400..700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+<link rel="stylesheet" href="assets/system.css">
+<link rel="stylesheet" href="assets/ui/cards.css">
+<link rel="stylesheet" href="assets/motion/motion.css">
+<link rel="stylesheet" href="assets/backgrounds/backgrounds.css">
+<link rel="stylesheet" href="assets/layout/layout.css">
+<link rel="stylesheet" href="assets/icons/icon.css">
+<link rel="stylesheet" href="assets/vouch.css">
+
+<style>
+:root {
+  --p-bg: #eef0f3; --p-surface: #e2e5ea; --p-ink: #0b0c0e; --p-muted: #5d6470;
+  --p-accent: #1f2de6; --p-accent-ink: #ffffff; --p-action: #1f2de6; --p-action-ink: #ffffff;
+  --p-inv-bg: #0b0c0e; --p-inv-surface: #17181a; --p-inv-ink: #eef0f3; --p-inv-muted: #8e8f92;
+  --p-inv-accent: #eef0f3; --p-inv-accent-ink: #0b0c0e; --p-inv-action: #eef0f3; --p-inv-action-ink: #0b0c0e;
+  --font-display: "Instrument Sans", system-ui, sans-serif;
+  --font-text: "Instrument Sans", system-ui, sans-serif;
+  --font-mono: "DM Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --display-weight: 500;
+  --display-tracking: -0.028em;
+  --display-tracking-xl: -0.036em;
+  --display-stretch: 96%;
+  --ly-scale: 1.04;
+}
+</style>
+
+<script>(function(){try{var t=localStorage.getItem('vouch-theme');if(t!=='light'&&t!=='dark'){t=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}document.documentElement.dataset.theme=t;document.documentElement.dataset.tone=t;}catch(e){}})()</script>
+<script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
+<script src="assets/backgrounds/backgrounds.js"></script>
+<script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
+<link rel="modulepreload" href="assets/moments/moments.js">
+<link rel="modulepreload" href="assets/moments/lib.js">
+<link rel="modulepreload" href="assets/moments/iris-opens/moment.js">
+</head>
+<body>
+<!-- type: software (benchmarks subpage)
+     palette: cool-grey-cobalt, typeface: instrument, radius: sharp, buttons: tonal, mark: arc
+     moment: iris-opens (#bench-head2head)
+     sources: eval/baselines/real/direct_llm/summary.json, stress-step5/summary.json, samples-step5/summary.json, fixtures-step5/ -->
+
+<header class="nav">
+  <div class="wrap nav__bar">
+    <a class="skip-link" href="#top">Skip to content</a>
+    <a class="nav__logo" href="index.html"><span class="mark" data-mark="arc" aria-hidden="true"></span>Vouch</a>
+    <nav class="nav__links" aria-label="Main">
+      <div class="nav__item"><a class="nav__link" href="index.html#pipeline">Overview</a></div>
+      <div class="nav__item"><a class="nav__link" href="architecture.html">Architecture</a></div>
+      <div class="nav__item"><a class="nav__link" href="benchmarks.html" aria-current="page">Benchmarks</a></div>
+      <div class="nav__item"><a class="nav__link" href="index.html#api">API</a></div>
+      <div class="nav__item"><a class="nav__link" href="https://github.com/tanmaysheoran/vouch/blob/main/AGENTS.md" target="_blank" rel="noopener">Agents</a></div>
+    </nav>
+    <div class="nav__actions">
+      <button type="button" class="v-theme-btn" id="theme-toggle" aria-label="Toggle color theme" aria-pressed="false">
+        <svg class="ic-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+        <svg class="ic-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+      </button>
+      <a class="nav__link v-gh-link" href="https://github.com/tanmaysheoran/vouch" target="_blank" rel="noopener"><img src="assets/icons/github.svg" alt="" width="16" height="16">GitHub</a>
+      <a class="btn btn--primary" href="index.html#quickstart">Run with Docker</a>
+    </div>
+    <button class="nav__toggle" type="button" aria-expanded="false" aria-label="Menu">
+      <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+</header>
+
+<main id="top">
+  <!-- 1. HERO: HEAD-TO-HEAD BENCHMARK SUMMARY (1H) -->
+  <section class="hero hero--sub" data-enter aria-labelledby="bench-hero-h">
+    <div class="wrap">
+      <div class="hero-text">
+        <div class="v-sub-head">
+          <div class="v-sub-head__left">
+            <a class="pill" href="https://github.com/tanmaysheoran/vouch/tree/main/eval/baselines/real" target="_blank" rel="noopener">
+              <span>Committed Real Baselines</span>
+              <span class="muted">Model: openai/gpt-6.2-sol · Same Scorer</span>
+            </a>
+            <h1 id="bench-hero-h">Direct LLM uploads versus Vouch</h1>
+          </div>
+          <div class="v-sub-head__right">
+            <p class="hero__lead">Measured on the same model and ground-truth scorers across 10 fixtures, 4 real SEC filings (1,476 pages), and 31-document (6,191-page) and 5-document (1,135-page) batches.</p>
+            <div class="btn-row">
+              <a class="btn btn--primary" href="#bench-head2head">Read head-to-head data<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+              <a class="btn btn--secondary v-gh-btn" href="https://github.com/tanmaysheoran/vouch/blob/main/eval/benchmark_direct_llm.py" target="_blank" rel="noopener"><img src="assets/icons/github.svg" alt="" width="16" height="16">Inspect runner</a>
+            </div>
+          </div>
+        </div>
+
+        <div class="v-sub-visual">
+          <div style="padding: 16px 20px 8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
+            <div class="emil-tabs" id="bench-hero-tabs" role="tablist" aria-label="Benchmark chart views">
+              <div class="emil-tabs__list">
+                <button type="button" class="emil-tabs__btn" role="tab" aria-selected="true" data-bench="sec_recall">SEC Filings Recall</button>
+                <button type="button" class="emil-tabs__btn" role="tab" aria-selected="false" data-bench="fixtures_f1">Fixture F1 Score</button>
+                <button type="button" class="emil-tabs__btn" role="tab" aria-selected="false" data-bench="large_tokens">Raw vs. Vouch Tokens</button>
+              </div>
+              <div class="emil-tabs__overlay" aria-hidden="true">
+                <span>SEC Filings Recall</span>
+                <span>Fixture F1 Score</span>
+                <span>Raw vs. Vouch Tokens</span>
+              </div>
+            </div>
+            <span class="v-bench-meta" id="bench-hero-meta">Apple 10-K (80p), 3M 10-K (168p), Wipro 20-F (197p) · 253 SEC XBRL facts</span>
+          </div>
+
+          <div class="v-bench-chart" id="bench-hero-chart" style="height: 235px; padding: 0 14px;" role="img" aria-label="Head-to-head benchmark chart comparing Direct LLM whole-document, Direct LLM chunked, and Vouch pipeline">
+            <svg class="v-chart-fallback" viewBox="0 0 880 220" fill="none" aria-hidden="true">
+              <line x1="64" y1="184" x2="848" y2="184" stroke="rgba(11,12,14,0.14)"/>
+              <line x1="64" y1="104" x2="848" y2="104" stroke="rgba(11,12,14,0.07)"/>
+              <line x1="64" y1="24" x2="848" y2="24" stroke="rgba(11,12,14,0.07)"/>
+              <!-- Apple 10-K -->
+              <rect x="120" y="182" width="44" height="2" fill="#9ca3af"/>
+              <rect x="172" y="155" width="44" height="29" rx="2" fill="#64748b"/>
+              <rect x="224" y="37" width="44" height="147" rx="2" fill="#1f2de6"/>
+              <text x="148" y="206" fill="#5d6470" font-family="DM Mono, monospace" font-size="11">Apple 10-K (80p)</text>
+              <!-- 3M 10-K -->
+              <rect x="380" y="182" width="44" height="2" fill="#9ca3af"/>
+              <rect x="432" y="182" width="44" height="2" fill="#64748b"/>
+              <rect x="484" y="68" width="44" height="116" rx="2" fill="#1f2de6"/>
+              <text x="412" y="206" fill="#5d6470" font-family="DM Mono, monospace" font-size="11">3M 10-K (168p)</text>
+              <!-- Combined 3-doc -->
+              <rect x="640" y="182" width="44" height="2" fill="#9ca3af"/>
+              <rect x="692" y="173" width="44" height="11" rx="2" fill="#64748b"/>
+              <rect x="744" y="104" width="44" height="80" rx="2" fill="#1f2de6"/>
+              <text x="652" y="206" fill="#5d6470" font-family="DM Mono, monospace" font-size="11">3-Filing Combined (445p)</text>
+              <text x="12" y="188" fill="#5d6470" font-family="DM Mono, monospace" font-size="11">0%</text>
+              <text x="8" y="108" fill="#5d6470" font-family="DM Mono, monospace" font-size="11">50%</text>
+              <text x="2" y="28" fill="#5d6470" font-family="DM Mono, monospace" font-size="11">100%</text>
+            </svg>
+          </div>
+
+          <dl class="v-bench-kpis">
+            <div class="v-bench-kpi"><dt>Whole-doc direct LLM</dt><dd>0 / 4</dd><small>Output limit or 922k overflow</small></div>
+            <div class="v-bench-kpi"><dt>3-filing XBRL recall</dt><dd>50.2% vs 7.1%</dd><small>7.1x higher than chunked LLM</small></div>
+            <div class="v-bench-kpi"><dt>Complex fixture F1</dt><dd>86.2% vs 61.2%</dd><small>+25.0 pts, 0 scale/sign errors</small></div>
+            <div class="v-bench-kpi"><dt>31-filing stress batch</dt><dd>6,191 pages</dd><small>0 failed in 15.4 min (3.07M tok)</small></div>
+          </dl>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. HEAD-TO-HEAD REAL FILINGS & FIXTURES (ground-inverse + iris-opens, 1H) -->
+  <section class="section ground-inverse" id="bench-head2head" data-moment="iris-opens" data-moment-opts='{"from": "base"}' style="--h: 1" aria-labelledby="h2h-h">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="h2h-h">Why dumping large filings straight to an LLM breaks. <span class="muted">Same gpt-6.2-sol model and ground truth.</span></h2>
+      </div>
+
+      <div class="grid">
+        <div class="span-7">
+          <div class="v-bench-card v-bench-card--dark">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+              <h3 style="margin:0; font-size:var(--t-card); font-weight:500;">4 real public SEC filings (1,476 pages · 317 XBRL facts)</h3>
+              <span class="v-bench-meta">eval/baselines/real/direct_llm/summary.json</span>
+            </div>
+            <table class="v-bench-table v-bench-table--dark">
+              <thead>
+                <tr>
+                  <th>Filing</th>
+                  <th>Whole-Doc Direct</th>
+                  <th>60k-Chunk Direct</th>
+                  <th>Vouch (stress-step5)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><b>Apple 10-K</b><br><span class="v-bench-meta">80p · 76 XBRL facts</span></td>
+                  <td class="is-fail">0% (0/76)<br><span class="v-bench-meta">finish=length (16k cap)</span></td>
+                  <td class="is-warn">18.4% (14/76)<br><span class="v-bench-meta">5 chunks · 1 err · 62.9k tok</span></td>
+                  <td class="is-vouch">92.1% (70/76)<br><span class="v-bench-meta">552 verified · 131 tied</span></td>
+                </tr>
+                <tr>
+                  <td><b>3M 10-K</b><br><span class="v-bench-meta">168p · 72 XBRL facts</span></td>
+                  <td class="is-fail">0% (0/72)<br><span class="v-bench-meta">finish=length (16k cap)</span></td>
+                  <td class="is-fail">0.0% (0/72)<br><span class="v-bench-meta">12 chunks · 6 errs · 150.7k tok</span></td>
+                  <td class="is-vouch">72.2% (52/72)<br><span class="v-bench-meta">815 verified · 158 tied</span></td>
+                </tr>
+                <tr>
+                  <td><b>Wipro 20-F</b><br><span class="v-bench-meta">197p · 105 XBRL facts</span></td>
+                  <td class="is-fail">0% (0/105)<br><span class="v-bench-meta">finish=length (16k cap)</span></td>
+                  <td>3.8% (4/105)<br><span class="v-bench-meta">13 chunks · 7 errs · 170.4k tok</span></td>
+                  <td class="is-vouch">4.8% (5/105)<br><span class="v-bench-meta">80.5k tok (2.1x fewer)</span></td>
+                </tr>
+                <tr>
+                  <td><b>Santander 20-F</b><br><span class="v-bench-meta">1,031p · 64 XBRL facts</span></td>
+                  <td class="is-fail">HTTP 400 Overflow<br><span class="v-bench-meta">968.7k &gt; 922k limit</span></td>
+                  <td class="is-warn">70 chunks needed<br><span class="v-bench-meta">~1.0M raw prompt tok</span></td>
+                  <td class="is-vouch">26.6% (17/64)<br><span class="v-bench-meta">106.5k tok (9.4x fewer)</span></td>
+                </tr>
+              </tbody>
+            </table>
+            <div class="v-bench-card-foot">
+              <span>Known limit: non-standard Form 20-Fs (Wipro) remain hard for both pipelines; Vouch still cuts prompt tokens 2.1x and flags 55 unverified rows explicitly.</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="span-5">
+          <div class="v-bench-card v-bench-card--dark">
+            <h3 style="margin:0; font-size:var(--t-card); font-weight:500;">Controlled fixtures (100 ground-truth facts)</h3>
+            <table class="v-bench-table v-bench-table--dark">
+              <thead>
+                <tr>
+                  <th>Suite</th>
+                  <th>Direct LLM</th>
+                  <th>Vouch (3-run mean)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><b>original</b><br><span class="v-bench-meta">3 docs · 32 facts</span></td>
+                  <td class="is-num">97.0% F1<br><span class="v-bench-meta">1 scale error</span></td>
+                  <td class="is-vouch is-num">99.5% F1<br><span class="v-bench-meta">100% exact · 0 errors</span></td>
+                </tr>
+                <tr>
+                  <td><b>new</b><br><span class="v-bench-meta">7 docs · 68 facts</span></td>
+                  <td class="is-warn is-num">61.2% F1<br><span class="v-bench-meta">23 currency · 2 entity</span></td>
+                  <td class="is-vouch is-num">86.2% F1<br><span class="v-bench-meta">0 scale · 0 sign · 0 entity</span></td>
+                </tr>
+              </tbody>
+            </table>
+            <pre class="v-ast-pre" style="margin-top:auto;"><span class="tok-c"># Reproduce Track B head-to-head benchmark</span>
+python3 eval/benchmark_direct_llm.py --dry-run
+CONFIRM_REAL_API_SPEND=yes python3 \
+  eval/benchmark_direct_llm.py \
+  --out eval/baselines/real/direct_llm/summary.json</pre>
+            <div class="v-bench-card-foot">
+              <span>Same eval/fixtures.py &amp; eval/corpus.py scorers</span>
+              <span>Committed JSON baseline</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. LARGE PUBLIC CORPORA: 5 INSTITUTIONAL SAMPLES & 31-FILING STRESS RUN (ground-surface, 1H) -->
+  <section class="section ground-surface" id="bench-corpus" style="--h: 1" aria-labelledby="corp-h">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="corp-h">Batch scale across 6,191 pages of real filings. <span class="muted">15 of 31 filings exceed a 128k window; 7 exceed 200k.</span></h2>
+      </div>
+
+      <div class="grid">
+        <div class="span-7">
+          <div class="v-bench-card">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+              <div class="emil-tabs" id="bench-corpus-tabs" role="tablist" aria-label="Corpus benchmark datasets">
+                <div class="emil-tabs__list">
+                  <button type="button" class="emil-tabs__btn" role="tab" aria-selected="true" data-bench="samples">5 Sample Filings (1,135p)</button>
+                  <button type="button" class="emil-tabs__btn" role="tab" aria-selected="false" data-bench="stress_levels">31-File Stress Outcomes</button>
+                </div>
+                <div class="emil-tabs__overlay" aria-hidden="true">
+                  <span>5 Sample Filings (1,135p)</span>
+                  <span>31-File Stress Outcomes</span>
+                </div>
+              </div>
+              <span class="v-bench-meta" id="bench-corpus-meta">Raw pdftotext tokens vs. Vouch prompt tokens (incl. retries)</span>
+            </div>
+
+            <div class="v-bench-chart" id="bench-corpus-chart" role="img" aria-label="Token footprint comparison between raw extracted PDF text and Vouch bundled prompts on the 5 institutional sample reports">
+              <svg class="v-chart-fallback" viewBox="0 0 640 290" fill="none" aria-hidden="true">
+                <line x1="56" y1="246" x2="616" y2="246" stroke="rgba(11,12,14,0.14)"/>
+                <line x1="56" y1="158" x2="616" y2="158" stroke="#dc2626" stroke-dasharray="4 4"/>
+                <text x="488" y="152" fill="#b91c1c" font-family="DM Mono, monospace" font-size="10">128k context line</text>
+                <!-- Infosys -->
+                <rect x="82" y="34" width="28" height="212" rx="2" fill="#94a3b8"/>
+                <rect x="114" y="171" width="28" height="75" rx="2" fill="#1f2de6"/>
+                <text x="82" y="268" fill="#5d6470" font-family="DM Mono, monospace" font-size="10">Infosys</text>
+                <!-- Reliance -->
+                <rect x="192" y="84" width="28" height="162" rx="2" fill="#94a3b8"/>
+                <rect x="224" y="173" width="28" height="73" rx="2" fill="#1f2de6"/>
+                <text x="192" y="268" fill="#5d6470" font-family="DM Mono, monospace" font-size="10">Reliance</text>
+                <!-- CalPERS -->
+                <rect x="302" y="129" width="28" height="117" rx="2" fill="#94a3b8"/>
+                <rect x="334" y="179" width="28" height="67" rx="2" fill="#1f2de6"/>
+                <text x="302" y="268" fill="#5d6470" font-family="DM Mono, monospace" font-size="10">CalPERS</text>
+                <!-- ADB -->
+                <rect x="412" y="148" width="28" height="98" rx="2" fill="#94a3b8"/>
+                <rect x="444" y="194" width="28" height="52" rx="2" fill="#1f2de6"/>
+                <text x="422" y="268" fill="#5d6470" font-family="DM Mono, monospace" font-size="10">ADB</text>
+                <!-- MFF -->
+                <rect x="522" y="211" width="28" height="35" rx="2" fill="#94a3b8"/>
+                <rect x="554" y="102" width="28" height="144" rx="2" fill="#1f2de6"/>
+                <text x="532" y="268" fill="#5d6470" font-family="DM Mono, monospace" font-size="10">MFF*</text>
+              </svg>
+            </div>
+          </div>
+        </div>
+
+        <div class="span-5">
+          <div class="v-bench-card">
+            <h3 style="margin:0; font-size:var(--t-card); font-weight:500;">Committed sample_pdfs/ &amp; stress baselines</h3>
+            <table class="v-bench-table">
+              <thead>
+                <tr>
+                  <th>Report</th>
+                  <th>Pages</th>
+                  <th>Raw Tok</th>
+                  <th>Vouch Tok</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Infosys AR FY26</td>
+                  <td class="is-num">383</td>
+                  <td class="is-num is-llm">~326k</td>
+                  <td class="is-num is-vouch">115.6k (2.8x)</td>
+                </tr>
+                <tr>
+                  <td>Reliance Integrated AR</td>
+                  <td class="is-num">147</td>
+                  <td class="is-num is-llm">~249k</td>
+                  <td class="is-num is-vouch">112.9k (2.2x)</td>
+                </tr>
+                <tr>
+                  <td>CalPERS ACFR 2024</td>
+                  <td class="is-num">254</td>
+                  <td class="is-num is-llm">~180k</td>
+                  <td class="is-num is-vouch">102.4k (1.8x)</td>
+                </tr>
+                <tr>
+                  <td>ADB Financial 2025</td>
+                  <td class="is-num">258</td>
+                  <td class="is-num is-llm">~151k</td>
+                  <td class="is-num is-vouch">79.4k (1.9x)</td>
+                </tr>
+                <tr>
+                  <td>MFF Progress Report*</td>
+                  <td class="is-num">93</td>
+                  <td class="is-num is-llm">~53k</td>
+                  <td class="is-num">222.3k (retries)</td>
+                </tr>
+                <tr>
+                  <td><b>31-Doc Stress Total</b></td>
+                  <td class="is-num"><b>6,191</b></td>
+                  <td class="is-num is-llm"><b>~5.21M</b></td>
+                  <td class="is-num is-vouch"><b>3.07M (1.7x)</b></td>
+                </tr>
+              </tbody>
+            </table>
+            <p class="v-bench-meta" style="margin:0;">*Short noisy reports with automatic reasoning/vision retries (MFF) can spend more tokens than raw text because Vouch re-checks failing bundles rather than accepting unverified numbers.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. STRUCTURAL COMPARISON MATRIX (base ground, 1H) -->
+  <section class="section" id="bench-compare" style="--h: 1" aria-labelledby="cmp-h">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="cmp-h">Direct LLM prompt versus Vouch workflow. <span class="muted">What changes when extraction becomes an audited database pipeline.</span></h2>
+      </div>
+
+      <div class="v-bench-card">
+        <table class="v-bench-table">
+          <thead>
+            <tr>
+              <th>Dimension</th>
+              <th>Straight-to-LLM upload</th>
+              <th>Vouch pipeline (Rust + Postgres + Python)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><b>Batch capacity (6,191 pages)</b></td>
+              <td class="is-llm">Whole-doc fails 4/4 on 80p–1,031p filings (16k output exhaustion or 922k context overflow).</td>
+              <td class="is-vouch">31/31 filings mapped in 15.4 min via SKIP LOCKED queue; 0 failed documents.</td>
+            </tr>
+            <tr>
+              <td><b>Token footprint</b></td>
+              <td class="is-llm">~5.21M raw text tokens before schema overhead; naive chunking fails 14/30 chunks on 445p.</td>
+              <td class="is-vouch">3.07M total prompt tokens across 363 targeted 1–2 page graph bundles (1.70x less).</td>
+            </tr>
+            <tr>
+              <td><b>Cell &amp; sign verification</b></td>
+              <td class="is-llm">Free-form JSON output; 23 currency errors and 1 scale error on synthetic fixtures.</td>
+              <td class="is-vouch">Deterministic facts.py checks; 0 scale/sign errors on fixtures; 203 bad rows rejected on stress run.</td>
+            </tr>
+            <tr>
+              <td><b>Ambiguous / scanned pages</b></td>
+              <td class="is-llm">Silent hallucination or empty output with no audit signal.</td>
+              <td class="is-vouch">86 automatic vision/reasoning retries + 36 bundles quarantined in /api/v1/review (9.9%).</td>
+            </tr>
+            <tr>
+              <td><b>Cross-filing accounting math</b></td>
+              <td class="is-llm">None across separate prompts or sessions.</td>
+              <td class="is-vouch">SafeFormulaEvaluator Decimal AST back-tested by entity, currency, period, and scope grain.</td>
+            </tr>
+            <tr>
+              <td><b>Deliverables &amp; provenance</b></td>
+              <td class="is-llm">Ephemeral chat text with no page verification.</td>
+              <td class="is-vouch">PostgreSQL 16 ledger, REST API gated by verification_level (0–2), CSV/ZIP, 4-tab XLSX, PDF.</td>
+            </tr>
+          </tbody>
+        </table>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; padding-top:8px;">
+          <a class="link" href="architecture.html">Read the technical architecture overview</a>
+          <a class="link" href="https://github.com/tanmaysheoran/vouch/tree/main/eval/baselines/real" target="_blank" rel="noopener">Browse raw JSON baselines on GitHub</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer closing ground-surface" style="--h: 1" aria-labelledby="close-h">
+  <div class="wrap">
+    <div class="closing__cta close--type">
+      <div class="section-head">
+        <h2 id="close-h">Run Vouch on your filings</h2>
+      </div>
+      <a class="btn btn--primary btn--xl btn--wide" href="index.html#quickstart">Run with Docker<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+    </div>
+
+    <div class="closing__links">
+      <div class="grid">
+        <div class="span-4 stack-5">
+          <a class="footer__mark" href="index.html"><span class="mark" data-mark="arc" aria-hidden="true"></span>Vouch</a>
+          <p class="t-small muted">Local-first financial PDF intelligence. Built by Tanmay Sheoran as part of the arp244 open-source collection.</p>
+        </div>
+        <div class="span-2 start-6 footer__col">
+          <h3>Pages</h3>
+          <ul>
+            <li><a href="index.html">Overview</a></li>
+            <li><a href="architecture.html">Architecture</a></li>
+            <li><a href="benchmarks.html">Benchmarks</a></li>
+            <li><a href="index.html#api">REST API</a></li>
+          </ul>
+        </div>
+        <div class="span-3 footer__col">
+          <h3>Documentation</h3>
+          <ul>
+            <li><a href="https://github.com/tanmaysheoran/vouch/blob/main/docs/INSTALLATION_AND_USAGE.md" target="_blank" rel="noopener">Installation guide</a></li>
+            <li><a href="https://github.com/tanmaysheoran/vouch/blob/main/AGENTS.md" target="_blank" rel="noopener">AGENTS.md playbook</a></li>
+            <li><a href="https://github.com/tanmaysheoran/vouch/blob/main/eval/README.md" target="_blank" rel="noopener">Evaluation harness</a></li>
+            <li><a href="https://github.com/tanmaysheoran/vouch/tree/main/eval/baselines/real" target="_blank" rel="noopener">Committed baselines</a></li>
+          </ul>
+        </div>
+        <div class="span-2 footer__col">
+          <h3>Project</h3>
+          <ul>
+            <li><a href="https://github.com/tanmaysheoran/vouch" target="_blank" rel="noopener">GitHub</a></li>
+            <li><a href="https://github.com/tanmaysheoran/vouch/releases/tag/v0.1" target="_blank" rel="noopener">Release v0.1</a></li>
+            <li><a href="https://github.com/tanmaysheoran/vouch/blob/main/LICENSE" target="_blank" rel="noopener">GNU AGPL-3.0</a></li>
+            <li><a href="https://arp244.dev" target="_blank" rel="noopener">arp244.dev</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="footer__legal">
+        <span>Vouch v0.1 · 2026 · GNU AGPL-3.0</span>
+        <span>Product names and logos are trademarks of their owners.</span>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.6.0/dist/echarts.min.js" defer onload="window.dispatchEvent(new Event('echarts-ready'))"></script>
+<script type="module" src="assets/system.js"></script>
+<script type="module" src="assets/motion/motion.js"></script>
+<script type="module" src="assets/layout/layout.js"></script>
+<script src="assets/vouch-app.js" defer></script>
+</body>
+</html>

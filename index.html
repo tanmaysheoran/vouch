@@ -48,6 +48,7 @@
 }
 </style>
 
+<script>(function(){try{var t=localStorage.getItem('vouch-theme');if(t!=='light'&&t!=='dark'){t=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}document.documentElement.dataset.theme=t;document.documentElement.dataset.tone=t;}catch(e){}})()</script>
 <script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
 <script src="assets/backgrounds/backgrounds.js"></script>
 <script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
@@ -126,12 +127,16 @@
           </div>
         </div>
       </div>
-      <div class="nav__item"><a class="nav__link" href="#providers">Models</a></div>
-      <div class="nav__item"><a class="nav__link" href="#verification">Formulas</a></div>
+      <div class="nav__item"><a class="nav__link" href="architecture.html">Architecture</a></div>
+      <div class="nav__item"><a class="nav__link" href="benchmarks.html">Benchmarks</a></div>
       <div class="nav__item"><a class="nav__link" href="#api">API</a></div>
       <div class="nav__item"><a class="nav__link" href="https://github.com/tanmaysheoran/vouch/blob/main/AGENTS.md" target="_blank" rel="noopener">Agents</a></div>
     </nav>
     <div class="nav__actions">
+      <button type="button" class="v-theme-btn" id="theme-toggle" aria-label="Toggle color theme" aria-pressed="false">
+        <svg class="ic-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+        <svg class="ic-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+      </button>
       <a class="nav__link v-gh-link" href="https://github.com/tanmaysheoran/vouch" target="_blank" rel="noopener"><img src="assets/icons/github.svg" alt="" width="16" height="16">GitHub</a>
       <a class="btn btn--primary" href="#quickstart">Run with Docker</a>
     </div>
@@ -402,6 +407,10 @@ embeddings:
   provider: azure_foundry
   model: text-embedding-3-large
   dimensions: 1536</pre>
+            <div class="v-term-foot">
+              <span>config/models.yaml · LiteLLM + Instructor</span>
+              <span>Swap LLMs or embeddings without code changes</span>
+            </div>
           </div>
         </div>
 
@@ -515,6 +524,10 @@ docker compose up --build -d
 
 # Confirm pgvector health, embedding dimensions, and queue counts
 curl -sf http://localhost:8000/health | python3 -m json.tool</pre>
+        <div class="v-term-foot">
+          <span>postgres:5435 · api:8000 · swagger /docs</span>
+          <span>Docker Compose v2 · zero external brokers</span>
+        </div>
       </div>
 
       <div class="grid v-docs-grid">
@@ -534,13 +547,13 @@ curl -sf http://localhost:8000/health | python3 -m json.tool</pre>
           <h3>Operate from AI agents</h3>
           <p>End-to-end API workflow for agents ingesting filings, polling terminal states, and gating on verification_level.</p>
         </a>
-        <a class="card v-doc-card span-4" href="https://github.com/tanmaysheoran/vouch/blob/main/eval/README.md" target="_blank" rel="noopener">
+        <a class="card v-doc-card span-4" href="benchmarks.html">
           <div class="v-doc-card__top">
             <span class="ic-tile ic-tile--32"><img src="assets/icons/ui-git-branch.svg" alt="" width="20" height="20"></span>
-            <span class="t-label muted">Evaluation</span>
+            <span class="t-label muted">Benchmarks</span>
           </div>
-          <h3>Replay recorded cassettes</h3>
-          <p>Run Rust and Python tests on an isolated Docker network and diff ledger outputs across code changes at zero spend.</p>
+          <h3>Compare Direct LLM vs. Vouch</h3>
+          <p>Measured head-to-head accuracy, token footprint, and context-window limits across 6,191 pages of public filings.</p>
         </a>
       </div>
     </div>
@@ -764,11 +777,11 @@ curl -sf http://localhost:8000/health | python3 -m json.tool</pre>
           <p class="t-small muted">Local-first financial PDF intelligence. Built by Tanmay Sheoran as part of the arp244 open-source collection.</p>
         </div>
         <div class="span-2 start-6 footer__col">
-          <h3>Engine</h3>
+          <h3>Pages</h3>
           <ul>
-            <li><a href="#architecture">Architecture</a></li>
+            <li><a href="architecture.html">Architecture</a></li>
+            <li><a href="benchmarks.html">Benchmarks</a></li>
             <li><a href="#pipeline">Cell verification</a></li>
-            <li><a href="#providers">Model routing</a></li>
             <li><a href="#verification">Formula AST</a></li>
           </ul>
         </div>
