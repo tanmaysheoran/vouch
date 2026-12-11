@@ -5,7 +5,7 @@ import uuid
 import pytest
 
 from extractor.llm_client import ModelAgnosticLLMClient
-from extractor.llm_replay import LLMReplayedError, LLMReplayMissError
+from extractor.llm_replay import LLMReplayedError, LLMReplayMissError, normalize_prompt_context
 from extractor.retrieval import ContextNode, ExtractionBundle
 from shared.config import LLMConfig
 
@@ -140,3 +140,22 @@ async def test_real_model_recording_replays_in_mock_mode_without_calling_a_model
 
 def test_replay_is_off_by_default() -> None:
     assert ModelAgnosticLLMClient(LLMConfig(), mock_mode=True)._replay is None
+
+
+def test_prompt_follows_reading_order_and_retries_key_on_the_first_answer() -> None:
+    import uuid as _uuid
+
+    from extractor.llm_client import _retry_key
+    from extractor.retrieval import ContextNode, ExtractionBundle
+
+    def bundle(ids):
+        nodes = [ContextNode(i, 3, "prose_snippet", None, text, "", None, reading_order=order)
+                 for i, (order, text) in zip(ids, [(0, "Heading"), (1, "First paragraph"), (2, "Second paragraph")])]
+        return ExtractionBundle(doc_id=_uuid.uuid4(), filename="d.pdf", bundle_index=0, nodes=list(reversed(nodes)))
+
+    a = bundle([_uuid.uuid4() for _ in range(3)]).render_prompt_context()
+    b = bundle([_uuid.uuid4() for _ in range(3)]).render_prompt_context()
+    assert a.index("Heading") < a.index("First paragraph") < a.index("Second paragraph")
+    assert normalize_prompt_context(a) == normalize_prompt_context(b)
+    # a retry is keyed on the answer it follows, not on the wording of the check messages
+    assert _retry_key(["value 12 does not appear"], "abc") == _retry_key(["other wording"], "abc") == {"retry_of": "abc"}

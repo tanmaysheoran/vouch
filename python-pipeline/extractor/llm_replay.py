@@ -13,7 +13,9 @@ one database could ever be replayed on another:
 Formula ids inside a recorded response are mapped back to the ids of the replaying run.
 Failed calls are recorded too and re-raised with the same message on replay.
 
-Replay only hits when the replaying run builds the same prompts. Two things in the current
+Replay only hits when the replaying run builds the same prompts. Nodes now carry the reading order the
+parser emitted them in, bundles and prompts follow it, and a retry is keyed on a hash of the answer it
+follows (retry_of) rather than on the wording of its feedback. Earlier, two things in the
 pipeline can make that fail on an unchanged codebase, and show up as replay misses:
 - small-document bundling in retrieval.py iterates sets of node UUIDs, so which prose and
   continuation nodes join which table bundle can differ between ingests;

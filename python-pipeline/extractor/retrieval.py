@@ -20,6 +20,11 @@ class ContextNode:
     raw_content: str
     proxy_text: str
     image_path: str | None
+    reading_order: int = 0  # position the parser emitted the node in (page, then this)
+
+    @property
+    def sort_key(self) -> tuple[int, int, str]:
+        return (self.page_num, self.reading_order, str(self.node_id))
 
 
 @dataclass
@@ -45,7 +50,7 @@ class ExtractionBundle:
         parts: list[str] = [f"Document: {self.filename}"]
         total_len = len(parts[0])
         seen: set[UUID] = set()
-        for n in sorted(self.nodes, key=lambda x: (x.page_num, str(x.node_id))):
+        for n in sorted(self.nodes, key=lambda x: x.sort_key):
             if n.node_id in seen:
                 continue
             seen.add(n.node_id)
@@ -117,7 +122,7 @@ async def assemble_document_bundles(
             FROM staging.nodes
             WHERE doc_id = $1
               AND node_type IN ('table', 'scanned_page', 'prose_snippet', 'image_figure')
-            ORDER BY page_num ASC
+            ORDER BY page_num ASC, reading_order ASC NULLS LAST, node_id
             """,
             doc_id,
         )
@@ -130,7 +135,7 @@ async def assemble_document_bundles(
             FROM staging.nodes
             WHERE doc_id = $1
               AND node_type = 'scanned_page'
-            ORDER BY page_num ASC
+            ORDER BY page_num ASC, reading_order ASC NULLS LAST, node_id
             LIMIT 2
             """,
             doc_id,
@@ -145,7 +150,7 @@ async def assemble_document_bundles(
                 FROM staging.nodes
                 WHERE doc_id = $1
                   AND node_type = 'table'
-                ORDER BY page_num ASC
+                ORDER BY page_num ASC, reading_order ASC NULLS LAST, node_id
                 LIMIT 10
                 """,
                 doc_id,
@@ -159,10 +164,10 @@ async def assemble_document_bundles(
     all_nodes_rows = await conn.fetch(
         """
         SELECT node_id, page_num, node_type, parent_node_id, section_path,
-               raw_content, proxy_text, image_path
+               raw_content, proxy_text, image_path, COALESCE(reading_order, 2147483647) AS reading_order
         FROM staging.nodes
         WHERE doc_id = $1
-        ORDER BY page_num ASC, created_at ASC
+        ORDER BY page_num ASC, reading_order ASC, node_id
         """,
         doc_id,
     )
@@ -178,6 +183,7 @@ async def assemble_document_bundles(
             raw_content=r["raw_content"],
             proxy_text=r["proxy_text"],
             image_path=r["image_path"],
+            reading_order=r["reading_order"],
         )
         nodes_by_page.setdefault(int(r["page_num"]), []).append(nid)
 
@@ -186,6 +192,7 @@ async def assemble_document_bundles(
         SELECT source_node_id, target_node_id, edge_type
         FROM staging.edges
         WHERE doc_id = $1
+        ORDER BY source_node_id, target_node_id, edge_type
         """,
         doc_id,
     )
@@ -228,7 +235,7 @@ async def assemble_document_bundles(
                 chain.append(cur)
                 nxt_nodes = sorted(
                     (n for n in table_cont_adj.get(cur, ()) if n not in seen_chain and n in node_map),
-                    key=lambda nid: node_map[nid].page_num,
+                    key=lambda nid: node_map[nid].sort_key,
                 )
                 for nxt in nxt_nodes:
                     seen_chain.add(nxt)
@@ -237,7 +244,7 @@ async def assemble_document_bundles(
 
         ordered_candidates = sorted(
             [nid for nid in candidate_ids if nid in node_map],
-            key=lambda nid: (node_map[nid].page_num, node_map[nid].node_type != "table"),
+            key=lambda nid: (node_map[nid].page_num, node_map[nid].node_type != "table", node_map[nid].sort_key),
         )
 
         for nid in ordered_candidates:
@@ -268,7 +275,7 @@ async def assemble_document_bundles(
                                 if neighbor in node_map:
                                     bundle_node_ids.add(neighbor)
 
-                b_nodes = [node_map[bid] for bid in bundle_node_ids if bid in node_map]
+                b_nodes = sorted((node_map[bid] for bid in bundle_node_ids if bid in node_map), key=lambda n: n.sort_key)
                 b_pages = sorted({n.page_num for n in b_nodes})
                 bundles.append(
                     ExtractionBundle(
@@ -304,7 +311,7 @@ async def assemble_document_bundles(
                 for neighbor in adj.get(nid, ()):
                     if neighbor in node_map:
                         bundle_node_ids.add(neighbor)
-            b_nodes = [node_map[bid] for bid in bundle_node_ids if bid in node_map]
+            b_nodes = sorted((node_map[bid] for bid in bundle_node_ids if bid in node_map), key=lambda n: n.sort_key)
             b_pages = sorted({n.page_num for n in b_nodes})
             bundles.append(
                 ExtractionBundle(
@@ -385,7 +392,7 @@ async def assemble_document_bundles(
             if nid in bundle_node_ids
         ] + sorted(
             [nid for nid in bundle_node_ids if node_map[nid].page_num not in win_pages],
-            key=lambda nid: node_map[nid].page_num,
+            key=lambda nid: node_map[nid].sort_key,
         )
         b_nodes = [node_map[nid] for nid in ordered_ids if nid in node_map]
         bundles.append(

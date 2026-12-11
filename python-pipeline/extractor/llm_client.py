@@ -168,7 +168,11 @@ class ModelAgnosticLLMClient:
         bundle: ExtractionBundle,
         model_tier: str = "primary",
         error_feedback: list[str] | None = None,
+        retry_of: str | None = None,
     ) -> tuple[ExtractionBundleResult, dict[str, Any]]:
+        """`retry_of` identifies the answer a retry follows (a hash of the first attempt's normalized
+        response, or of its error). Recordings key a retry on it rather than on the feedback text,
+        so a change to the wording of a check message does not turn a replay into a miss."""
         if self.mock_mode and self._replay is None:
             return _mock_extract_bundle(bundle, model_tier, error_feedback)
         mock_key = (
@@ -177,7 +181,7 @@ class ModelAgnosticLLMClient:
                 "model": f"mock/{model_tier}",
                 "tier": model_tier,
                 "prompt_context": normalize_prompt_context(bundle.render_prompt_context()),
-                "error_feedback": [normalize_prompt_context(e) for e in error_feedback or []],
+                **_retry_key(error_feedback, retry_of),
             }
             if self.mock_mode
             else None
@@ -326,7 +330,7 @@ class ModelAgnosticLLMClient:
                 "tier": model_tier,
                 "system_prompt": system_prompt,
                 "prompt_context": normalize_prompt_context(prompt_context),
-                "error_feedback": [normalize_prompt_context(e) for e in error_feedback or []],
+                **_retry_key(error_feedback, retry_of),
                 "images": image_hashes,
                 "params": {
                     k: kwargs[k]
@@ -413,6 +417,12 @@ class ModelAgnosticLLMClient:
             id_map,
             alternatives=[mock_key] if self.mock_mode else None,
         )
+
+
+def _retry_key(error_feedback: list[str] | None, retry_of: str | None) -> dict[str, Any]:
+    if retry_of is not None:
+        return {"retry_of": retry_of}
+    return {"error_feedback": [normalize_prompt_context(e) for e in error_feedback or []]}
 
 
 def _bundle_record_extra(

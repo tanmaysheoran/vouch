@@ -136,9 +136,12 @@ pub async fn save_parsed_document(
         .execute(&mut *tx)
         .await?;
 
+    // reading_order: the position in which the parser emitted the node, so readers can order
+    // a document's nodes by page and reading order instead of by random UUID or insert time
     for chunk in nodes
         .iter()
         .zip(embeddings.iter())
+        .enumerate()
         .collect::<Vec<_>>()
         .chunks(500)
     {
@@ -154,8 +157,10 @@ pub async fn save_parsed_document(
         let mut emb_literals: Vec<Option<String>> = Vec::with_capacity(chunk.len());
         let mut emb_models: Vec<String> = Vec::with_capacity(chunk.len());
         let mut image_paths: Vec<Option<String>> = Vec::with_capacity(chunk.len());
+        let mut orders: Vec<i32> = Vec::with_capacity(chunk.len());
 
-        for (node, emb_opt) in chunk {
+        for (order, (node, emb_opt)) in chunk {
+            orders.push(*order as i32);
             node_ids.push(node.node_id);
             doc_ids.push(doc_id);
             page_nums.push(node.page_num as i32);
@@ -174,17 +179,19 @@ pub async fn save_parsed_document(
             r#"
             INSERT INTO staging.nodes (
                 node_id, doc_id, page_num, node_type, parent_node_id, section_path,
-                raw_content, proxy_text, extracted_numbers, embedding, embedding_model, image_path
+                raw_content, proxy_text, extracted_numbers, embedding, embedding_model, image_path,
+                reading_order
             )
             SELECT
                 u.node_id, u.doc_id, u.page_num, u.node_type, u.parent_node_id, u.section_path,
-                u.raw_content, u.proxy_text, u.extracted_numbers, u.emb_txt::vector, u.embedding_model, u.image_path
+                u.raw_content, u.proxy_text, u.extracted_numbers, u.emb_txt::vector, u.embedding_model, u.image_path,
+                u.reading_order
             FROM UNNEST(
                 $1::uuid[], $2::uuid[], $3::int4[], $4::text[], $5::uuid[], $6::text[],
-                $7::text[], $8::text[], $9::jsonb[], $10::text[], $11::text[], $12::text[]
+                $7::text[], $8::text[], $9::jsonb[], $10::text[], $11::text[], $12::text[], $13::int4[]
             ) AS u(
                 node_id, doc_id, page_num, node_type, parent_node_id, section_path,
-                raw_content, proxy_text, extracted_numbers, emb_txt, embedding_model, image_path
+                raw_content, proxy_text, extracted_numbers, emb_txt, embedding_model, image_path, reading_order
             )
             "#,
         )
@@ -200,6 +207,7 @@ pub async fn save_parsed_document(
         .bind(&emb_literals)
         .bind(&emb_models)
         .bind(&image_paths)
+        .bind(&orders)
         .execute(&mut *tx)
         .await?;
     }

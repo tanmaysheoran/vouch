@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import functools
+import hashlib
 import json
 import logging
 import subprocess
@@ -33,6 +34,7 @@ from extractor.formula_engine.validator import (
     validate_slice_against_active_formulas,
 )
 from extractor.llm_client import ModelAgnosticLLMClient
+from extractor.llm_replay import normalize_prompt_context
 from extractor.promoter import (
     promote_bundle_to_core,
     record_raw_extraction,
@@ -130,6 +132,7 @@ async def _evaluate(
             SELECT node_id, page_num, node_type, raw_content
             FROM staging.nodes
             WHERE doc_id = $1 AND page_num = ANY($2::int[])
+            ORDER BY page_num, reading_order NULLS LAST, node_id
             """,
             bundle.doc_id,
             cited,
@@ -210,6 +213,7 @@ async def _call_llm(
     tier: str,
     feedback: list[str] | None,
     tm: dict[str, Any],
+    retry_of: str | None = None,
 ) -> tuple[ExtractionBundleResult | None, dict[str, Any], Exception | None]:
     t0 = time.perf_counter()
     try:
@@ -217,7 +221,8 @@ async def _call_llm(
             t1 = time.perf_counter()
             tm["sem_wait_ms"] = _ms(t1 - t0)
             try:
-                result, usage = await llm_client.extract_bundle(bundle, model_tier=tier, error_feedback=feedback)
+                result, usage = await llm_client.extract_bundle(bundle, model_tier=tier, error_feedback=feedback,
+                                                                retry_of=retry_of)
             finally:
                 tm["llm_ms"] = _ms(time.perf_counter() - t1)
         return result, usage, None
@@ -282,7 +287,9 @@ async def process_single_bundle(
                        bundle.bundle_index, bundle.filename, len(feedback), tier)
         retry_tm: dict[str, Any] = {"tier": tier}
         tm["fallback"] = retry_tm
-        r2, u2, e2 = await _call_llm(llm_client, semaphore, bundle, tier, feedback, retry_tm)
+        first_answer = result.model_dump_json() if result is not None else f"error: {error}"
+        retry_of = hashlib.sha256(normalize_prompt_context(first_answer).encode("utf-8")).hexdigest()
+        r2, u2, e2 = await _call_llm(llm_client, semaphore, bundle, tier, feedback, retry_tm, retry_of=retry_of)
         ev2 = None
         if r2 is not None:
             t0 = time.perf_counter()
@@ -405,7 +412,7 @@ async def process_document(
                     """
                     SELECT page_num, raw_content FROM staging.nodes
                     WHERE doc_id = $1 AND raw_content ~* '(presented|expressed|reported|stated|denominated|prepared) in|currency|in (millions|thousands|billions|crores|lakhs)'
-                    ORDER BY page_num
+                    ORDER BY page_num, reading_order NULLS LAST, node_id
                     """,
                     doc_id,
                 )

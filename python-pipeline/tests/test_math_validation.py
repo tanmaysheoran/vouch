@@ -63,7 +63,7 @@ async def test_failed_checks_escalate_once_then_keep_good_rows_and_reject_bad_on
         def __init__(self) -> None:
             self.calls: list[str] = []
 
-        async def extract_bundle(self, b, model_tier="primary", error_feedback=None):
+        async def extract_bundle(self, b, model_tier="primary", error_feedback=None, retry_of=None):
             self.calls.append(model_tier)
             table = ExtractedLineItemTable(statement_type="other", scope="consolidated",
                 entity_name=ent_name, table_title="Broken Table", statement_section="Disbursements",
@@ -146,7 +146,7 @@ async def test_a_retry_replaces_the_first_reading_instead_of_adding_to_it(db_poo
         def __init__(self) -> None:
             self.calls: list[str] = []
 
-        async def extract_bundle(self, b, model_tier="primary", error_feedback=None):
+        async def extract_bundle(self, b, model_tier="primary", error_feedback=None, retry_of=None):
             self.calls.append(model_tier)
             revenue = ExtractedObservation(scope="consolidated",
                 entity_name=ent_name, entity_type="fund", metric_name="Revenue", suggested_canonical_code="revenue",

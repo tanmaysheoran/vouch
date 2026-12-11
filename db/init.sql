@@ -63,7 +63,8 @@ CREATE TABLE IF NOT EXISTS staging.nodes (
     embedding VECTOR(1536),
     embedding_model TEXT NOT NULL DEFAULT 'text-embedding-3-large',
     image_path TEXT,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    reading_order INT
 );
 
 CREATE INDEX IF NOT EXISTS idx_staging_nodes_doc_page
