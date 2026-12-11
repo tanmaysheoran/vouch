@@ -8,13 +8,16 @@ from typing import Any
 import yaml
 
 
+DEFAULT_LLM_MODEL = "openai/sol-6-2"
+
+
 @dataclass
 class LLMConfig:
-    triage_model: str = "openai/gpt-6-luna"
-    primary_model: str = "openai/gpt-6-luna"
-    fallback_reasoning_model: str = "openai/gpt-6-luna"
-    vision_model: str = "openai/gpt-6-luna"
-    formula_inference_model: str = "openai/gpt-6-luna"
+    triage_model: str = DEFAULT_LLM_MODEL
+    primary_model: str = DEFAULT_LLM_MODEL
+    fallback_reasoning_model: str = DEFAULT_LLM_MODEL
+    vision_model: str = DEFAULT_LLM_MODEL
+    formula_inference_model: str = DEFAULT_LLM_MODEL
     api_base: str | None = None
     api_key_env: str | None = "AZURE_AI_API_KEY"
     timeout_seconds: int = 180
@@ -99,17 +102,13 @@ def load_config() -> AppConfig:
         or llm_raw.get("max_concurrent_docs", 8)
     )
     llm = LLMConfig(
-        triage_model=llm_raw.get("triage_model", "openai/gpt-6-luna"),
-        primary_model=llm_raw.get("primary_model", "openai/gpt-6-luna"),
-        fallback_reasoning_model=llm_raw.get(
-            "fallback_reasoning_model", "openai/gpt-6-luna"
-        ),
-        vision_model=llm_raw.get("vision_model", "openai/gpt-6-luna"),
-        formula_inference_model=llm_raw.get(
-            "formula_inference_model", "openai/gpt-6-luna"
-        ),
+        triage_model=llm_raw.get("triage_model", DEFAULT_LLM_MODEL),
+        primary_model=llm_raw.get("primary_model", DEFAULT_LLM_MODEL),
+        fallback_reasoning_model=llm_raw.get("fallback_reasoning_model", DEFAULT_LLM_MODEL),
+        vision_model=llm_raw.get("vision_model", DEFAULT_LLM_MODEL),
+        formula_inference_model=llm_raw.get("formula_inference_model", DEFAULT_LLM_MODEL),
         api_base=llm_raw.get("api_base") or os.getenv("AZURE_AI_ENDPOINT") or None,
-        api_key_env=llm_raw.get("api_key_env"),
+        api_key_env=llm_raw.get("api_key_env", "AZURE_AI_API_KEY"),
         timeout_seconds=int(llm_raw.get("timeout_seconds", 180)),
         max_retries=int(llm_raw.get("max_retries", 2)),
         max_concurrent_calls=max(1, max_conc),

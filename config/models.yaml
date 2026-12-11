@@ -1,10 +1,10 @@
 llm:
   # 100% model-agnostic LiteLLM identifiers — swap Azure AI Foundry / OpenAI / Anthropic / Gemini / Ollama
-  triage_model: openai/gpt-6-luna
-  primary_model: openai/gpt-6-luna
-  fallback_reasoning_model: openai/gpt-6-luna
-  vision_model: openai/gpt-6-luna
-  formula_inference_model: openai/gpt-6-luna
+  triage_model: openai/sol-6-2
+  primary_model: openai/sol-6-2
+  fallback_reasoning_model: openai/sol-6-2
+  vision_model: openai/sol-6-2
+  formula_inference_model: openai/sol-6-2
   api_base: https://data-extraction-dev.openai.azure.com/openai/v1
   api_key_env: AZURE_AI_API_KEY
   timeout_seconds: 180
