@@ -30,6 +30,176 @@ AT_JUNE24 = dict(period_label="June 30, 2024", period_start=date(2024, 6, 30), p
                  period_granularity="point_in_time")
 
 
+def test_layout_binds_repeated_quarter_leaves_to_their_printed_fiscal_parent() -> None:
+    raw = (
+        "```text\n"
+        "                           FY 26–27       FY 25–26\n"
+        "                            Q2             Q2\n"
+        "Starting                    1 Jul 2026     1 Jul 2025\n"
+        "                            30 Sep 2026    30 Sep 2025\n"
+        "Operating income            456            321\n"
+        "```"
+    )
+    nodes = [ContextNode(uuid.uuid4(), 1, "table", None, raw, "", None)]
+    table = ExtractedLineItemTable(
+        entity_name="Example", scope="consolidated", table_title="Comparative results",
+        statement_type="income_statement", currency="USD", unit_scale="millions", source_page=1,
+        columns=[
+            TableColumn(key="current", header="Q2", period_label="Q2 FY 25–26",
+                        period_start=date(2026, 7, 1), period_end=date(2026, 9, 30), period_granularity="quarter"),
+            TableColumn(key="prior", header="FY 25–26 Q2",
+                        period_start=date(2025, 7, 1), period_end=date(2025, 9, 30), period_granularity="quarter"),
+        ],
+        rows=[TableRow(label="Operating income", value_type="amount", cells={"current": "456", "prior": "321"})],
+    )
+    facts = build_facts(ExtractionBundleResult(tables=[table])).facts
+    check_facts(facts, nodes, [1])
+    assert [(f.column_key, f.checks["period_header"]) for f in facts] == [("current", "failed"), ("prior", "passed")]
+
+    table.columns[0].period_label = "Q2 FY 26–27"
+    facts = build_facts(ExtractionBundleResult(tables=[table])).facts
+    check_facts(facts, nodes, [1])
+    assert [f.checks["period_header"] for f in facts] == ["passed", "passed"]
+
+    table.columns[0].period_start = date(2026, 7, 2)
+    facts = build_facts(ExtractionBundleResult(tables=[table])).facts
+    check_facts(facts, nodes, [1])
+    assert [f.checks["period_header"] for f in facts] == ["failed", "passed"]
+    table.columns[0].period_start = date(2026, 7, 1)
+
+    # The prior FY includes 2026, but its printed quarter ends in 2025.
+    table.columns[1].period_start = date(2026, 7, 1)
+    table.columns[1].period_end = date(2026, 9, 30)
+    facts = build_facts(ExtractionBundleResult(tables=[table])).facts
+    check_facts(facts, nodes, [1])
+    assert [f.checks["period_header"] for f in facts] == ["passed", "failed"]
+
+    nodes[0].raw_content = "\n".join(line for line in raw.splitlines() if " Jul " not in line and " Sep " not in line)
+    facts = build_facts(ExtractionBundleResult(tables=[table])).facts
+    check_facts(facts, nodes, [1])
+    assert [f.checks["period_header"] for f in facts] == ["not_stated", "not_stated"]
+
+    # Identical printed amounts cannot identify which leaf was used.
+    table.rows[0].cells["prior"] = "456"
+    nodes[0].raw_content = raw.replace("321", "456")
+    facts = build_facts(ExtractionBundleResult(tables=[table])).facts
+    check_facts(facts, nodes, [1])
+    assert facts[0].checks["period_header"] == "not_stated"
+
+    # A value can still be visible in another converter block when the
+    # label/value cell cannot be uniquely located in the printed hierarchy.
+    table.columns[0].header = "FY 26–27 Q2"
+    table.rows[0].label = "Operating total"
+    nodes.append(ContextNode(uuid.uuid4(), 1, "prose_snippet", None, "Operating total 456", "", None))
+    facts = build_facts(ExtractionBundleResult(tables=[table])).facts
+    check_facts(facts, nodes, [1])
+    assert facts[0].checks["period_header"] == "not_stated"
+
+
+@pytest.mark.parametrize(("translation", "shared", "expected_scale"), [
+    ("U.S. Dollars in thousands", "", "thousands"),
+    ("U.S. Dollars", "Both currencies are shown in millions\n", "millions"),
+    ("U.S. Dollars", "", None),
+])
+def test_layout_checks_only_the_scale_of_its_own_currency_column(translation, shared, expected_scale) -> None:
+    raw = (
+        "```text\n"
+        "(₹ in millions)\n"
+        f"{shared}"
+        "                 2024                  2024\n"
+        "                                   Translation into\n"
+        f"                                    {translation}\n"
+        "Finance expenses (254)                  (3)\n"
+        "```"
+    ).replace("expenses (254)", "expenses   (254)")
+    nodes = [ContextNode(uuid.uuid4(), 1, "table", None, raw, "", None)]
+    table = ExtractedLineItemTable(
+        entity_name="Example", scope="consolidated", table_title="Comparative results",
+        statement_type="income_statement", currency="INR", unit_scale="units", source_page=1,
+        columns=[TableColumn(key=k, header="2024", **FY24) for k in ("base", "translated")],
+        rows=[TableRow(label="Finance expenses", value_type="amount", cells={"base": "(254)", "translated": "(3)"})],
+    )
+    facts = build_facts(ExtractionBundleResult(tables=[table])).facts
+    check_facts(facts, nodes, [1])
+    assert [(f.column_key, f.currency) for f in facts] == [("base", "INR"), ("translated", "USD")]
+    assert facts[0].unit_scale == "millions"
+    if expected_scale:
+        assert facts[1].unit_scale == expected_scale
+        assert facts[1].value_normalized == Decimal("-3000" if expected_scale == "thousands" else "-3000000")
+        assert facts[1].checks["scale"] == "stated_on_page"
+    else:
+        assert facts[1].value_normalized == Decimal("-3")
+        assert facts[1].checks["scale"] == "not_stated_for_column"
+        assert not verification_summary(facts[1].checks)
+
+
+@pytest.mark.parametrize("translation", [False, True])
+def test_page_currency_does_not_verify_an_unbound_cell_on_a_mixed_currency_page(translation: bool) -> None:
+    raw = (
+        "```text\n"
+        "(₹ in millions)\n"
+        "                   2024                     2024\n"
+        "                                     Translation into\n"
+        "                                      U.S. Dollars\n"
+        "Revenue            1,250                       15\n"
+        "```"
+    ) if translation else "Revenue 1,250 (₹ in millions)"
+    nodes = [
+        ContextNode(uuid.uuid4(), 1, "table", None, raw, "", None),
+        ContextNode(uuid.uuid4(), 1, "prose_snippet", None, "Other income 7", "", None),
+    ]
+    table = ExtractedLineItemTable(
+        entity_name="Example", scope="consolidated", table_title="Results",
+        statement_type="income_statement", currency="USD" if translation else "INR",
+        unit_scale="millions", source_page=1, columns=[TableColumn(key="year", header="2024", **FY24)],
+        rows=[TableRow(label="Other income", value_type="amount", cells={"year": "7"})],
+    )
+    fact = build_facts(ExtractionBundleResult(tables=[table])).facts[0]
+    check_facts([fact], nodes, [1])
+    assert fact.checks["on_page"] == "passed"
+    if translation:
+        assert fact.currency is None
+        assert fact.checks["currency"] == "ambiguous_column"
+        assert not verification_summary(fact.checks)
+    else:
+        assert fact.currency == "INR"
+        assert fact.checks["currency"] == "stated_on_page"
+
+
+def test_mixed_page_cannot_override_currency_printed_in_an_observation_quote() -> None:
+    nodes = [
+        ContextNode(uuid.uuid4(), 5, "table", None, "(₹ in millions) | Convenience translation in USD", "", None),
+        ContextNode(uuid.uuid4(), 5, "prose_snippet", None, "Other income was INR 7 million.", "", None),
+    ]
+    obs = _obs(metric_name="Other income", currency="USD", value_raw=Decimal("7"), raw_display="INR 7 million")
+    fact = build_facts(ExtractionBundleResult(observations=[obs])).facts[0]
+    check_facts([fact], nodes, [5])
+    assert fact.currency == "INR"
+    assert fact.checks["currency"] == "stated_on_page"
+
+
+def test_fused_running_footer_cannot_supply_the_same_number_as_a_real_row() -> None:
+    raw = "Operating costs 254 Annual Report 2025"
+    nodes = [
+        ContextNode(uuid.uuid4(), 1, "prose_snippet", None, raw, "", None),
+        ContextNode(uuid.uuid4(), 1, "table", None, "Cash and equivalents    254", "", None),
+    ]
+    table = ExtractedLineItemTable(
+        entity_name="Example", scope="consolidated", table_title="Results",
+        statement_type="income_statement", currency="USD", unit_scale="units", source_page=1,
+        columns=[TableColumn(key="year", header="2024", **FY24)],
+        rows=[TableRow(label=label, value_type="amount", cells={"year": "254"})
+              for label in ("Operating costs", "Cash and equivalents")],
+    )
+    facts = build_facts(ExtractionBundleResult(tables=[table])).facts
+    physical = "Cash and equivalents    254\nOperating costs\n\n254   Annual Report 2025"
+    check_facts(facts, nodes, [1], pdf_text={1: physical})
+    assert facts[0].checks["on_page"] == "number_only"
+    assert facts[0].checks["folio"] == "uncorroborated_label_after_footer_quarantine"
+    assert facts[1].checks["on_page"] == "passed"
+    assert nodes[0].raw_content == raw
+
+
 @pytest.mark.parametrize(
     "text,values,scales",
     [

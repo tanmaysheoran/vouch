@@ -9,6 +9,9 @@ use uuid::Uuid;
 
 use crate::filter::{build_table_proxy, has_digits, has_financial_signal, window_prose_snippets};
 
+#[path = "table_layout.rs"]
+mod table_layout;
+
 static HEADER_LINE_RE: OnceLock<Regex> = OnceLock::new();
 static FOOTNOTE_DEF_RE: OnceLock<Regex> = OnceLock::new();
 static ALIGNED_ROW_RE: OnceLock<Regex> = OnceLock::new();
@@ -137,6 +140,19 @@ pub fn parse_pdf_document(
         .with_context(|| format!("Failed to read page_count for {}", pdf_path.display()))?;
 
     let image_counts_opt = detect_substantive_images_per_page(pdf_path);
+    // Poppler is already installed alongside pdfimages. Run it once per PDF;
+    // retain the usual parser if it is unavailable or page boundaries disagree.
+    let layout = table_layout::read_command_output(
+        Command::new("pdftotext").args(["-layout", "-enc", "UTF-8"]).arg(pdf_path).arg("-"),
+        32 * 1024 * 1024,
+    );
+    let layout_pages: Vec<_> = layout.as_deref().unwrap_or("").split_terminator('\x0c').collect();
+    let use_layout = layout_pages.len() == page_count;
+    let repairs = if use_layout {
+        table_layout::rupee_repairs(pdf_path, &layout_pages)
+    } else {
+        HashMap::new()
+    };
     let mut pages = Vec::with_capacity(page_count);
     for page_idx in 0..page_count {
         let page_num = page_idx + 1;
@@ -161,8 +177,21 @@ pub fn parse_pdf_document(
             .as_ref()
             .and_then(|m| m.get(&page_num).copied())
             .unwrap_or(0);
+        let mut source_text = source_text;
+        let recovered_tables = if use_layout {
+            let physical = layout_pages[page_idx];
+            source_text = table_layout::remove_confirmed_footer(&source_text, physical);
+            if let Some(rules) = repairs.get(&page_num) {
+                source_text = table_layout::repair_currency(&source_text, rules);
+                table_layout::recover_tables(&table_layout::repair_currency(physical, rules))
+            } else {
+                table_layout::recover_tables(physical)
+            }
+        } else {
+            Vec::new()
+        };
         let alnum_count = source_text.chars().filter(|c| c.is_alphanumeric()).count();
-        if alnum_count < 30 {
+        if alnum_count < 30 && recovered_tables.is_empty() {
             if substantive_images > 0 || image_counts_opt.is_none() {
                 let image_path = render_scanned_page_png(doc_id, pdf_path, page_num, rendered_pages_dir)
                     .unwrap_or_else(|| {
@@ -182,6 +211,7 @@ pub fn parse_pdf_document(
         }
 
         let mut elements = parse_page_elements(&source_text);
+        table_layout::merge_tables(&mut elements, recovered_tables);
         if substantive_images > 0
             && (has_financial_signal(&source_text) || chart_keyword_re().is_match(&source_text))
         {
@@ -401,30 +431,14 @@ fn clean_pipe_table(raw_lines: Vec<String>) -> Option<(String, String)> {
 }
 
 pub fn parse_page_elements(page_text: &str) -> Vec<ParsedElement> {
-    // Normalize pdf_oxide markdown quirks: drop ``` fences and split inline `| |` table row joins
+    // Drop converter fences; keep empty cells between adjacent pipes.
     let mut normalized_lines: Vec<String> = Vec::new();
     for raw_line in page_text.lines() {
         let trimmed = raw_line.trim();
         if trimmed.starts_with("```") {
             continue;
         }
-        if trimmed.starts_with('|') && trimmed.contains("| |") {
-            for part in trimmed.split("| |") {
-                let p = part.trim();
-                let fixed = if p.starts_with('|') && p.ends_with('|') {
-                    p.to_string()
-                } else if p.starts_with('|') {
-                    format!("{} |", p)
-                } else if p.ends_with('|') {
-                    format!("| {}", p)
-                } else {
-                    format!("| {} |", p)
-                };
-                normalized_lines.push(fixed);
-            }
-        } else {
-            normalized_lines.push(raw_line.to_string());
-        }
+        normalized_lines.push(raw_line.to_string());
     }
 
     let lines: Vec<&str> = normalized_lines.iter().map(String::as_str).collect();
@@ -506,6 +520,7 @@ pub fn parse_page_elements(page_text: &str) -> Vec<ParsedElement> {
                     if !mid.is_empty()
                         && mid.len() <= 80
                         && !mid.starts_with('#')
+                        && mid.chars().any(char::is_alphabetic)
                         && look + 1 < lines.len()
                     {
                         let mut after_mid = look + 1;

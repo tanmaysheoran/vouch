@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+import re
 from typing import Any
 from uuid import UUID
 
@@ -9,6 +10,57 @@ import asyncpg
 from shared.config import RetrievalConfig
 from shared.db import vector_to_pg_literal
 from shared.embeddings import BaseEmbedder
+
+
+_STATEMENT_TITLE = re.compile(
+    r"^(?:(?:statement\s+[ivx]+|[ivx]+|\d+(?:\.\d+)*)(?:\([a-z]\))?[.)]?\s+)?"
+    r"(?:(?:condensed|interim|consolidated|combined|group|company|[a-z]+\s+department|unaudited)\s+)*"
+    r"(?P<kind>balance sheets?|profit (?:and|or) loss accounts?"
+    r"|(?:income|cash flows?|profit or loss|comprehensive income) statements?"
+    r"|statements?\s+of\s+(?:financial position|financial performance|income|profit (?:or|and) loss|"
+    r"operations|activities|(?:comprehensive )?income|cash[ -]flows?|"
+    r"changes in (?:equity|net assets|net position)|net (?:assets|position)|(?:net )?cost|budgetary resources))"
+    r"(?=\s*(?:$|\(|and\b|as (?:at|of)\b|for the\b))",
+    re.I,
+)
+_ROW_AMOUNT = re.compile(r"^[$€£₹¥(+-]?\s*\d[\d, .]*\)?%?$")
+_CELL_SPLIT = re.compile(r" {2,}|\|")
+_CONTENTS_LINE = re.compile(r"(?:\.\s*){3,}|(?:\s{2,}|\|)\s*(?:[A-Z]-)?\d{1,4}\s*\|?$")
+_SUPPLEMENT_ONLY = re.compile(r"\b(?:provided )?for (?:illustrative|information) purposes only\b", re.I)
+
+
+def _statement_kind(page_nodes: list[ContextNode]) -> str | None:
+    """Require a local statement title AND a multi-row amount grid."""
+    if any(_SUPPLEMENT_ONLY.search(n.raw_content) for n in page_nodes if n.node_type == "prose_snippet"):
+        return None
+    headings = [n.raw_content for n in page_nodes if n.node_type == "section"]
+    for n in page_nodes:
+        if n.node_type != "table":
+            continue
+        lines = n.raw_content.splitlines()
+        comparative_rows = sum(
+            sum(bool(_ROW_AMOUNT.fullmatch(c.strip())) for c in _CELL_SPLIT.split(line.strip(" |"))) >= 2
+            for line in lines
+        )
+        if comparative_rows < 4:
+            continue
+        caption = n.proxy_text.partition("Table: ")[2].split(" | ", 1)[0]
+        title_lines = lines[:12]
+        wrapped_titles = [
+            f"{a.strip()} {b.strip()}" for a, b in zip(title_lines, title_lines[1:]) if a.strip() and b.strip()
+        ]
+        for line in [*title_lines, *wrapped_titles, caption, *headings]:
+            title = line.strip(" #|")
+            if not _CONTENTS_LINE.search(line) and (match := _STATEMENT_TITLE.match(title)):
+                kind = match["kind"].lower().removesuffix("s")
+                if "balance sheet" in kind or "financial position" in kind:
+                    return "position"
+                if "cash flow" in kind or "cash-flow" in kind:
+                    return "cash_flow"
+                if "changes in" in kind:
+                    return "changes"
+                return "operations"
+    return None
 
 
 @dataclass
@@ -44,13 +96,19 @@ class ExtractionBundle:
     continued_from: dict[int, list[int]] = field(default_factory=dict)
     # the currency the document says it reports in, and the page that says so
     doc_currency: tuple[str, int] | None = None
+    favored_pages: tuple[int, ...] = ()
 
     def render_prompt_context(self, max_chars: int | None = None) -> str:
         limit = max_chars if max_chars is not None else self.max_chars
         parts: list[str] = [f"Document: {self.filename}"]
         total_len = len(parts[0])
         seen: set[UUID] = set()
-        for n in sorted(self.nodes, key=lambda x: x.sort_key):
+        nodes = sorted(self.nodes, key=lambda n: n.sort_key)
+        if self.favored_pages and sum(len(n.raw_content) + len(n.section_path or "") + 85 for n in nodes) + total_len > limit:
+            # Keep the printed order under budget. In an overfull bundle, a
+            # distant footnote or narrative block must not hide the statement.
+            nodes.sort(key=lambda n: (n.page_num not in self.favored_pages, n.node_type != "table"))
+        for n in nodes:
             if n.node_id in seen:
                 continue
             seen.add(n.node_id)
@@ -158,7 +216,7 @@ async def assemble_document_bundles(
             for r in fallback_rows:
                 candidate_ids.add(r["node_id"])
 
-    if not candidate_ids:
+    if not candidate_ids and is_small_doc:
         return []
 
     all_nodes_rows = await conn.fetch(
@@ -333,6 +391,11 @@ async def assemble_document_bundles(
         return bundles
 
     # 3. Large documents: controlled page-centric bundles preserving full page headers/tables + 1-hop footnotes
+    statement_pages = {
+        p: kind
+        for p, ids in nodes_by_page.items()
+        if (kind := _statement_kind([node_map[nid] for nid in ids]))
+    }
     cand_pages = sorted({node_map[nid].page_num for nid in candidate_ids if nid in node_map})
     page_scores: dict[int, float] = {}
     for p in cand_pages:
@@ -370,6 +433,25 @@ async def assemble_document_bundles(
         key=lambda win: max((page_scores.get(p, 0.0) for p in win), default=0.0),
         reverse=True,
     )[: retrieval_cfg.max_bundles_per_doc]
+    # Reserve a bounded share of the existing budget for statement families
+    # that did not make semantic selection. Leave room for notes and narrative.
+    reserve = retrieval_cfg.max_bundles_per_doc // 3
+    for p, kind in sorted(statement_pages.items(), key=lambda item: (-page_scores.get(item[0], 0.0), item[0])):
+        if not reserve:
+            break
+        if any(statement_pages.get(q) == kind for win in scored_windows for q in win):
+            continue
+        if len(scored_windows) >= retrieval_cfg.max_bundles_per_doc:
+            replace = next(
+                (i for i in range(len(scored_windows) - 1, -1, -1)
+                 if not any(q in statement_pages for q in scored_windows[i])),
+                None,
+            )
+            if replace is None:
+                break
+            scored_windows.pop(replace)
+        scored_windows.append([p])
+        reserve -= 1
     scored_windows.sort(key=lambda win: win[0])
 
     bundles = []
@@ -411,6 +493,7 @@ async def assemble_document_bundles(
                 has_table=any(n.node_type == "table" for n in b_nodes),
                 max_chars=retrieval_cfg.max_chars_per_bundle,
                 continued_from=_continued_from(bundle_node_ids),
+                favored_pages=tuple(p for p in win_pages if p in statement_pages),
             )
         )
 

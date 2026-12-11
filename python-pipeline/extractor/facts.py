@@ -1045,7 +1045,7 @@ def _is_per_unit(unit: str | None, label: str | None) -> bool:
 _SCALE_CAPTION_RES = [
     re.compile(r"[\(\[]\s*(?:in\s+)?(?:[$€£¥₹`]|us\$|rs\.?|inr|usd|eur|gbp|jpy)?\s*(?:in\s+)?"
                r"(thousands?|millions?|billions?|trillions?|crores?|lakhs?|mn|bn)\b", re.I),
-    re.compile(r"\b(?:dollars|rupees|euros|yen|pounds|amounts?|figures|expressed|presented)\s+in\s+"
+    re.compile(r"\b(?:dollars?|rupees?|euros?|yen|pounds?|amounts?|figures|expressed|presented)\s+in\s+"
                r"(thousands|millions|billions|trillions|crores|lakhs)\b", re.I),
     re.compile(r"\bin\s+(thousands|millions|billions|trillions)\s+of\s+(?:u\.?s\.?\s+)?(?:dollars|rupees|euros|yen|pounds)\b", re.I),
 ]
@@ -1187,6 +1187,27 @@ def _lines_of(text: str | None) -> list[PageLine]:
     return [_page_line(t) for t in (text or "").splitlines() if t.strip()]
 
 
+_RUNNING_FOOTER_RE = re.compile(
+    r"^(?:(?P<left>\d{1,4}) {3,}(?P<left_caption>.*\b(?:annual|financial|integrated)\s+report\b.*)"
+    r"|(?P<right_caption>.*\b(?:annual|financial|integrated)\s+report\b.*?) {3,}(?P<right>\d{1,4}))$",
+    re.I,
+)
+
+
+def _folio_evidence(text: str) -> tuple[str, Decimal, re.Pattern[str]] | None:
+    """Identify a running footer in physical layout, and its exact fused form
+    in a converter node. Never match the folio number outside that span."""
+    body, separator, footer = text.rstrip().rpartition("\n")
+    if not separator or not body.endswith("\n") or not (match := _RUNNING_FOOTER_RE.fullmatch(footer.strip())):
+        return None
+    number = match["left"] or match["right"]
+    caption = match["left_caption"] or match["right_caption"]
+    parts = [re.escape(piece) for piece in caption.split()]
+    parts.insert(0 if match["left"] else len(parts), re.escape(number))
+    fused = re.compile(r"(?<![\w.,])" + r"[ \t]+".join(parts) + r"(?=[ \t|*]*$)", re.M)
+    return body, Decimal(number), fused
+
+
 def page_text_from_nodes(nodes: Iterable[Any], bundle_pages: Iterable[int],
                          pdf_text: dict[int, str] | None = None) -> PageText:
     lines: dict[int, list[list[PageLine]]] = {}
@@ -1242,7 +1263,8 @@ def _number_index(page_seqs: list[list[PageLine]]) -> dict[Decimal, list[tuple[i
 
 
 def _locate(target: Decimal, label: set[str], page_seqs: list[list[PageLine]], prose: bool,
-            pdf_seq_start: int, index: dict[Decimal, list[tuple[int, int]]] | None = None) -> Located:
+            pdf_seq_start: int, index: dict[Decimal, list[tuple[int, int]]] | None = None,
+            *, quarantined_folio: bool = False) -> Located:
     """Where `target` is printed on a page relative to the words of its label.
 
     label        on the same line as enough of the label's words (half of them, at least one);
@@ -1267,6 +1289,12 @@ def _locate(target: Decimal, label: set[str], page_seqs: list[list[PageLine]], p
             bare_edges = False
         if not label:
             continue
+        if quarantined_folio:
+            # On a page with a competing footer occurrence, don't let
+            # proximity attach the same amount from another row to its label.
+            if label <= line.words:
+                return Located("label", source=source, window=line.text)
+            continue
         window = set(line.words)
         prev = seq[i - 1] if i > 0 else None
         if prose:
@@ -1284,7 +1312,9 @@ def _locate(target: Decimal, label: set[str], page_seqs: list[list[PageLine]], p
             if lead and 0 < len(lead.group(1).split()) <= 4:
                 return Located("label", completion=lead.group(1).strip(), source=source, window=line.text)
     if not seen:
-        return Located("absent")
+        return Located("folio" if quarantined_folio else "absent")
+    if quarantined_folio:
+        return Located("number_only", source="quarantined_folio")
     if label and not bare_edges:
         return Located("number_only")
     return Located("folio" if bare_edges else "number_only")
@@ -1454,6 +1484,177 @@ def _settle_printed_sign(f: CandidateFact, quoted: list[ParsedNumber]) -> None:
         f.checks.setdefault("sign", "as_printed")
 
 
+_LAYOUT_CELL_RE = re.compile(r"\S(?: ?\S)*")
+_FISCAL_PARENT_RE = re.compile(r"\bFY\s*(20\d{2}|\d{2})\s*[-–—/]\s*(20\d{2}|\d{2})\b", re.I)
+_FISCAL_CLAIM_RE = re.compile(
+    r"(?<![\w/–—-])(?:FY\s*)?(20\d{2}|\d{2})\s*[-–—/]\s*(20\d{2}|\d{2})(?![\w/–—-])", re.I
+)
+_QUARTER_LEAF_RE = re.compile(r"\bQ[1-4]\b", re.I)
+_TRANSLATION_RE = re.compile(r"\b(?:convenience\s+)?translat(?:ion|ed)\b", re.I)
+_SHARED_SCALE_RE = re.compile(
+    r"\b(?:all (?:amounts|figures|columns|values)|(?:both|all) currencies)\b[^.;:\n]{0,60}?"
+    r"\bin\s+(thousands?|millions?|billions?|trillions?|crores?|lakhs?|units)\b", re.I
+)
+
+
+def _layout_columns(blocks: list[str]) -> dict[tuple[str, Decimal], list[tuple[tuple[str, ...], float]]]:
+    """Bind header evidence to a unique printed label/value cell, never to a
+    model column index or just a year appearing somewhere on the page."""
+    matches: dict[tuple[str, Decimal], list[tuple[tuple[str, ...], float]]] = {}
+    for block in blocks:
+        lines = block.splitlines()
+        first_row: int | None = None
+        for i, line in enumerate(lines):
+            cells = list(_LAYOUT_CELL_RE.finditer(line))
+            if len(cells) < 3:
+                continue
+            values = [(m, read_cell(m[0]).number) for m in cells[1:]]
+            if sum(v is not None for _, v in values) < 2:
+                continue
+            if all(v is None or re.fullmatch(r"(?:19|20)\d{2}", m[0]) for m, v in values):
+                continue
+            if first_row is None:
+                first_row = i
+            label = normalize_label(cells[0][0].rstrip(" ."))
+            if not label:
+                continue
+            for m, value in values:
+                if value is not None:
+                    matches.setdefault((label, value.value), []).append(
+                        (tuple(lines[max(0, first_row - 15):first_row]), (m.start() + m.end()) / 2)
+                    )
+    return matches
+
+
+def _fiscal_range(match: re.Match[str]) -> tuple[int, int]:
+    start, end = match.groups()
+    return int(start) + (2000 if len(start) == 2 else 0), int(end) + (2000 if len(end) == 2 else 0)
+
+
+def _aligned_quarter_dates(header: tuple[str, ...], leaf_row: int, leaf_x: int) -> tuple[set[date], set[date]]:
+    """Only dates printed inline or in a comparative date tier can
+    resolve a day. A date in a report title does not identify a leaf."""
+    starts: set[date] = set()
+    ends: set[date] = set()
+    for i, line in enumerate(header):
+        if abs(i - leaf_row) > 3:
+            continue
+        dated = [(m, dates) for m in _LAYOUT_CELL_RE.finditer(line)
+                 if (dates := period_evidence(m[0])[0])]
+        for cell, dates in dated:
+            inline = _QUARTER_LEAF_RE.search(cell[0])
+            inline_leaf = i == leaf_row and inline and cell.start() + inline.start() == leaf_x
+            comparative = len(dated) >= 2 and cell.start() - 3 <= leaf_x < cell.end() + 3
+            if not (inline_leaf or comparative):
+                continue
+            qualifier = line[:dated[0][0].start()] + " " + cell[0]
+            if len(dates) == 2 and re.search(r"\bfrom\b.+\b(?:to|through)\b", qualifier, re.I):
+                starts.add(min(dates))
+                ends.add(max(dates))
+            elif re.search(r"\b(?:start(?:ing)?|beginn?ing)\b", qualifier, re.I):
+                starts.update(dates)
+            else:
+                ends.update(dates)
+    return starts, ends
+
+
+def _check_layout_period(f: CandidateFact, header: tuple[str, ...], center: float) -> None:
+    claim = f.column_header or ""
+    leaf = _QUARTER_LEAF_RE.search(claim)
+    if not leaf or f.checks.get("period_header") == "failed":
+        return
+    for i, line in enumerate(header):
+        leaves = list(_QUARTER_LEAF_RE.finditer(line))
+        if len(leaves) < 2:
+            continue
+        for parent_line in reversed(header[max(0, i - 5):i]):
+            parents = list(_FISCAL_PARENT_RE.finditer(parent_line))
+            if len(parents) < 2:
+                continue
+            f.checks["period_header"] = "not_stated"
+            columns = [m for m in leaves if abs(center - (m.start() + m.end()) / 2) <= 5]
+            if len(columns) != 1:
+                return
+            printed_leaf = columns[0]
+            # Treat the tier as spans only when every parent has a unique
+            # left edge aligned to a printed leaf and the first span starts
+            # at the first leaf. Centered or irregular tiers stay unknown.
+            edges = [[m.start() for m in leaves if abs(parent.start() - m.start()) <= 3] for parent in parents]
+            if any(len(edge) != 1 for edge in edges):
+                return
+            starts = [edge[0] for edge in edges]
+            if starts != sorted(set(starts)) or starts[0] != leaves[0].start():
+                return
+            i_parent = max(i for i, start in enumerate(starts) if start <= printed_leaf.start())
+            parent = parents[i_parent]
+            lo, hi = _fiscal_range(parent)
+            assertions = (claim, f.period_label or "")
+            fiscal = {_fiscal_range(m) for text in assertions for m in _FISCAL_CLAIM_RE.finditer(text)}
+            quarters = {m[0].upper() for text in assertions for m in _QUARTER_LEAF_RE.finditer(text)}
+            starts, ends = _aligned_quarter_dates(header, i, printed_leaf.start())
+            claimed_dates = set().union(*(period_evidence(text)[0] for text in assertions))
+            verified_start = next(iter(starts)) if len(starts) == 1 else None
+            verified_end = next(iter(ends)) if len(ends) == 1 else None
+            if (
+                quarters != {printed_leaf[0].upper()}
+                or (fiscal and fiscal != {(lo, hi)})
+                or not lo <= f.period_start.year <= hi
+                or not lo <= f.period_end.year <= hi
+                or (f.checks.get("period_source") == "column" and f.granularity != "quarter")
+                or (verified_start is not None and f.period_start != verified_start)
+                or (verified_end is not None and (f.period_end != verified_end
+                    or (claimed_dates and not claimed_dates <= {d for d in (verified_start, verified_end) if d})))
+            ):
+                f.checks["period_header"] = "failed"
+                stated = f" ending {verified_end}" if verified_end else ""
+                f.fail("period_header", f"printed column is {parent[0]} {printed_leaf[0]}{stated}; "
+                       f"model asserted {claim!r}, {f.period_label!r}, ending {f.period_end}")
+            elif verified_end is not None and hi == lo + 1 and f.checks.get("period_source") == "column":
+                f.checks["period_header"] = "passed"
+            return
+
+
+def _layout_translation_units(header: tuple[str, ...], center: float) -> tuple[str | None, str | None, bool]:
+    """A table-wide currency caption can be overridden by an aligned
+    translation header, but a currency outside either scope is ambiguous."""
+    groups = [
+        (i, m.start(), m.end())
+        for i, line in enumerate(header)
+        for m in _LAYOUT_CELL_RE.finditer(line)
+        if _TRANSLATION_RE.search(m[0])
+    ]
+    aligned_groups = [group for group in groups if group[1] > 8]
+    if len(aligned_groups) != 1:
+        return None, None, bool(aligned_groups)
+    i, start, end = aligned_groups[0]
+    translated = " ".join(
+        m[0] for line in header[max(0, i - 1):i + 3] for m in _LAYOUT_CELL_RE.finditer(line)
+        if start - 7 <= m.start() <= end
+    )
+    translations, _ = currencies_in_text(translated)
+    if len(translations) != 1:
+        return None, None, True
+    base_caption = " ".join(
+        line.strip() for line in header[:i]
+        if _REPORTING_CURRENCY_RES[-1].match(line.strip())
+    )
+    if start - 3 <= center <= end + 4:
+        caption, codes = translated, translations
+    elif center < start - 8:
+        caption = base_caption
+        codes, _ = currencies_in_text(caption)
+    else:
+        return None, None, True
+    scales = printed_scales(caption)
+    if not scales:
+        for line in header:
+            if (match := _SHARED_SCALE_RE.search(line)) and not currencies_in_text(line)[0]:
+                word = match[1].lower().rstrip("s")
+                scales.add(_CAPTION_SCALE.get(word, word + "s"))
+    return (next(iter(codes)) if len(codes) == 1 else None,
+            next(iter(scales)) if len(scales) == 1 else None, True)
+
+
 def check_facts(facts: list[CandidateFact], nodes: list[Any], bundle_pages: list[int],
                 page_nodes: list[Any] | None = None, pdf_text: dict[int, str] | None = None,
                 doc_currency: tuple[str, int] | None = None) -> None:
@@ -1475,24 +1676,61 @@ def check_facts(facts: list[CandidateFact], nodes: list[Any], bundle_pages: list
     bundle_page_set = set(bundle_pages) | {n.page_num for n in nodes}
     seen = {n.node_id for n in nodes}
     text_nodes = list(nodes) + [n for n in page_nodes or [] if n.node_id not in seen]
+    folios = {page: evidence for page, text in (pdf_text or {}).items()
+              if (evidence := _folio_evidence(unicodedata.normalize("NFKC", text)))}
     page_text = page_text_from_nodes(text_nodes, bundle_page_set)
+    fused_labels: dict[int, list[set[str]]] = {}
+    if folios:
+        # Work on validation lines only; keep the original converter nodes,
+        # document prompt and printed amounts in other rows intact.
+        for page, (_, _, span) in folios.items():
+            for seq in page_text.lines.get(page, []):
+                for i, line in enumerate(seq):
+                    cleaned = span.sub("", line.text)
+                    if cleaned != line.text:
+                        seq[i] = _page_line(cleaned)
+                        fused_labels.setdefault(page, []).append(seq[i].words)
     pdf_start: dict[int, int] = {p: len(seqs) for p, seqs in page_text.lines.items()}
     for page, text in (pdf_text or {}).items():
-        seq = _lines_of(unicodedata.normalize("NFKC", text))
+        seq = _lines_of(folios[page][0] if page in folios else unicodedata.normalize("NFKC", text))
         if seq:
             pdf_start.setdefault(page, 0)
             page_text.lines.setdefault(page, []).append(seq)
             page_text.image_only.discard(page)
     page_text.pages = bundle_page_set
     types_by_page: dict[int, set[str]] = {}
+    layout_blocks: dict[int, list[str]] = {}
     for n in text_nodes:
         types_by_page.setdefault(n.page_num, set()).add(n.node_type)
+        if (n.node_type == "table" and n.raw_content.startswith("```text\n")
+                and (_FISCAL_PARENT_RE.search(n.raw_content) or _TRANSLATION_RE.search(n.raw_content))):
+            layout_blocks.setdefault(n.page_num, []).append(n.raw_content)
+    columns_by_page = {p: _layout_columns(blocks) for p, blocks in layout_blocks.items()}
+    fiscal_tier_pages = {
+        page for page, blocks in layout_blocks.items()
+        if any(len(list(_FISCAL_PARENT_RE.finditer(line))) >= 2
+               for block in blocks for line in block.splitlines())
+    }
+    translation_pages = {
+        page for page, columns in columns_by_page.items()
+        if any(_layout_translation_units(header, center)[2]
+               for matches in columns.values() for header, center in matches)
+    }
 
     indexes = {page: _number_index(seqs) for page, seqs in page_text.lines.items()}
+    mixed_currency_pages = {
+        page for page, seqs in page_text.lines.items()
+        if len(currencies_in_text(" ".join(ln.text.strip() for seq in seqs for ln in seq))[0]) >= 2
+    }
 
     def locate(f: CandidateFact, page: int, target: Decimal, label: set[str]) -> Located:
+        number_positions = indexes.get(page, {})
+        quarantined = (page in folios and folios[page][1] == target and (
+            target not in number_positions
+            or any(label and len(label & words) * 2 >= len(label) for words in fused_labels.get(page, ()))
+        ))
         return _locate(target, label, page_text.lines.get(page, []), f.origin == "observation",
-                       pdf_start.get(page, 0), indexes.get(page, {}))
+                       pdf_start.get(page, 0), number_positions, quarantined_folio=quarantined)
 
     for f in facts:
         # quote agrees with value (free-standing observations; table cells are parsed from the quote)
@@ -1559,6 +1797,8 @@ def check_facts(facts: list[CandidateFact], nodes: list[Any], bundle_pages: list
                     f.checks["label"] = "completed_from_page"
         elif here.how == "number_only":
             f.checks["on_page"] = "number_only"
+            if here.source == "quarantined_folio":
+                f.checks["folio"] = "uncorroborated_label_after_footer_quarantine"
         elif here.how == "folio":
             f.checks["on_page"] = "failed"
             f.fail("page_folio", f"{f.raw_display!r} occurs on page {f.source_page} only as the printed page number")
@@ -1568,8 +1808,46 @@ def check_facts(facts: list[CandidateFact], nodes: list[Any], bundle_pages: list
             f.checks["on_page"] = "failed"
             f.fail("not_on_page", f"{f.raw_display!r} is not in the text of page {f.source_page}")
         page_str = "\n".join(ln.text for seq in page_text.lines.get(f.source_page, []) for ln in seq)
-        check_scale(f, page_str)
-        check_currency(f, page_str, doc_currency)
+        mixed_currency = f.source_page in mixed_currency_pages
+        currency, scale, is_translation = None, None, False
+        physical = []
+        if f.origin == "table_cell" and here.how == "label":
+            physical = columns_by_page.get(f.source_page, {}).get((normalize_label(f.line_label), f.value_raw), [])
+            if len(physical) == 1:
+                header, center = next(iter(physical))
+                _check_layout_period(f, header, center)
+                currency, scale, is_translation = _layout_translation_units(header, center)
+            elif (f.source_page in fiscal_tier_pages and _QUARTER_LEAF_RE.search(f.column_header or "")
+                  and f.checks.get("period_header") != "failed"):
+                f.checks["period_header"] = "not_stated"
+            if len(physical) > 1:
+                is_translation = any(_layout_translation_units(header, center)[2] for header, center in physical)
+        needs_column_scale = is_translation
+        if f.origin == "table_cell" and not physical:
+            needs_column_scale = (f.source_page in translation_pages or
+                                  (_TRANSLATION_RE.search(page_str) is not None and mixed_currency))
+        if not needs_column_scale:
+            check_scale(f, page_str)
+        elif f.value_type == "amount" and f.checks.get("scale_source") == "table":
+            if scale:
+                f.unit_scale = scale
+                f.value_normalized = f.value_raw * UNIT_MULTIPLIERS[scale]
+                f.checks["scale"] = "stated_on_page"
+            else:
+                # Retain the provisional model value for review, without
+                # normalizing it using another column's currency caption.
+                f.checks["scale"] = "not_stated_for_column"
+        if mixed_currency and len(physical) != 1 and f.value_type not in NO_CURRENCY_TYPES:
+            quoted_codes, _ = currencies_in_text(f.raw_display)
+            local_quote = (f.origin == "observation"
+                           and " ".join(f.raw_display.split()) in " ".join(here.window.split()))
+            f.currency = next(iter(quoted_codes)) if local_quote and len(quoted_codes) == 1 else None
+            f.checks["currency"] = "stated_on_page" if f.currency else "ambiguous_column"
+        elif is_translation and f.value_type not in NO_CURRENCY_TYPES and not currencies_in_text(f.raw_display)[0]:
+            f.currency = currency
+            f.checks["currency"] = "stated_on_page" if currency else "not_stated"
+        else:
+            check_currency(f, page_str, doc_currency)
 
 
 def _signed(display: str | None) -> bool:
@@ -1686,6 +1964,8 @@ def verification(checks: dict[str, Any], needs_review: bool = False) -> tuple[in
         why.append(f"scope:{checks.get('scope')}")
     if checks.get("unit") == "missing":
         why.append("unit:missing")
+    if checks.get("scale") == "not_stated_for_column":
+        why.append("scale:not_stated_for_column")
     if any(v == "failed" for k, v in checks.items() if k not in ("table_total",)):
         why.append("failed_check")
     if checks.get("table_total") == "failed":

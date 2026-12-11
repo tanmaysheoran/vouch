@@ -81,6 +81,11 @@ pub fn build_document_graph(pages: Vec<ParsedPage>) -> (Vec<DocumentNode>, Vec<D
                 } => {
                     let node_id = Uuid::new_v4();
                     let numbers = extract_numbers(&markdown);
+                    let section_path = if markdown.starts_with("```text\n") && !caption.is_empty() {
+                        Some(caption.clone())
+                    } else {
+                        current_section_path.clone()
+                    };
                     if let Some(sec_id) = current_section_id {
                         edges.push(DocumentEdge {
                             source_node_id: sec_id,
@@ -115,7 +120,7 @@ pub fn build_document_graph(pages: Vec<ParsedPage>) -> (Vec<DocumentNode>, Vec<D
                         page_num: page.page_num,
                         node_type: "table",
                         parent_node_id: current_section_id,
-                        section_path: current_section_path.clone(),
+                        section_path,
                         raw_content: markdown,
                         proxy_text,
                         extracted_numbers: numbers,
