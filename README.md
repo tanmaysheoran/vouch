@@ -48,8 +48,8 @@
 ## Swapping Models or Embeddings
 
 Edit `config/models.yaml`:
-- **LLM:** Primary extraction, fallback reasoning, triage, vision, and formula discovery default to GPT-6.2 Sol via `openai/sol-6-2` (Azure OpenAI-compatible deployment `sol-6-2`). Override each role with `llm.primary_model`, `llm.fallback_reasoning_model`, `llm.triage_model`, `llm.vision_model`, or `llm.formula_inference_model`. Python also accepts an alternate YAML path through `VOUCH_CONFIG_PATH`.
-- **Usage:** Stored LLM costs are token-rate estimates at the requested deployment's catalog rate, without cache discounts. A null `cost_usd` means an exact rate or usage was unavailable. The `sol-6-2` alias has no exact entry in the bundled catalog; canonical GPT-6.2 Sol rates can be used for budgeting, but the deployment's billing is unverified.
+- **LLM:** Primary extraction, fallback reasoning, triage, vision, and formula discovery default to GPT-6.2 Sol via `openai/gpt-6.2-sol` (Azure deployment `gpt-6.2-sol`). Override each role with `llm.primary_model`, `llm.fallback_reasoning_model`, `llm.triage_model`, `llm.vision_model`, or `llm.formula_inference_model`. Python also accepts an alternate YAML path through `VOUCH_CONFIG_PATH`.
+- **Usage:** Stored LLM costs are token-rate estimates at the requested deployment's catalog rate, without cache discounts. A null `cost_usd` means an exact rate or usage was unavailable.
 - **Embeddings:** Set `embeddings.provider` to `local_fastembed`, `ollama`, `openai_compatible`, or `litellm`. If switching to a model with a different vector dimension, run `db/scripts/alter_embedding_dim.sql` and trigger `POST /api/v1/admin/reindex-embeddings`.
 
 ## Running Verification Tests

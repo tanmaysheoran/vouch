@@ -55,7 +55,7 @@ def _client(mode: str, directory) -> ModelAgnosticLLMClient:
 
 @pytest.mark.parametrize("config_source", ["yaml", "missing", "override"])
 async def test_live_request_models(monkeypatch, tmp_path, config_source) -> None:
-    sol = "openai/sol-6-2"
+    sol = "openai/gpt-6.2-sol"
     roles = {
         "primary": "primary_model",
         "triage": "triage_model",

@@ -8,7 +8,7 @@ from typing import Any
 import yaml
 
 
-DEFAULT_LLM_MODEL = "openai/sol-6-2"
+DEFAULT_LLM_MODEL = "openai/gpt-6.2-sol"
 
 
 @dataclass
