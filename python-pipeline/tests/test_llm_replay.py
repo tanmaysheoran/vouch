@@ -116,8 +116,6 @@ async def test_replay_reraises_recorded_failures_with_the_same_message(tmp_path)
 
 
 async def test_real_model_recording_replays_in_mock_mode_without_calling_a_model(tmp_path) -> None:
-    from types import SimpleNamespace
-
     from extractor.schemas import ExtractedEntity, ExtractionBundleResult
 
     canned = ExtractionBundleResult(entities=[ExtractedEntity(name="Recorded Corp", entity_type="company")])
@@ -141,6 +139,44 @@ async def test_real_model_recording_replays_in_mock_mode_without_calling_a_model
     assert replayed == canned
     assert usage["prompt_tokens"] == 1234
     assert calls == [LLMConfig().primary_model]
+
+
+async def test_formula_key_matches_live_prompt_and_remaps_refinement(tmp_path) -> None:
+    import json
+
+    from extractor.formula_engine.discovery import FormulaDiscoveryResponse, ProposedFormula
+
+    def context(formula_id: str) -> dict:
+        return {
+            "existing_formulas": [{"formula_id": formula_id, "name": "old", "expression": "revenue"}],
+            "sample_observations": [],
+        }
+
+    async def fake_create_with_completion(**kwargs):
+        prompt = kwargs["messages"][1]["content"]
+        reference = json.loads(prompt)["existing_formulas"][0]["formula_id"]
+        assert reference == "<id0>"
+        response = FormulaDiscoveryResponse(formulas=[ProposedFormula(
+            name="refined", target_metric_code="total_revenue", expression="revenue",
+            refines_formula_id=reference,
+        )])
+        return response, SimpleNamespace(usage=SimpleNamespace(prompt_tokens=10, completion_tokens=5))
+
+    cfg = LLMConfig(replay_mode="record", replay_dir=str(tmp_path))
+    recorder = ModelAgnosticLLMClient(cfg)
+    recorder._client = SimpleNamespace(
+        chat=SimpleNamespace(completions=SimpleNamespace(create_with_completion=fake_create_with_completion))
+    )
+    first, second = str(uuid.uuid4()), str(uuid.uuid4())
+    recorded, _ = await recorder.infer_formulas(context(first))
+    assert recorded.formulas[0].refines_formula_id == first
+    entry = json.loads(next(tmp_path.glob("*.json")).read_text())
+    assert json.loads(entry["prompt"])["existing_formulas"][0]["formula_id"] == "<id0>"
+
+    cfg.replay_mode = "replay"
+    replayed, usage = await ModelAgnosticLLMClient(cfg).infer_formulas(context(second))
+    assert replayed.formulas[0].refines_formula_id == second
+    assert usage["prompt_tokens"] == 10
 
 
 def test_replay_is_off_by_default() -> None:

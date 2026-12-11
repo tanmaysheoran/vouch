@@ -12,8 +12,7 @@ import asyncpg
 from pydantic import BaseModel, Field
 
 from extractor.formula_engine.backtester import backtest_all_candidates, backtest_formula, is_within_tolerance
-from extractor.formula_engine.evaluator import FormulaEvaluationError
-from extractor.formula_engine.evaluator import FormulaSyntaxError, SafeFormulaEvaluator
+from extractor.formula_engine.evaluator import FormulaEvaluationError, FormulaSyntaxError, SafeFormulaEvaluator
 
 logger = logging.getLogger(__name__)
 MAX_CONTEXT_METRICS = 180
