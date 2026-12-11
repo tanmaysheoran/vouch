@@ -34,7 +34,6 @@ from extractor.schemas import UNIT_MULTIPLIERS, ExtractionBundleResult
 NON_SCALED_TYPES = {"per_share", "percent", "ratio", "percent_change"}
 NO_CURRENCY_TYPES = {"percent", "ratio", "count", "percent_change"}
 NOT_NUMERIC_TYPES = {"date", "text"}
-CHECKS_THAT_VERIFY = ("quote", "on_page", "table_total", "formula", "reviewer")
 
 _MINUS = "-\u2212\u2013\u2014\u2012"
 _CURRENCY_SYMBOLS = "$€£¥₹₩₽₺₫฿"
@@ -1049,6 +1048,7 @@ class Located:
     how: str  # label | number_only | folio | absent
     completion: str | None = None  # text that continues a truncated label on the page
     source: str | None = None
+    window: str = ""  # the lines the number and its label were found on
 
 
 def _locate(target: Decimal, label: set[str], page_seqs: list[list[PageLine]], prose: bool,
@@ -1087,11 +1087,12 @@ def _locate(target: Decimal, label: set[str], page_seqs: list[list[PageLine]], p
                 if i > 1 and not prev.numbers and not (prev.words - label):
                     window |= seq[i - 2].words
             if len(label & window) >= need:
-                return Located("label", source=source)
+                around = seq[max(0, i - 1): i + 2] if prose else [line]
+                return Located("label", source=source, window="\n".join(ln.text for ln in around))
             if not prose and prev is not None and not prev.numbers and len(label & prev.words) >= need:
                 lead = _LEADING_TEXT_RE.match(line.text)
                 if lead and 0 < len(lead.group(1).split()) <= 4:
-                    return Located("label", completion=lead.group(1).strip(), source=source)
+                    return Located("label", completion=lead.group(1).strip(), source=source, window=line.text)
     if not seen:
         return Located("absent")
     if label and not bare_edges:
@@ -1336,6 +1337,11 @@ def check_facts(facts: list[CandidateFact], nodes: list[Any], bundle_pages: list
         if here.how == "label":
             f.checks["on_page"] = "passed"
             f.checks["on_page_source"] = here.source
+            if f.origin == "observation":
+                # prose has no column header: the sentence around the figure must name its period
+                dates, years, fiscal = period_evidence(here.window)
+                ok = f.period_end in dates or f.period_end.year in (years | ({y + 1 for y in years} if fiscal else set()))
+                f.checks["period_header"] = "passed" if ok else "not_stated"
             if f.origin == "table_cell":
                 completion = here.completion or _complete_label(f.line_label, page_text.lines.get(f.source_page, []))
                 if completion and normalize_label(completion) not in normalize_label(f.line_label):
@@ -1437,10 +1443,50 @@ def coverage_issue(result: ExtractionBundleResult, facts: list[CandidateFact], n
     return None
 
 
-def verification_summary(checks: dict[str, str]) -> bool:
-    """True if at least one verifying check passed and none failed."""
-    vals = [checks.get(k) for k in CHECKS_THAT_VERIFY]
-    return any(v == "passed" for v in vals) and not any(v == "failed" for v in checks.values())
+VERIFIED_CURRENCY = ("stated_on_page", "document", "from_page", "not_applicable")
+
+
+def verification(checks: dict[str, Any], needs_review: bool = False) -> tuple[int, list[str]]:
+    """How far a stored row is verified, and why not further.
+
+    0  unverified   any of the conditions below fails
+    1  verified     the value agrees with its quote (a table cell is its own quote), the number
+                    is printed on its page next to its label, its period agrees with its column
+                    header (for prose: the sentence names it), its currency is stated on the page
+                    or by the document (or it has none), its sign is the printed one, and no check
+                    failed or flagged it for review
+    2  tied         verified, and a table total ties or an active formula passes with it
+    A reviewer's approval makes a row verified. 'The digits occur on the page' alone is level 0."""
+    if checks.get("reviewer") == "passed":
+        tied = checks.get("table_total") == "passed" or checks.get("formula") == "passed"
+        return (2 if tied else 1), []
+    why: list[str] = []
+    if checks.get("quote") not in ("from_cell", "passed"):
+        why.append("quote")
+    if checks.get("on_page") != "passed":
+        why.append(f"on_page:{checks.get('on_page')}")
+    if checks.get("period_header") != "passed":
+        why.append(f"period:{checks.get('period_header')}")
+    currency = str(checks.get("currency") or "")
+    if not (currency in VERIFIED_CURRENCY or currency.startswith("inherited_from_document")):
+        why.append(f"currency:{currency}")
+    if checks.get("sign") == "direction_in_words":
+        why.append("sign:direction_in_words")
+    if any(v == "failed" for k, v in checks.items() if k not in ("table_total",)):
+        why.append("failed_check")
+    if checks.get("table_total") == "failed":
+        why.append("table_total:failed")
+    if needs_review:
+        why.append("needs_review")
+    if why:
+        return 0, why
+    tied = checks.get("table_total") == "passed" or checks.get("formula") == "passed"
+    return (2 if tied else 1), []
+
+
+def verification_summary(checks: dict[str, Any]) -> bool:
+    """True if the row is verified (level 1 or 2)."""
+    return verification(checks)[0] >= 1
 
 
 def feedback_lines(facts: list[CandidateFact], issues: list[Any], limit: int = 40) -> list[str]:

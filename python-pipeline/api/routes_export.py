@@ -28,6 +28,7 @@ async def export_data(
     period_start: date | None = Query(None),
     period_end: date | None = Query(None),
     verified_only: bool = Query(False),
+    min_verification_level: int = Query(0, ge=0, le=2),
     include_provenance: bool = Query(True),
 ) -> Response:
     pool = request.app.state.pool
@@ -42,6 +43,7 @@ async def export_data(
             period_start=period_start,
             period_end=period_end,
             verified_only=verified_only,
+            min_verification_level=min_verification_level,
             include_provenance=True,
             limit=None,
         )

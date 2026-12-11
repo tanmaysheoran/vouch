@@ -9,7 +9,7 @@ from uuid import UUID
 
 import asyncpg
 
-from extractor.facts import CandidateFact, fact_key, printed_key, table_key
+from extractor.facts import CandidateFact, fact_key, printed_key, table_key, verification
 from extractor.formula_engine.validator import (
     FormulaValidationReport,
     persist_formula_evaluations,
@@ -225,6 +225,8 @@ async def promote_bundle_to_core(
                         SET needs_review = TRUE,
                             review_reasons = CASE WHEN 'readings_disagree' = ANY(review_reasons) THEN review_reasons
                                                   ELSE array_append(review_reasons, 'readings_disagree') END,
+                            verification_level = 0,
+                            unverified_reasons = array_append(unverified_reasons, 'needs_review'),
                             updated_at = now()
                         WHERE observation_id = $1
                         """,
@@ -233,6 +235,7 @@ async def promote_bundle_to_core(
                 continue
             touched_keys.append(key)
             checks = dict(fact.checks)
+            level, unverified = verification(checks, needs_review=bool(fact.review_reasons))
             formula_status = {"passed": "passed", "failed": "failed"}.get(checks.get("formula", ""), "not_applicable")
             obs_id = await conn.fetchval(
                 """
@@ -244,11 +247,13 @@ async def promote_bundle_to_core(
                     source_extraction_id, source_doc_id, source_page,
                     math_verified, formula_check_status,
                     fact_key, line_label, dimensions, scope, value_type, origin, checks,
-                    needs_review, review_reasons, display_label, printed_key
+                    needs_review, review_reasons, display_label, printed_key,
+                    verification_level, unverified_reasons
                 )
                 VALUES (
                     $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14::jsonb,
-                    $15, $16, $17, $18, $19, $20, $21, $22::jsonb, $23, $24, $25, $26::jsonb, $27, $28, $29, $30
+                    $15, $16, $17, $18, $19, $20, $21, $22::jsonb, $23, $24, $25, $26::jsonb, $27, $28, $29, $30,
+                    $31, $32
                 )
                 ON CONFLICT (fact_key, value_normalized) DO NOTHING
                 RETURNING observation_id
@@ -284,6 +289,8 @@ async def promote_bundle_to_core(
                 list(fact.review_reasons),
                 fact.display_label or fact.line_label,
                 pkey,
+                level,
+                unverified,
             )
             if obs_id is None:
                 duplicates += 1
@@ -309,6 +316,10 @@ async def promote_bundle_to_core(
                         review_reasons = CASE WHEN 'conflicting_value' = ANY(o.review_reasons)
                                               THEN o.review_reasons
                                               ELSE array_append(o.review_reasons, 'conflicting_value') END,
+                        verification_level = 0,
+                        unverified_reasons = CASE WHEN 'needs_review' = ANY(o.unverified_reasons)
+                                                  THEN o.unverified_reasons
+                                                  ELSE array_append(o.unverified_reasons, 'needs_review') END,
                         updated_at = now()
                     FROM conflicting c
                     WHERE o.fact_key = c.fact_key

@@ -20,6 +20,7 @@ def _build_filters(
     period_start: date | None,
     period_end: date | None,
     verified_only: bool,
+    min_verification_level: int = 0,
 ) -> tuple[str, list[Any]]:
     clauses = ["1=1"]
     params: list[Any] = []
@@ -45,16 +46,14 @@ def _build_filters(
     if period_end is not None:
         params.append(period_end)
         clauses.append(f"o.period_start <= ${len(params)}")
-    if verified_only:
-        # at least one check ran and passed, none failed, and the row is not waiting for review
+    if verified_only and min_verification_level < 1:
+        min_verification_level = 1
+    if min_verification_level > 0:
+        # 1 verified: value, label on its page, period against its header, currency, sign (see
+        # extractor/facts.verification); 2 tied: also a table total or an active formula
+        params.append(min_verification_level)
+        clauses.append(f"o.verification_level >= ${len(params)}")
         clauses.append("NOT o.needs_review")
-        clauses.append(
-            "(o.checks->>'quote' = 'passed' OR o.checks->>'on_page' = 'passed' "
-            "OR o.checks->>'table_total' = 'passed' OR o.checks->>'formula' = 'passed' "
-            "OR o.checks->>'reviewer' = 'passed')"
-        )
-        clauses.append("NOT jsonb_path_exists(o.checks, '$.* ? (@ == \"failed\")')")
-        clauses.append("o.formula_check_status IN ('passed', 'overridden', 'not_applicable')")
 
     return " AND ".join(clauses), params
 
@@ -70,6 +69,7 @@ async def fetch_mapped_observations(
     period_start: date | None = None,
     period_end: date | None = None,
     verified_only: bool = False,
+    min_verification_level: int = 0,
     include_provenance: bool = True,
     limit: int | None = None,
     offset: int = 0,
@@ -83,6 +83,7 @@ async def fetch_mapped_observations(
         period_start,
         period_end,
         verified_only,
+        min_verification_level,
     )
 
     total_count = await conn.fetchval(
@@ -148,7 +149,9 @@ async def fetch_mapped_observations(
             o.value_type,
             o.checks::text AS checks,
             o.needs_review,
-            o.review_reasons
+            o.review_reasons,
+            o.verification_level,
+            o.unverified_reasons
             {prov_cols}
         FROM core.metric_observations o
         JOIN core.entities e ON e.entity_id = o.entity_id
@@ -168,6 +171,7 @@ async def fetch_mapped_observations(
         item["dimensions"] = json.loads(item["dimensions"] or "{}")
         item["checks"] = json.loads(item["checks"] or "{}")
         item["review_reasons"] = list(item["review_reasons"] or [])
+        item["unverified_reasons"] = list(item["unverified_reasons"] or [])
         item["value_raw"] = float(item["value_raw"])
         item["value_normalized"] = float(item["value_normalized"])
         item["period_start"] = item["period_start"].isoformat()
@@ -187,6 +191,7 @@ async def get_mapped_data(
     period_start: date | None = Query(None),
     period_end: date | None = Query(None),
     verified_only: bool = Query(False),
+    min_verification_level: int = Query(0, ge=0, le=2),
     include_provenance: bool = Query(True),
     page: int = Query(1, ge=1),
     page_size: int = Query(50, ge=1, le=500),
@@ -204,6 +209,7 @@ async def get_mapped_data(
             period_start=period_start,
             period_end=period_end,
             verified_only=verified_only,
+            min_verification_level=min_verification_level,
             include_provenance=include_provenance,
             limit=page_size,
             offset=offset,

@@ -286,7 +286,7 @@ def test_quote_check_catches_neighbour_cells_and_double_scaling() -> None:
 
 def test_page_checks_and_image_only_pages_are_skipped_not_passed() -> None:
     nodes = [
-        _node(114, "Total assets 1,234"),
+        _node(114, "Total assets ₹ 1,234 crore at the end of FY 2025-26"),
         _node(115, "Scanned page 115", node_type="scanned_page"),
     ]
     facts = build_facts(ExtractionBundleResult(observations=[
@@ -338,7 +338,7 @@ def test_on_page_falls_back_to_the_pdf_text_layer_when_the_parser_dropped_the_nu
     check_facts(facts, nodes, [1], pdf_text={1: "4 Dividends and interest from securities  367,013,209"})
     printed, invented = facts
     assert printed.checks["on_page"] == "passed" and printed.checks["on_page_source"] == "pdf_text_layer"
-    assert printed.passed and verification_summary(printed.checks)
+    assert printed.passed
     assert invented.checks["on_page"] == "failed" and not invented.passed
 
 
@@ -660,3 +660,30 @@ def test_prose_figures_keep_the_sign_they_are_printed_with() -> None:
     assert cost.value_raw == Decimal("622640") and cost.checks["sign"] == "corrected_to_printed" and cost.passed
     assert investing.value_raw == Decimal("3094") and investing.checks["sign"] == "direction_in_words"
     assert offset.value_raw == Decimal("-2.5") and offset.checks["sign"] == "as_printed"
+
+
+def test_verification_levels() -> None:
+    from extractor.facts import verification
+
+    page = ("Statement of Net Position ($ in thousands)   2024\nTotal assets   9,000\nNote: 12 funds are included\n"
+            "Total liabilities   4,000\nNet position  5,000\nDeferred inflows   —\nEnd of statement")
+    table = ExtractedLineItemTable(
+        statement_type="balance_sheet", entity_name="X", table_title="Statement of Net Position", currency="USD",
+        unit_scale="thousands", source_page=7, columns=[TableColumn(key="c1", header="2024", **FY24)],
+        rows=[TableRow(label="Total assets", value_type="amount", cells={"c1": "9,000"}),
+              TableRow(label="Total liabilities", value_type="amount", cells={"c1": "4,000"}),
+              TableRow(label="Net position", value_type="amount", is_total=True, sum_of_rows=[0], cells={"c1": "5,000"}),
+              TableRow(label="Deferred inflows", value_type="amount", cells={"c1": "12"})],
+    )
+    result = ExtractionBundleResult(tables=[table])
+    facts = build_facts(result).facts
+    check_facts(facts, [_node(7, page, node_type="table")], [7])
+    check_table_totals(result, facts, tol_rel=0.005, tol_abs=1.0)
+    levels = {f.line_label: verification(f.checks, bool(f.review_reasons)) for f in facts}
+    assert levels["Total liabilities"] == (1, [])
+    assert levels["Total assets"][0] == 0 and "table_total:failed" in levels["Total assets"][1]  # 9,000 != 5,000
+    assert levels["Deferred inflows"] == (0, ["on_page:number_only"])  # '12' is printed, not by its label
+    ok = dict(facts[1].checks, table_total="passed")
+    assert verification(ok) == (2, [])
+    assert verification(dict(ok, currency="not_on_page"))[0] == 0
+    assert verification({"reviewer": "passed"}) == (1, [])

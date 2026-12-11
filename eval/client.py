@@ -135,7 +135,8 @@ async def collect(pool: asyncpg.Pool) -> dict[str, Any]:
         SELECT o.observation_id::text, d.filename AS doc,
                e.canonical_name AS entity, e.entity_type,
                cp.canonical_name AS counterparty,
-               m.canonical_code AS metric_code, m.display_name AS metric_name, m.category,
+               m.canonical_code AS metric_code, COALESCE(o.display_label, o.line_label, m.display_name) AS metric_name,
+               m.display_name AS metric_group, m.category,
                o.value_raw::text, o.unit_scale, o.scale_multiplier::text, o.value_normalized::text,
                o.currency, o.period_start::text, o.period_end::text, o.period_granularity,
                o.period_label_raw, o.statement_section, o.source_page,
@@ -145,7 +146,8 @@ async def collect(pool: asyncpg.Pool) -> dict[str, Any]:
                x.model_used, x.fallback_used,
                o.created_at::text, o.updated_at::text,
                o.line_label, o.dimensions::text AS dimensions, o.scope, o.value_type, o.origin,
-               o.checks::text AS checks, o.needs_review, o.review_reasons
+               o.checks::text AS checks, o.needs_review, o.review_reasons,
+               o.verification_level, o.unverified_reasons, o.display_label
         FROM core.metric_observations o
         JOIN staging.documents d ON d.doc_id = o.source_doc_id
         JOIN core.entities e ON e.entity_id = o.entity_id
@@ -234,6 +236,7 @@ async def collect(pool: asyncpg.Pool) -> dict[str, Any]:
         o["dimensions"] = json.loads(o.get("dimensions") or "{}")
         o["checks"] = json.loads(o.get("checks") or "{}")
         o["review_reasons"] = list(o.get("review_reasons") or [])
+        o["unverified_reasons"] = list(o.get("unverified_reasons") or [])
     for r in out["rejected_facts"]:
         r["fact"] = json.loads(r["fact"])
         r["reasons"] = list(r["reasons"] or [])
