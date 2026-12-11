@@ -10,7 +10,7 @@
 [![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-16a34a?style=flat-square)](python-pipeline/pyproject.toml)
 [![PostgreSQL 16 + pgvector](https://img.shields.io/badge/postgres-16%20%2B%20pgvector-336791?style=flat-square)](db/init.sql)
 
-[Quickstart](#quickstart) · [Architecture](#architecture) · [Verification](#verification--anti-hallucination) · [API](#api-reference) · [Testing & Eval](#testing--evaluation) · [License](#license)
+[Quickstart](#quickstart) · [Install & Usage Guide](docs/INSTALLATION_AND_USAGE.md) · [For AI Agents](AGENTS.md) · [Architecture](#architecture) · [API](#api-reference) · [Testing & Eval](#testing--evaluation) · [License](#license)
 
 </div>
 
@@ -98,6 +98,10 @@ Vouch separates **reading structure** (LLM/vision) from **building and checking 
 ---
 
 ## Quickstart
+
+> For provider setup recipes (Azure, OpenAI, Anthropic, Gemini, 100% local Ollama + FastEmbed), embedding dimension alignment, bare-metal dev setup, full API walkthroughs, and troubleshooting, see the **[Installation & Usage Guide](docs/INSTALLATION_AND_USAGE.md)**.
+>
+> Using or modifying Vouch with an AI coding/automation agent? Point it at **[`AGENTS.md`](AGENTS.md)**.
 
 ### Prerequisites
 
@@ -274,6 +278,8 @@ make eval-real CONFIRM_REAL_API_SPEND=yes EVAL_SUITES="original new" EVAL_ARGS="
 vouch/
 ├── config/
 │   └── models.yaml                # LLM roles, embedding providers, retrieval & validation rules
+├── docs/
+│   └── INSTALLATION_AND_USAGE.md  # Full installation, provider recipes, usage & troubleshooting
 ├── db/
 │   ├── init.sql                   # staging.* and core.* schemas + HNSW vector indexes
 │   ├── migrations/                # Idempotent numbered SQL migrations (0001–0011)
@@ -292,6 +298,7 @@ vouch/
 ├── stacks/                        # Isolated Compose stacks (test, replay, eval-real)
 ├── docker-compose.yml             # Full local production/dev stack
 ├── Makefile                       # Common dev, test, and eval targets
+├── AGENTS.md                      # Operational playbook & engineering guide for AI agents
 └── LICENSE                        # GNU Affero General Public License v3.0
 ```
 
