@@ -1,19 +1,21 @@
-# Overlay that turns on LLM record/replay for api and python-worker (see
-# python-pipeline/extractor/llm_replay.py). Used by eval/harness.py --record/--replay;
-# VOUCH_LLM_REPLAY_DIR is a host directory.
+# Record/replay overlay. Strict replay mounts the cassette read-only.
 services:
-  api:
-    environment:
-      LLM_REPLAY_MODE: ${VOUCH_LLM_REPLAY_MODE:?set record or replay}
-      LLM_REPLAY_DIR: /cassettes
-    volumes:
-      - ${VOUCH_LLM_REPLAY_DIR:?host directory for recordings}:/cassettes
   python-worker:
-    environment:
+    environment: &cassette-env
       LLM_REPLAY_MODE: ${VOUCH_LLM_REPLAY_MODE:?set record or replay}
       LLM_REPLAY_DIR: /cassettes
-    volumes:
-      - ${VOUCH_LLM_REPLAY_DIR:?host directory for recordings}:/cassettes
+      EMBEDDING_REPLAY_MODE: ${VOUCH_LLM_REPLAY_MODE:?set record or replay}
+      EMBEDDING_REPLAY_DIR: /cassettes
+    volumes: &cassette-mount
+      - ${VOUCH_LLM_REPLAY_DIR:?host directory for recordings}:/cassettes:${VOUCH_CASSETTE_ACCESS:?set ro or rw}
+  api:
+    environment: *cassette-env
+    volumes: *cassette-mount
+  rust-ingestor:
+    environment:
+      EMBEDDING_REPLAY_MODE: ${VOUCH_LLM_REPLAY_MODE:?set record or replay}
+      EMBEDDING_REPLAY_DIR: /cassettes
+    volumes: *cassette-mount
   eval:
     environment:
       LLM_REPLAY_MODE: ${VOUCH_LLM_REPLAY_MODE:?set record or replay}

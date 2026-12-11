@@ -25,6 +25,7 @@ import subprocess
 import sys
 import threading
 import time
+import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -49,19 +50,23 @@ def sh(cmd: list[str], check: bool = True, capture: bool = False, env: dict | No
 
 
 class Stack:
-    def __init__(self, mode: str, replay_mode: str, replay_dir: Path | None) -> None:
+    def __init__(self, mode: str, replay_mode: str, replay_dir: Path | None,
+                 recording_mode: str | None = None) -> None:
         self.mode = mode
         spec = STACKS[mode]
-        self.project = spec["project"]
+        self.project = f'{spec["project"]}_{uuid.uuid4().hex[:10]}'
         self.base = ["docker", "compose", "-p", self.project, "-f", spec["file"]]
         if replay_mode != "off":
             self.base += ["-f", "stacks/replay.yml"]
+        if replay_mode == "replay" and recording_mode == "real":
+            self.base += ["-f", "stacks/replay-real-config.yml"]
         # Mock never reads a .env; real reads the repository's .env (never printed).
         self.base += ["--env-file", ".env" if mode == "real" else "/dev/null"]
         self.env = dict(os.environ)
         if replay_mode != "off":
             self.env["VOUCH_LLM_REPLAY_MODE"] = replay_mode
             self.env["VOUCH_LLM_REPLAY_DIR"] = str(replay_dir)
+            self.env["VOUCH_CASSETTE_ACCESS"] = "ro" if replay_mode == "replay" else "rw"
 
     def compose(self, *args: str, check: bool = True, capture: bool = False, timeout: float | None = None):
         return sh(self.base + list(args), check=check, capture=capture, env=self.env, timeout=timeout)
@@ -137,20 +142,25 @@ def run_once(args: argparse.Namespace, suite: str, run_id: str) -> int:
     out_dir.mkdir(parents=True, exist_ok=True)
     replay_mode = "record" if args.record else ("replay" if args.replay else "off")
     replay_dir = None
+    recording_mode = None
     if args.record:
         replay_dir = run_dir / "cassettes" / suite
-        replay_dir.mkdir(parents=True, exist_ok=True)
+        replay_dir.mkdir(parents=True)
+        (replay_dir / "recording.json").write_text(json.dumps({"mode": args.mode}) + "\n")
     elif args.replay:
         replay_dir = Path(args.replay).resolve()
-        if not replay_dir.is_dir():
-            raise SystemExit(f"--replay directory not found: {replay_dir}")
-    stack = Stack(args.mode, replay_mode, replay_dir)
-    stack.down()
+        metadata = replay_dir / "recording.json"
+        if not metadata.is_file() or not (replay_dir / "embeddings-v1").is_dir():
+            raise SystemExit(f"--replay requires a complete LLM and embedding recording: {replay_dir}")
+        recording_mode = json.loads(metadata.read_text())["mode"]
+        if recording_mode not in STACKS:
+            raise SystemExit(f"Unknown recording mode: {recording_mode}")
+    stack = Stack("mock" if args.replay else args.mode, replay_mode, replay_dir, recording_mode)
     sampler = MemorySampler(stack.project)
     sampler.start()
     t0 = time.monotonic()
     client = ["python", "/eval/client.py", "run", "--manifest", f"/eval/manifests/{suite}.json",
-              "--out", f"/results/{run_id}/{suite}", "--mode", args.mode, "--replay-mode", replay_mode,
+               "--out", f"/results/{run_id}/{suite}", "--mode", recording_mode or args.mode, "--replay-mode", replay_mode,
               "--timeout", str(args.timeout)]
     if replay_mode != "off":
         client += ["--cassettes", "/cassettes"]
@@ -172,7 +182,7 @@ def run_once(args: argparse.Namespace, suite: str, run_id: str) -> int:
         if replay_dir and args.record:
             fix_ownership(replay_dir)
         meta = {
-            "run_id": run_id, "suite": suite, "mode": args.mode, "llm_replay": replay_mode,
+            "run_id": run_id, "suite": suite, "mode": recording_mode or args.mode, "llm_replay": replay_mode,
             "replay_dir": str(replay_dir) if replay_dir else None, "exit_code": rc,
             "harness_wall_s": round(wall, 1), "peak_memory_mib": peaks, "containers": states,
             "finished_at": datetime.now(timezone.utc).isoformat(),
@@ -187,6 +197,8 @@ def run_once(args: argparse.Namespace, suite: str, run_id: str) -> int:
 
 
 def cmd_run(args: argparse.Namespace) -> None:
+    if args.replay and args.mode == "real":
+        raise SystemExit("--replay runs on the offline stack; omit --mode real")
     if args.mode == "real" and not args.i_understand_this_calls_paid_apis:
         raise SystemExit(f"--mode real makes paid API calls; add {REAL_FLAG} (or use make eval-real).")
     if args.mode == "real" and not (REPO / ".env").is_file():

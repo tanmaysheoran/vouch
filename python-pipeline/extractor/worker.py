@@ -241,6 +241,7 @@ async def process_single_bundle(
     timings: dict[str, Any] | None = None,
     promote_after: asyncio.Event | None = None,
     promoted: asyncio.Event | None = None,
+    previous_document: asyncio.Task[None] | None = None,
 ) -> dict[str, Any]:
     """Extract, check, escalate once with the specific failures, then store what passed.
 
@@ -318,9 +319,12 @@ async def process_single_bundle(
 
     # A document's bundles are stored in bundle order (their model calls still run at once), so
     # which of two readings of one printed cell is kept does not depend on which call finished first.
-    if promote_after is not None:
+    if promote_after is not None or previous_document is not None:
         t0 = time.perf_counter()
-        await promote_after.wait()
+        if previous_document is not None:
+            await asyncio.shield(previous_document)
+        else:
+            await promote_after.wait()
         tm["promote_order_wait_ms"] = _ms(time.perf_counter() - t0)
     try:
         return await _record_and_promote(pool, embedder, bundle, attempts, final_eval, rejected, final_issues,
@@ -414,6 +418,7 @@ async def process_document(
     semaphore: asyncio.Semaphore,
     doc_id: UUID,
     filename: str,
+    previous_document: asyncio.Task[None] | None = None,
 ) -> None:
     t_start = time.perf_counter()
     tm: dict[str, Any] = {"claimed_at": _utc_now_iso(), "status": "extracting"}
@@ -444,13 +449,20 @@ async def process_document(
         bundle_tms = [{} for _ in bundles]
         gates = [asyncio.Event() for _ in bundles]
         t0 = time.perf_counter()
-        results = await asyncio.gather(
-            *[
-                process_single_bundle(pool, cfg, embedder, llm_client, semaphore, b, bundle_tms[i],
-                                      promote_after=gates[i - 1] if i else None, promoted=gates[i])
+        # Let LLM calls run concurrently, while deterministic eval commits documents in
+        # input order. Entity aliases and metric definitions are shared across documents.
+        async with asyncio.TaskGroup() as bundle_tasks:
+            tasks = [
+                bundle_tasks.create_task(
+                    process_single_bundle(
+                        pool, cfg, embedder, llm_client, semaphore, b, bundle_tms[i],
+                        promote_after=gates[i - 1] if i else None, promoted=gates[i],
+                        previous_document=previous_document if i == 0 else None,
+                    )
+                )
                 for i, b in enumerate(bundles)
             ]
-        )
+        results = [task.result() for task in tasks]
         tm["bundles_ms"] = _ms(time.perf_counter() - t0)
 
         all_new_metrics: list[str] = []
@@ -489,6 +501,7 @@ async def process_document(
             all_new_metrics,
         )
     except Exception as exc:
+        cause = exc.exceptions[0] if isinstance(exc, ExceptionGroup) else exc
         tm["status"] = "failed"
         logger.exception("Failed processing doc %s (%s): %s", filename, doc_id, exc)
         async with pool.acquire() as conn:
@@ -503,9 +516,11 @@ async def process_document(
                 WHERE doc_id = $1
                 """,
                 doc_id,
-                str(exc),
+                str(cause),
             )
     finally:
+        if previous_document is not None:
+            await asyncio.shield(previous_document)
         tm["total_ms"] = _ms(time.perf_counter() - t_start)
         tm["finished_at"] = _utc_now_iso()
         tm["bundles"] = bundle_tms
@@ -583,29 +598,34 @@ async def _record_document_timings(
 
 
 async def claim_parsed_documents(
-    pool: asyncpg.Pool, worker_id: str, limit: int = 4
+    pool: asyncpg.Pool, worker_id: str, limit: int = 4, *, in_input_order: bool = False
 ) -> list[asyncpg.Record]:
     async with pool.acquire() as conn:
         return await conn.fetch(
             """
-            UPDATE staging.documents
-            SET status = 'extracting',
-                worker_id = $1,
-                locked_at = now(),
-                attempt_count = attempt_count + 1,
-                updated_at = now()
-            WHERE doc_id IN (
-                SELECT doc_id
-                FROM staging.documents
-                WHERE status = 'parsed'
-                ORDER BY created_at ASC
-                FOR UPDATE SKIP LOCKED
-                LIMIT $2
+            WITH claimed AS (
+                UPDATE staging.documents
+                SET status = 'extracting', worker_id = $1, locked_at = now(),
+                    attempt_count = attempt_count + 1, updated_at = now()
+                WHERE doc_id IN (
+                    SELECT next.doc_id FROM staging.documents next
+                    WHERE next.status = 'parsed'
+                      AND (NOT $3 OR NOT EXISTS (
+                          SELECT 1 FROM staging.documents earlier
+                          WHERE earlier.status IN ('pending', 'ingesting')
+                            AND (earlier.created_at, earlier.file_hash) < (next.created_at, next.file_hash)
+                      ))
+                    ORDER BY next.created_at, next.file_hash
+                    FOR UPDATE SKIP LOCKED
+                    LIMIT $2
+                )
+                RETURNING doc_id, filename, created_at, file_hash
             )
-            RETURNING doc_id, filename
+            SELECT doc_id, filename FROM claimed ORDER BY created_at, file_hash
             """,
             worker_id,
             limit,
+            in_input_order,
         )
 
 
@@ -671,6 +691,8 @@ async def run_worker_loop() -> None:
 
     tick = 0
     active_tasks: set[asyncio.Task[None]] = set()
+    ordered_eval = cfg.llm.replay_mode in ("record", "replay")
+    last_document: asyncio.Task[None] | None = None
     discovery_task: asyncio.Task[Any] | None = None
     discovery_seen: Any = None
     try:
@@ -705,7 +727,7 @@ async def run_worker_loop() -> None:
 
             available = max_docs - len(active_tasks)
             if available > 0:
-                docs = await claim_parsed_documents(pool, worker_id, limit=available)
+                docs = await claim_parsed_documents(pool, worker_id, limit=available, in_input_order=ordered_eval)
                 for row in docs:
                     task = asyncio.create_task(
                         process_document(
@@ -716,9 +738,12 @@ async def run_worker_loop() -> None:
                             semaphore,
                             row["doc_id"],
                             row["filename"],
+                            previous_document=last_document if ordered_eval else None,
                         )
                     )
                     active_tasks.add(task)
+                    if ordered_eval:
+                        last_document = task
 
             if not active_tasks:
                 await asyncio.sleep(1.0)

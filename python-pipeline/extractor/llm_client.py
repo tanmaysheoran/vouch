@@ -3,11 +3,11 @@ from __future__ import annotations
 import asyncio
 import base64
 import hashlib
-import json
 import logging
 import os
 import re
 import subprocess
+import tempfile
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
@@ -54,25 +54,22 @@ def _render_pdf_page_sync(doc_id: str, pdf_path: str, page_num: int, dpi: int) -
     jpg_path = Path(f"{out_prefix}.jpg")
     if jpg_path.exists():
         return jpg_path
-    proc = subprocess.run(
-        [
-            "pdftoppm",
-            "-jpeg",
-            "-r",
-            str(dpi),
-            "-f",
-            str(page_num),
-            "-l",
-            str(page_num),
-            "-singlefile",
-            pdf_path,
-            str(out_prefix),
-        ],
-        capture_output=True,
-        check=False,
-    )
-    if proc.returncode == 0 and jpg_path.exists():
-        return jpg_path
+    # Two bundles can request a page at once. Publish only a complete JPG; a
+    # concurrent reader must never hash (or send) a partially written image.
+    with tempfile.TemporaryDirectory(dir=out_dir) as temp_dir:
+        temp_prefix = Path(temp_dir) / "page"
+        proc = subprocess.run(
+            [
+                "pdftoppm", "-jpeg", "-r", str(dpi), "-f", str(page_num),
+                "-l", str(page_num), "-singlefile", pdf_path, str(temp_prefix),
+            ],
+            capture_output=True,
+            check=False,
+        )
+        temp_image = temp_prefix.with_suffix(".jpg")
+        if proc.returncode == 0 and temp_image.exists():
+            temp_image.replace(jpg_path)
+            return jpg_path
     return None
 
 
@@ -147,10 +144,11 @@ class ModelAgnosticLLMClient:
         self.cfg = cfg
         self.mock_mode = mock_mode
         self.vision_cfg = vision_cfg or VisionConfig()
-        if not mock_mode:
-            litellm.drop_params = True
-        self._client = None if mock_mode else instructor.from_litellm(litellm.acompletion)
         self._replay = create_replay_store(cfg.replay_mode, cfg.replay_dir)
+        offline = self._replay is not None and self._replay.mode == "replay"
+        if not mock_mode and not offline:
+            litellm.drop_params = True
+        self._client = None if mock_mode or offline else instructor.from_litellm(litellm.acompletion)
 
     def _model_for_tier(self, tier: str) -> str:
         if tier == "triage":
@@ -349,7 +347,7 @@ class ModelAgnosticLLMClient:
     ) -> tuple[FormulaDiscoveryResponse, dict[str, Any]]:
         if self.mock_mode and self._replay is None:
             return _mock_infer_formulas(context)
-        norm_context, id_map = normalize_formula_context(context) if self._replay else ("", {})
+        norm_context, id_map = normalize_formula_context(context)
         mock_key = {"kind": "formula", "model": "mock/formula", "tier": "formula", "context": norm_context}
         if self.mock_mode and self._replay.mode == "record":
             async def _mock_call() -> tuple[FormulaDiscoveryResponse, dict[str, Any]]:
@@ -376,7 +374,7 @@ class ModelAgnosticLLMClient:
             "response_model": FormulaDiscoveryResponse,
             "messages": [
                 {"role": "system", "content": system_prompt},
-                {"role": "user", "content": json.dumps(context, indent=2)},
+                {"role": "user", "content": norm_context},
             ],
             "max_retries": self.cfg.max_retries,
             "max_tokens": self.cfg.max_tokens,
@@ -394,6 +392,10 @@ class ModelAgnosticLLMClient:
             result, raw_completion = await self._client.chat.completions.create_with_completion(
                 **kwargs
             )
+            by_ref = {ref: formula_id for formula_id, ref in id_map.items()}
+            for formula in result.formulas:
+                if formula.refines_formula_id in by_ref:
+                    formula.refines_formula_id = by_ref[formula.refines_formula_id]
             return result, _extract_usage(raw_completion, model_name)
 
         if self._replay is None:
@@ -413,7 +415,7 @@ class ModelAgnosticLLMClient:
             },
             FormulaDiscoveryResponse,
             _call,
-            {"context": context},
+            {"context": context, "system_prompt": system_prompt, "prompt": norm_context},
             id_map,
             alternatives=[mock_key] if self.mock_mode else None,
         )

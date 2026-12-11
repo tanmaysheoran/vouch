@@ -135,18 +135,17 @@ async def pool_for_embeddings(args: argparse.Namespace) -> list[dict[str, Any]]:
     return [dict(r) for r in rows]
 
 
-async def wait_for_discovery(pool: asyncpg.Pool, since: Any, timeout_s: float = 900.0) -> float:
-    """Formula discovery runs once the worker is idle; wait for the run that covers this phase
-    (a discovery run recorded after `since` whose timings are written)."""
-    t0 = time.monotonic()
-    while time.monotonic() - t0 < timeout_s:
+async def wait_for_discovery(pool: asyncpg.Pool, previous_runs: int, timeout_s: float = 900.0) -> bool:
+    """Wait until the idle worker has recorded and timed a new discovery run."""
+    deadline = time.monotonic() + timeout_s
+    while time.monotonic() < deadline:
         done = await pool.fetchval(
-            "SELECT count(*) FROM staging.formula_discovery_runs WHERE created_at > $1 AND timings <> '{}'::jsonb", since)
-        if done:
-            return time.monotonic() - t0
-        await asyncio.sleep(1.0)
+            "SELECT count(*) FROM staging.formula_discovery_runs WHERE timings <> '{}'::jsonb")
+        if done > previous_runs:
+            return True
+        await asyncio.sleep(0.25)
     print(f"no formula discovery run finished within {timeout_s}s; continuing", flush=True)
-    return time.monotonic() - t0
+    return False
 
 
 # -----------------------------------------------------------------------------
@@ -830,6 +829,10 @@ def totals(stats: dict[str, Any], data: dict[str, Any]) -> dict[str, Any]:
         "prompt_tokens": sum(s["prompt_tokens"] for s in stats.values()),
         "completion_tokens": sum(s["completion_tokens"] for s in stats.values()),
         "replay_misses": sum(s["replay_misses"] for s in stats.values()),
+        "embedding_replay_misses": sum(
+            "embedding replay miss" in (d.get("error_log") or "").lower() for d in data["documents"]),
+        "discovery_replay_misses": sum(
+            "llm replay miss" in (r.get("error_log") or "").lower() for r in data["discovery_runs"]),
         "observations": len(data["observations"]),
         "line_item_tables": len(data["line_item_tables"]),
         "formulas_active": sorted({f["target_metric_code"] for f in data["formulas"] if f["status"] == "active"}),
@@ -872,6 +875,9 @@ async def run(args: argparse.Namespace) -> None:
     phases = []
     for phase in sorted(files_by_phase):
         files = files_by_phase[phase]
+        newest_before = await pool.fetchval("SELECT max(created_at) FROM core.metric_observations")
+        runs_before = await pool.fetchval(
+            "SELECT count(*) FROM staging.formula_discovery_runs WHERE timings <> '{}'::jsonb")
         print(f"Phase {phase}: ingesting {[p.name for p in files]}", flush=True)
         if manifest.get("ingest") == "one_request_per_file":
             # still one backlog (all requests go out back to back), but neither the client nor
@@ -885,10 +891,13 @@ async def run(args: argparse.Namespace) -> None:
         else:
             resp = await ingest(args.api, files)
         waited = await wait_for_documents(pool, resp["doc_ids"], args.timeout)
-        mapped_at = await pool.fetchval("SELECT max(updated_at) FROM staging.documents")
-        disc_wait = await wait_for_discovery(pool, mapped_at)
+        newest_after = await pool.fetchval("SELECT max(created_at) FROM core.metric_observations")
+        disc_start = time.monotonic()
+        disc_expected = newest_after is not None and (newest_before is None or newest_after > newest_before)
+        disc_done = not disc_expected or await wait_for_discovery(pool, runs_before, min(900, args.timeout))
         phases.append({"phase": phase, "files": [p.name for p in files], "batch_id": resp["batch_id"],
-                       "wall_s": round(waited, 1), "discovery_wait_s": round(disc_wait, 1)})
+                       "wall_s": round(waited, 1), "discovery_wait_s": round(time.monotonic() - disc_start, 1),
+                       "discovery_finished": disc_done})
     wall = time.monotonic() - t_start
 
     data = await collect(pool)
@@ -910,11 +919,17 @@ async def run(args: argparse.Namespace) -> None:
     if parity is not None:
         header["embedding_parity"] = parity
     write_json(out_dir / "run_header.json", header)
-    report(manifest, fixture_list, data, out_dir, header, args.cassettes)
+    reported_totals = report(manifest, fixture_list, data, out_dir, header, args.cassettes)
+    if args.replay_mode in ("record", "replay") and (
+        any(reported_totals[k] for k in ("failed_documents", "replay_misses", "embedding_replay_misses",
+                                        "discovery_failures", "discovery_replay_misses"))
+        or any(not p["discovery_finished"] for p in phases)
+    ):
+        raise SystemExit("Incomplete recording/replay; see summary.json and raw_dump.json")
 
 
 def report(manifest: dict[str, Any], fixture_list: list[Any], data: dict[str, Any], out_dir: Path,
-           header: dict[str, Any], cassettes_dir: str | None) -> None:
+           header: dict[str, Any], cassettes_dir: str | None) -> dict[str, Any]:
     cassettes = load_cassettes(Path(cassettes_dir) if cassettes_dir else None)
     coverage = export_documents(data, out_dir, cassettes)
     stats = doc_stats(data)
@@ -1004,6 +1019,7 @@ def report(manifest: dict[str, Any], fixture_list: list[Any], data: dict[str, An
         print(f"{manifest['name']}: P={acc['precision']} R={acc['recall']} F1={acc['f1']} exact={acc['exact']}/{acc['expected']} "
               f"scale={acc['scale_errors']} sign={acc['sign_errors']} period={acc['period_errors']} entity={acc['entity_errors']}")
     print(json.dumps(summary["totals"], default=str))
+    return summary["totals"]
 
 
 def rescore(args: argparse.Namespace) -> None:

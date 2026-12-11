@@ -1,9 +1,13 @@
 use anyhow::{anyhow, Context, Result};
+use base64::{engine::general_purpose::STANDARD as BASE64, Engine};
 use fastembed::{EmbeddingModel, InitOptions, TextEmbedding};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::env;
-use std::path::PathBuf;
+use std::fs;
+use std::io::{ErrorKind, Write};
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tokio::sync::Semaphore;
@@ -13,6 +17,12 @@ use tracing::warn;
 use crate::config::EmbeddingConfig;
 
 pub enum Embedder {
+    Cassette {
+        model_name: String,
+        dimensions: usize,
+        directory: PathBuf,
+        live: Option<Box<Embedder>>,
+    },
     LocalFastEmbed {
         model: Mutex<TextEmbedding>,
         model_name: String,
@@ -30,6 +40,7 @@ pub enum Embedder {
         model_name: String,
         dimensions: usize,
         send_azure_header: bool,
+        request_base64: AtomicBool,
         sem: Arc<Semaphore>,
     },
     LiteLLMProxy {
@@ -62,18 +73,52 @@ fn sanitize_embed_text(raw: &str) -> String {
     trimmed.chars().take(1500).collect()
 }
 
-fn build_http_client() -> reqwest::Client {
-    reqwest::Client::builder()
+fn build_http_client(http1_only: bool) -> Result<reqwest::Client> {
+    let builder = reqwest::Client::builder()
         .connect_timeout(Duration::from_secs(15))
         .timeout(Duration::from_secs(150))
         .tcp_keepalive(Some(Duration::from_secs(30)))
-        .pool_max_idle_per_host(16)
-        .build()
-        .unwrap_or_else(|_| reqwest::Client::new())
+        .pool_max_idle_per_host(16);
+    Ok(if http1_only { builder.http1_only() } else { builder }.build()?)
 }
 
 impl Embedder {
     pub fn from_config(cfg: &EmbeddingConfig) -> Result<Self> {
+        let mode = env::var("EMBEDDING_REPLAY_MODE").unwrap_or_else(|_| "off".into());
+        match mode.trim().to_ascii_lowercase().as_str() {
+            "off" | "" => Self::from_live_config(cfg),
+            "record" | "replay" => {
+                let endpoint = match cfg.provider.as_str() {
+                    "azure_foundry" | "openai_compatible" => openai_endpoint(cfg),
+                    "litellm" => format!(
+                        "{}\n{}",
+                        cfg.internal_embed_url.as_deref().unwrap_or("http://api:8000/internal/embed"),
+                        cfg.api_base.as_deref().unwrap_or_default(),
+                    ),
+                    "ollama" => ollama_endpoint(cfg),
+                    _ => String::new(),
+                };
+                let namespace = serde_json::to_vec(&(
+                    &cfg.provider, endpoint, &cfg.model, cfg.dimensions,
+                ))?;
+                let directory = PathBuf::from(
+                    env::var("EMBEDDING_REPLAY_DIR").unwrap_or_else(|_| "/cassettes".into()),
+                ).join("embeddings-v1").join("rust").join(hex::encode(Sha256::digest(namespace)));
+                let live = (mode.trim().eq_ignore_ascii_case("record"))
+                    .then(|| Self::from_live_config(cfg).map(Box::new))
+                    .transpose()?;
+                Ok(Self::Cassette {
+                    model_name: cfg.model.clone(),
+                    dimensions: cfg.dimensions,
+                    directory,
+                    live,
+                })
+            }
+            _ => Err(anyhow!("Unsupported embedding replay mode: {}", mode)),
+        }
+    }
+
+    fn from_live_config(cfg: &EmbeddingConfig) -> Result<Self> {
         match cfg.provider.as_str() {
             "local_fastembed" => {
                 let model_enum = map_fastembed_model(&cfg.model);
@@ -92,34 +137,16 @@ impl Embedder {
                 })
             }
             "ollama" => {
-                let api_base = cfg
-                    .api_base
-                    .clone()
-                    .unwrap_or_else(|| "http://host.docker.internal:11434".to_string());
                 Ok(Self::Ollama {
-                    client: build_http_client(),
-                    api_base: api_base.trim_end_matches('/').to_string(),
+                    client: build_http_client(false)?,
+                    api_base: ollama_endpoint(cfg),
                     model_name: cfg.model.clone(),
                 })
             }
             "azure_foundry" | "openai_compatible" => {
                 let is_azure = cfg.provider == "azure_foundry";
-                let raw_base = cfg
-                    .api_base
-                    .clone()
-                    .or_else(|| {
-                        if is_azure {
-                            env::var("AZURE_AI_ENDPOINT").ok()
-                        } else {
-                            None
-                        }
-                    })
-                    .unwrap_or_else(|| "https://api.openai.com/v1".to_string());
-                let endpoint_url = if is_azure {
-                    resolve_azure_embeddings_url(&raw_base)
-                } else {
-                    format!("{}/embeddings", raw_base.trim_end_matches('/'))
-                };
+                let endpoint_url = openai_endpoint(cfg);
+                let send_azure_header = is_azure || endpoint_url.contains("azure.com");
                 let api_key = cfg
                     .api_key_env
                     .as_deref()
@@ -128,12 +155,18 @@ impl Embedder {
                     .or_else(|| env::var("AZURE_AI_API_KEY").ok().filter(|s| !s.is_empty()))
                     .or_else(|| env::var("OPENAI_API_KEY").ok().filter(|s| !s.is_empty()));
                 Ok(Self::OpenAICompatible {
-                    client: build_http_client(),
+                    client: build_http_client(matches!(
+                        env::var("EMBEDDING_HTTP2").unwrap_or_default().to_ascii_lowercase().as_str(),
+                        "false" | "0" | "no"
+                    ))?,
                     endpoint_url,
                     api_key,
                     model_name: cfg.model.clone(),
                     dimensions: cfg.dimensions,
-                    send_azure_header: is_azure || raw_base.contains("azure.com"),
+                    send_azure_header,
+                    request_base64: AtomicBool::new(
+                        env::var("EMBEDDING_ENCODING").is_ok_and(|v| v.eq_ignore_ascii_case("base64"))
+                    ),
                     sem: Arc::new(Semaphore::new(cfg.concurrency.max(1))),
                 })
             }
@@ -143,7 +176,7 @@ impl Embedder {
                     .clone()
                     .unwrap_or_else(|| "http://api:8000/internal/embed".to_string());
                 Ok(Self::LiteLLMProxy {
-                    client: build_http_client(),
+                    client: build_http_client(false)?,
                     url,
                     model_name: cfg.model.clone(),
                 })
@@ -162,6 +195,7 @@ impl Embedder {
             | Self::Ollama { model_name, .. }
             | Self::OpenAICompatible { model_name, .. }
             | Self::LiteLLMProxy { model_name, .. }
+            | Self::Cassette { model_name, .. }
             | Self::Mock { model_name, .. } => model_name,
         }
     }
@@ -179,7 +213,11 @@ impl Embedder {
         let chunks: Vec<Vec<String>> = texts.chunks(bsize).map(|c| c.to_vec()).collect();
         let num_chunks = chunks.len();
 
-        if matches!(&**self, Self::LocalFastEmbed { .. }) || num_chunks <= 1 {
+        let backend = match &**self {
+            Self::Cassette { live: Some(live), .. } => live.as_ref(),
+            _ => self.as_ref(),
+        };
+        if matches!(backend, Self::LocalFastEmbed { .. }) || num_chunks <= 1 {
             let mut all_vecs = Vec::with_capacity(texts.len());
             for ch in chunks {
                 all_vecs.extend(self.embed_batch(&ch).await?);
@@ -187,7 +225,7 @@ impl Embedder {
             return Ok(all_vecs);
         }
 
-        let sem = match &**self {
+        let sem = match backend {
             Self::OpenAICompatible { sem, .. } => Arc::clone(sem),
             _ => Arc::new(Semaphore::new(concurrency.max(1))),
         };
@@ -222,7 +260,41 @@ impl Embedder {
         if texts.is_empty() {
             return Ok(Vec::new());
         }
+        let Self::Cassette { directory, dimensions, live, .. } = self else {
+            return self.embed_live_batch(texts).await;
+        };
+        let paths: Vec<_> = texts.iter().map(|text| directory.join(format!(
+            "{}.json", hex::encode(Sha256::digest(text.as_bytes()))
+        ))).collect();
+        let mut vectors = Vec::with_capacity(paths.len());
+        let mut missing = Vec::new();
+        for (i, path) in paths.iter().enumerate() {
+            let vector = read_vector(path, *dimensions)?;
+            if vector.is_none() {
+                if live.is_none() {
+                    return Err(anyhow!("Embedding replay miss: {}", path.display()));
+                }
+                missing.push(i);
+            }
+            vectors.push(vector);
+        }
+        if let Some(live) = live.as_ref().filter(|_| !missing.is_empty()) {
+            let inputs: Vec<_> = missing.iter().map(|&i| texts[i].clone()).collect();
+            let fetched = live.embed_live_batch(&inputs).await?;
+            if fetched.len() != inputs.len() || fetched.iter().any(|v| !valid_vector(v, *dimensions)) {
+                return Err(anyhow!("Embedding backend returned invalid vectors; no cassette entries written"));
+            }
+            fs::create_dir_all(directory)?;
+            for (i, vector) in missing.into_iter().zip(fetched) {
+                vectors[i] = Some(publish_vector(&paths[i], vector, *dimensions)?);
+            }
+        }
+        vectors.into_iter().map(|v| v.context("Missing embedding vector")).collect()
+    }
+
+    async fn embed_live_batch(&self, texts: &[String]) -> Result<Vec<Vec<f32>>> {
         match self {
+            Self::Cassette { .. } => unreachable!("cassette is not a live backend"),
             Self::LocalFastEmbed {
                 model,
                 batch_size,
@@ -247,7 +319,7 @@ impl Embedder {
                     embeddings: Vec<Vec<f32>>,
                 }
                 let resp: OllamaResp = client
-                    .post(format!("{}/api/embed", api_base))
+                    .post(api_base)
                     .json(&OllamaReq {
                         model: model_name,
                         input: texts,
@@ -266,6 +338,7 @@ impl Embedder {
                 model_name,
                 dimensions,
                 send_azure_header,
+                request_base64,
                 ..
             } => {
                 #[derive(Serialize)]
@@ -273,25 +346,19 @@ impl Embedder {
                     model: &'a str,
                     input: &'a [String],
                     dimensions: usize,
-                }
-                #[derive(Deserialize)]
-                struct OpenAIResp {
-                    data: Vec<OpenAIItem>,
-                }
-                #[derive(Deserialize)]
-                struct OpenAIItem {
-                    embedding: Vec<f32>,
-                    #[serde(default)]
-                    index: usize,
+                    #[serde(skip_serializing_if = "Option::is_none")]
+                    encoding_format: Option<&'static str>,
                 }
                 let sanitized: Vec<String> = texts.iter().map(|t| sanitize_embed_text(t)).collect();
                 let mut last_err: Option<anyhow::Error> = None;
                 let backoffs = [500_u64, 1500, 3000, 6000, 10000];
                 for attempt in 0..5 {
+                    let base64 = request_base64.load(Ordering::Relaxed);
                     let mut req = client.post(endpoint_url).json(&OpenAIReq {
                         model: model_name,
                         input: &sanitized,
                         dimensions: *dimensions,
+                        encoding_format: base64.then_some("base64"),
                     });
                     if let Some(key) = api_key {
                         req = req.bearer_auth(key);
@@ -304,11 +371,8 @@ impl Embedder {
                             let status = resp.status();
                             if status.is_success() {
                                 match resp.bytes().await {
-                                    Ok(bytes) => match serde_json::from_slice::<OpenAIResp>(&bytes) {
-                                        Ok(mut parsed) => {
-                                            parsed.data.sort_by_key(|item| item.index);
-                                            return Ok(parsed.data.into_iter().map(|d| d.embedding).collect());
-                                        }
+                                     Ok(bytes) => match decode_embeddings(&bytes, texts.len(), *dimensions) {
+                                         Ok(vectors) => return Ok(vectors),
                                         Err(e) => {
                                             let preview = String::from_utf8_lossy(&bytes[..bytes.len().min(200)]);
                                             let err = anyhow!("Embedding JSON decode error: {} (body={})", e, preview);
@@ -330,9 +394,19 @@ impl Embedder {
                                 }
                             } else {
                                 let body = resp.text().await.unwrap_or_default();
+                                if base64 && matches!(status.as_u16(), 400 | 415 | 422) {
+                                    let lower = body.to_ascii_lowercase();
+                                    if lower.contains("encoding_format") || lower.contains("base64") {
+                                        request_base64.store(false, Ordering::Relaxed);
+                                        if attempt < 4 {
+                                            continue;
+                                        }
+                                    }
+                                }
                                 let retryable =
                                     status.as_u16() == 429 || status.is_server_error();
-                                let err = anyhow!("Embedding HTTP {}: {}", status, &body[..body.len().min(300)]);
+                                let preview: String = body.chars().take(300).collect();
+                                let err = anyhow!("Embedding HTTP {}: {}", status, preview);
                                 warn!("Attempt {} failed: {}", attempt + 1, err);
                                 if !retryable || attempt == 4 {
                                     return Err(err);
@@ -380,6 +454,100 @@ impl Embedder {
     }
 }
 
+fn openai_endpoint(cfg: &EmbeddingConfig) -> String {
+    let is_azure = cfg.provider == "azure_foundry";
+    let raw_base = cfg.api_base.clone()
+        .or_else(|| is_azure.then(|| env::var("AZURE_AI_ENDPOINT").ok()).flatten())
+        .unwrap_or_else(|| "https://api.openai.com/v1".to_string());
+    if is_azure {
+        resolve_azure_embeddings_url(&raw_base)
+    } else {
+        format!("{}/embeddings", raw_base.trim_end_matches('/'))
+    }
+}
+
+fn ollama_endpoint(cfg: &EmbeddingConfig) -> String {
+    let base = cfg.api_base.as_deref().unwrap_or("http://host.docker.internal:11434");
+    format!("{}/api/embed", base.trim_end_matches('/'))
+}
+
+fn valid_vector(vector: &[f32], dimensions: usize) -> bool {
+    !vector.is_empty() && (dimensions == 0 || vector.len() == dimensions)
+        && vector.iter().all(|v| v.is_finite())
+}
+
+#[derive(Deserialize)]
+#[serde(untagged)]
+enum WireVector {
+    Floats(Vec<f32>),
+    Base64(String),
+}
+
+fn decode_embeddings(bytes: &[u8], count: usize, dimensions: usize) -> Result<Vec<Vec<f32>>> {
+    #[derive(Deserialize)]
+    struct Item {
+        embedding: WireVector,
+        index: Option<usize>,
+    }
+    #[derive(Deserialize)]
+    struct Response {
+        data: Vec<Item>,
+    }
+    let mut items = serde_json::from_slice::<Response>(bytes)?.data;
+    items.sort_by_key(|item| item.index);
+    if items.len() != count || (items.iter().any(|item| item.index.is_some())
+        && items.iter().enumerate().any(|(i, item)| item.index != Some(i)))
+    {
+        return Err(anyhow!("Invalid embedding response indices or count"));
+    }
+    items.into_iter().map(|item| {
+        let vector = match item.embedding {
+            WireVector::Floats(vector) => vector,
+            WireVector::Base64(text) => {
+                let bytes = BASE64.decode(text)?;
+                if bytes.len() % 4 != 0 {
+                    return Err(anyhow!("Invalid base64 embedding byte length"));
+                }
+                bytes.chunks_exact(4).map(|word| f32::from_le_bytes(word.try_into().unwrap())).collect()
+            }
+        };
+        if !valid_vector(&vector, dimensions) {
+            return Err(anyhow!("Invalid embedding dimensions or components"));
+        }
+        Ok(vector)
+    }).collect()
+}
+
+fn read_vector(path: &Path, dimensions: usize) -> Result<Option<Vec<f32>>> {
+    let bytes = match fs::read(path) {
+        Ok(bytes) => bytes,
+        Err(err) if err.kind() == ErrorKind::NotFound => return Ok(None),
+        Err(err) => return Err(err.into()),
+    };
+    let vector: Vec<f32> = serde_json::from_slice(&bytes)?;
+    if !valid_vector(&vector, dimensions) {
+        return Err(anyhow!("Invalid embedding cassette vector: {}", path.display()));
+    }
+    Ok(Some(vector))
+}
+
+fn publish_vector(path: &Path, vector: Vec<f32>, dimensions: usize) -> Result<Vec<f32>> {
+    let tmp = path.with_file_name(format!(".tmp-{}", uuid::Uuid::new_v4()));
+    let mut file = fs::File::create_new(&tmp)?;
+    let result = (|| {
+        file.write_all(&serde_json::to_vec(&vector)?)?;
+        drop(file);
+        match fs::hard_link(&tmp, path) {
+            Ok(()) => Ok(vector),
+            Err(err) if err.kind() == ErrorKind::AlreadyExists =>
+                read_vector(path, dimensions)?.context("Embedding cassette vanished during recording"),
+            Err(err) => Err(err.into()),
+        }
+    })();
+    let _ = fs::remove_file(tmp);
+    result
+}
+
 fn map_fastembed_model(name: &str) -> EmbeddingModel {
     match name.trim() {
         "BAAI/bge-base-en-v1.5" => EmbeddingModel::BGEBaseENV15,
@@ -418,6 +586,46 @@ pub fn vector_to_pg_literal(vec: &[f32]) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn cassette_replays_ordered_vectors_and_fails_on_missing_text() {
+        let root = std::env::temp_dir().join(format!("vouch-cassette-{}", uuid::Uuid::new_v4()));
+        let record = Embedder::Cassette {
+            model_name: "mock".into(),
+            dimensions: 8,
+            directory: root.clone(),
+            live: Some(Box::new(Embedder::Mock { model_name: "mock".into(), dimensions: 8 })),
+        };
+        let texts = vec!["first text".into(), "second text".into()];
+        let forward = record.embed_batch(&texts).await.unwrap();
+        let replay = Embedder::Cassette {
+            model_name: "mock".into(),
+            dimensions: 8,
+            directory: root.clone(),
+            live: None,
+        };
+        let reversed = [texts[1].clone(), texts[0].clone(), texts[1].clone()];
+        let backward = replay.embed_batch(&reversed).await.unwrap();
+        let miss = replay.embed_batch(&["absent".into()]).await.unwrap_err();
+        fs::remove_dir_all(root).unwrap();
+        assert_eq!(backward, [forward[1].clone(), forward[0].clone(), forward[1].clone()]);
+        assert!(miss.to_string().contains("Embedding replay miss"));
+    }
+
+    #[test]
+    fn both_wire_encodings_produce_identical_pg_vectors() {
+        let values = [0.125_f32, -0.375, 0.75];
+        let encoded = BASE64.encode(values.iter().flat_map(|v| v.to_le_bytes()).collect::<Vec<_>>());
+        let f32_json = serde_json::json!({"data": [{"index": 0, "embedding": values}]});
+        let base64_json = serde_json::json!({"data": [{"index": 0, "embedding": encoded}]});
+        let floats = decode_embeddings(f32_json.to_string().as_bytes(), 1, 3).unwrap();
+        let decoded = decode_embeddings(base64_json.to_string().as_bytes(), 1, 3).unwrap();
+        assert_eq!(floats, decoded);
+        assert_eq!(vector_to_pg_literal(&floats[0]), vector_to_pg_literal(&decoded[0]));
+        assert!(decode_embeddings(base64_json.to_string().as_bytes(), 1, 2).is_err());
+        assert!(decode_embeddings(br#"{"data":[{"index":1,"embedding":"AQID"}]}"#, 1, 3).is_err());
+        assert!(decode_embeddings(br#"{"data":[{"index":0,"embedding":"AQID"}]}"#, 1, 3).is_err());
+    }
 
     #[tokio::test]
     async fn mock_embedder_produces_normalized_384_vectors() {

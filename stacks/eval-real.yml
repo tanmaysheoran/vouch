@@ -16,6 +16,8 @@ x-real-env: &real-env
   AZURE_AI_API_KEY: ${AZURE_AI_API_KEY:?AZURE_AI_API_KEY must be set in .env}
   MAX_CONCURRENT_LLM_CALLS: ${MAX_CONCURRENT_LLM_CALLS:-16}
   MAX_CONCURRENT_DOCS: ${MAX_CONCURRENT_DOCS:-8}
+  EMBEDDING_ENCODING: ${EMBEDDING_ENCODING:-}
+  EMBEDDING_HTTP2: ${EMBEDDING_HTTP2:-}
 
 name: vouch_evalreal
 
@@ -31,7 +33,7 @@ services:
       - pgdata:/var/lib/postgresql/data
       - ../db/init.sql:/docker-entrypoint-initdb.d/01_init.sql:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U vouch -d vouch"]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U vouch -d vouch"]
       interval: 2s
       timeout: 5s
       retries: 30
@@ -60,6 +62,8 @@ services:
       VOUCH_CONFIG_PATH: /app/config/models.yaml
       VOUCH_DATA_DIR: /data
       AZURE_AI_API_KEY: ${AZURE_AI_API_KEY:?AZURE_AI_API_KEY must be set in .env}
+      EMBEDDING_ENCODING: ${EMBEDDING_ENCODING:-}
+      EMBEDDING_HTTP2: ${EMBEDDING_HTTP2:-}
       RUST_INGESTOR_WORKERS: ${VOUCH_EVAL_RUST_WORKERS:-${RUST_INGESTOR_WORKERS:-8}}
       RUST_LOG: vouch_ingestor=info,pdf_oxide=error
     volumes:

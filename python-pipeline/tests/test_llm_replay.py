@@ -1,6 +1,10 @@
 from __future__ import annotations
 
 import uuid
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from threading import Event
+from types import SimpleNamespace
 
 import pytest
 
@@ -28,6 +32,7 @@ def _bundle(revenue_q2: str = "120.0") -> ExtractionBundle:
             TABLE_MD.replace("120.0", revenue_q2),
             "Table",
             None,
+            reading_order=1,
         ),
     ]
     return ExtractionBundle(
@@ -53,7 +58,7 @@ async def test_replay_serves_recorded_extraction_across_runs_and_fails_loudly_on
     assert len(files) == 1
     assert "| Revenue | 100.0 | 120.0 |" in files[0].read_text()
 
-    # A fresh ingest gets new node ids (and so a different node order); the key must not change
+    # A fresh ingest gets new node ids, but keeps reading order and the same key.
     replayer = _client("replay", tmp_path)
     replayed, usage = await replayer.extract_bundle(_bundle())
     assert replayed == recorded
@@ -159,3 +164,31 @@ def test_prompt_follows_reading_order_and_retries_key_on_the_first_answer() -> N
     assert normalize_prompt_context(a) == normalize_prompt_context(b)
     # a retry is keyed on the answer it follows, not on the wording of the check messages
     assert _retry_key(["value 12 does not appear"], "abc") == _retry_key(["other wording"], "abc") == {"retry_of": "abc"}
+
+
+def test_concurrent_page_render_hides_partial_jpeg(monkeypatch, tmp_path):
+    from extractor.llm_client import _render_pdf_page_sync
+
+    started = Event()
+    release = Event()
+    monkeypatch.setenv("VOUCH_DATA_DIR", str(tmp_path))
+
+    def fake_render(args, **kwargs):
+        path = Path(args[-1]).with_suffix(".jpg")
+        path.write_bytes(b"partial")
+        started.set()
+        if not release.wait(5):
+            raise TimeoutError("renderer test did not continue")
+        path.write_bytes(b"complete")
+        return SimpleNamespace(returncode=0)
+
+    monkeypatch.setattr("extractor.llm_client.subprocess.run", fake_render)
+    with ThreadPoolExecutor() as executor:
+        first = executor.submit(_render_pdf_page_sync, "doc", "sample.pdf", 1, 130)
+        try:
+            assert started.wait(5)
+            assert not (tmp_path / "rendered_pages/doc/page_1.jpg").exists()
+        finally:
+            release.set()
+        assert first.result().read_bytes() == b"complete"
+        assert _render_pdf_page_sync("doc", "sample.pdf", 1, 130).read_bytes() == b"complete"

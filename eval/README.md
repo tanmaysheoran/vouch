@@ -32,12 +32,25 @@ The mock stack (`stacks/test.yml`) has no API keys and no internet. The real sta
 (`stacks/eval-real.yml`) reads only `AZURE_AI_API_KEY` and the concurrency settings from
 `.env`, takes providers and models from `config/models.yaml`, and publishes no ports.
 
-Replay never calls a model, so a recording made with the real model can be replayed in
-the mock stack: the client builds the same request it would have sent (system prompt,
-prompt text, page-image hashes, parameters) and looks it up. That works for the fixtures,
-whose bundles do not depend on embeddings (every node of a small document is included).
-For `samples`, retrieval ranks nodes by embedding similarity, so replay there needs
-`--mode real --replay ...` (real embeddings, which cost a little; no LLM calls).
+Replay always uses the internal, credential-free stack, including for real recordings.
+It rebuilds each LLM request from the same prompts, page images and parameters, and reads
+all Rust and Python embeddings from the cassette by text hash and provider/endpoint/model/
+dimensions. A missing entry fails the run; recordings made before embedding cassettes
+were added are not complete recordings. Record/replay lets extraction calls overlap but
+promotes documents in input order because metric and entity resolution share the ledger.
+Use ordinary runs for throughput comparisons without that ordering.
+
+To compare semantic observations across two replays, run
+`python3 eval/harness.py ledger-diff <run-a>/<suite> <run-b>/<suite>`.
+Check the summary for failed documents, embedding/extraction/discovery replay misses,
+and successful discovery runs.
+
+OpenAI-compatible embedding transport can be tested by setting `EMBEDDING_ENCODING=base64`
+and/or `EMBEDDING_HTTP2=true` on an opted-in real recording. Base64 and float arrays decode
+to the same PostgreSQL vector representation; a provider that explicitly rejects the
+encoding option falls back to float arrays. HTTP/2 negotiates over TLS with HTTP/1.1 fallback.
+Base64 is off by default. Rust retains its existing TLS negotiation unless
+`EMBEDDING_HTTP2=false` forces HTTP/1.1; Python enables HTTP/2 only when requested.
 
 ## Stress corpus (real documents, recall only)
 
@@ -102,8 +115,9 @@ file of a finished run from its `raw_dump.json`, for example after a ground-trut
 - `docs/<file>/`: the audit export described below.
 - `run_meta.json`: container exit codes, OOM kills, peak memory per container, commit.
 - `logs.txt`: service logs (real runs: the API key is scrubbed).
-- `cassettes/<suite>/` (with `--record`): one JSON per LLM call with the exact prompt text,
-  image hashes, the response and token usage.
+- `cassettes/<suite>/` (with `--record`): one JSON per LLM request with prompt text, image
+  hashes, response and token usage; `embeddings-v1/` contains the vectors, with no input
+  text stored alongside them.
 
 ### Audit export (`docs/<file>/`)
 
@@ -137,8 +151,5 @@ page list to pass to `pages`.
 
 - In mock mode the extractor only understands the original table shapes, so the `new`
   suite measures plumbing (it scores 0). Its value is the Rust-side checks and real runs.
-- Replay misses are expected on an unchanged codebase in two places, and are counted in
-  `totals.replay_misses` and `discovery_failures`: small-document bundling depends on set
-  iteration over random node UUIDs, so which nodes share a bundle can change between
-  ingests; and formula discovery runs after each document, so its context depends on which
-  documents finished first.
+- Cassettes match the recorded configuration and requests. Changing models, embeddings,
+  document content or prompt construction may require a new recording.

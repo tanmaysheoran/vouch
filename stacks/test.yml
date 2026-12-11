@@ -37,7 +37,7 @@ services:
       - pgdata:/var/lib/postgresql/data
       - ../db/init.sql:/docker-entrypoint-initdb.d/01_init.sql:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U vouch -d vouch"]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U vouch -d vouch"]
       interval: 2s
       timeout: 5s
       retries: 30
@@ -174,6 +174,7 @@ services:
       - ../eval:/eval:ro
       - ../data/eval_runs:/results
       - ../data/stress_corpus:/corpus:ro
+      - ../sample_pdfs:/samples:ro
     networks: [internal]
 
   rust-test:

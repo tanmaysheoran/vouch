@@ -1,0 +1,12 @@
+# Layer onto the internal mock network to reconstruct real request keys without credentials.
+services:
+  api:
+    environment: &real-config
+      MOCK_LLM_MODE: "false"
+      EMBEDDING_PROVIDER: ""
+      EMBEDDING_MODEL: ""
+      EMBEDDING_DIMENSIONS: ""
+  python-worker:
+    environment: *real-config
+  rust-ingestor:
+    environment: *real-config

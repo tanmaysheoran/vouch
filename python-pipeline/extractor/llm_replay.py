@@ -1,29 +1,8 @@
-"""Record/replay store for LLM calls (off by default).
-
-LLM_REPLAY_MODE=record stores every response under LLM_REPLAY_DIR, keyed by a hash of
-everything that determines it; LLM_REPLAY_MODE=replay serves responses from the store
-and raises LLMReplayMissError when a request was never recorded.
-
-Two run-specific details are normalized out of the key, otherwise nothing recorded on
-one database could ever be replayed on another:
-- UUIDs (node ids in extraction prompts, formula ids in discovery context) differ per run.
-- Nodes on the same page are rendered in str(node_id) order, which is random per ingest,
-  so node blocks are hashed as a sorted list. A truncated bundle whose cut point depends
-  on that order will therefore miss rather than replay a response for different content.
-Formula ids inside a recorded response are mapped back to the ids of the replaying run.
-Failed calls are recorded too and re-raised with the same message on replay.
-
-Replay only hits when the replaying run builds the same prompts. Nodes now carry the reading order the
-parser emitted them in, bundles and prompts follow it, and a retry is keyed on a hash of the answer it
-follows (retry_of) rather than on the wording of its feedback. Earlier, two things in the
-pipeline can make that fail on an unchanged codebase, and show up as replay misses:
-- small-document bundling in retrieval.py iterates sets of node UUIDs, so which prose and
-  continuation nodes join which table bundle can differ between ingests;
-- formula discovery runs after each document, so its context depends on completion order.
-"""
+"""Key LLM responses by their request, with stable references for transient IDs."""
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import json
 import os
@@ -32,13 +11,14 @@ import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Awaitable, Callable
+from weakref import WeakValueDictionary
 
 from pydantic import BaseModel
 
 UUID_RE = re.compile(
     r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"
 )
-NODE_BLOCK_SEP = "\n\n--- [Node "
+NODE_HEADER_ID = re.compile(rf"(?m)(^--- \[Node ){UUID_RE.pattern}(?= \| Page )")
 REPLAY_MODES = ("off", "record", "replay")
 
 
@@ -51,29 +31,26 @@ class LLMReplayedError(RuntimeError):
 
 
 def normalize_prompt_context(text: str) -> str:
-    replaced = UUID_RE.sub("<id>", text)
-    head, *blocks = replaced.split(NODE_BLOCK_SEP)
-    return NODE_BLOCK_SEP.join([head, *sorted(blocks)])
+    return NODE_HEADER_ID.sub(r"\1<id>", text)
 
 
 def normalize_formula_context(context: dict[str, Any]) -> tuple[str, dict[str, str]]:
     """Returns the canonical context text and a map of run UUID -> positional placeholder."""
     ctx = dict(context)
-    ctx["existing_formulas"] = sorted(
-        context.get("existing_formulas", []),
-        key=lambda f: (
-            str(f.get("target_metric_code")),
-            str(f.get("expression")),
-            str(f.get("status")),
-            str(f.get("version")),
-            str(f.get("name")),
-        ),
-    )
-    text = json.dumps(ctx, sort_keys=True, default=str)
     mapping: dict[str, str] = {}
-    for m in UUID_RE.finditer(text):
-        mapping.setdefault(m.group(0).lower(), f"<id{len(mapping)}>")
-    return UUID_RE.sub(lambda m: mapping[m.group(0).lower()], text), mapping
+    formulas = []
+    for formula in sorted(
+        context.get("existing_formulas", []),
+        key=lambda f: json.dumps({k: v for k, v in f.items() if k != "formula_id"}, sort_keys=True),
+    ):
+        row = dict(formula)
+        if "formula_id" in row:
+            ref = f"<id{len(mapping)}>"
+            mapping[row["formula_id"].lower()] = ref
+            row["formula_id"] = ref
+        formulas.append(row)
+    ctx["existing_formulas"] = formulas
+    return json.dumps(ctx, sort_keys=True, default=str, ensure_ascii=False), mapping
 
 
 def _sha256(text: str) -> str:
@@ -86,6 +63,7 @@ class LLMReplayStore:
             raise ValueError(f"LLM_REPLAY_MODE must be one of {REPLAY_MODES}, got {mode!r}")
         self.mode = mode
         self.directory = Path(directory)
+        self._recording: WeakValueDictionary[str, asyncio.Lock] = WeakValueDictionary()
         if mode == "record":
             self.directory.mkdir(parents=True, exist_ok=True)
         elif mode == "replay" and not self.directory.is_dir():
@@ -119,21 +97,16 @@ class LLMReplayStore:
                     f"tier={key_parts.get('tier')} key={key[:16]} "
                     f"({record_extra.get('filename', '')} bundle {record_extra.get('bundle_index', '-')})"
                 )
-            data = json.loads(path.read_text(encoding="utf-8"))
-            if "error" in data:
-                raise LLMReplayedError(data["error"]["message"])
-            response_json = json.dumps(data["response"])
-            if mapping:
-                reverse = {placeholder: run_id for run_id, placeholder in mapping.items()}
-                response_json = re.sub(
-                    r"<id\d+>", lambda m: reverse.get(m.group(0), m.group(0)), response_json
-                )
-            result = response_model.model_validate_json(response_json)
-            usage = dict(data.get("usage", {}))
-            usage["model_used"] = f"replay/{usage.get('model_used', key_parts.get('model'))}"
-            usage["cost_usd"] = 0.0
-            return result, usage
+            return self._read(path, response_model, mapping, key_parts.get("model"))
 
+        lock = self._recording.setdefault(key, asyncio.Lock())
+        async with lock:
+            if path.exists():
+                return self._read(path, response_model, mapping, key_parts.get("model"))
+            return await self._record(path, key, key_parts, response_model, do_call,
+                                      record_extra, mapping)
+
+    async def _record(self, path, key, key_parts, response_model, do_call, record_extra, mapping):
         entry: dict[str, Any] = {
             "key": key,
             "recorded_at": datetime.now(timezone.utc).isoformat(),
@@ -147,7 +120,8 @@ class LLMReplayStore:
         except Exception as exc:
             # failures are part of what happened: the worker retries with str(exc) as feedback
             entry["error"] = {"type": type(exc).__name__, "message": str(exc)}
-            self._write(path, entry)
+            if not self._write(path, entry):
+                return self._read(path, response_model, mapping, key_parts.get("model"))
             raise
         response_json = result.model_dump_json()
         if mapping:
@@ -156,15 +130,35 @@ class LLMReplayStore:
             )
         entry["response"] = json.loads(response_json)
         entry["usage"] = usage
-        self._write(path, entry)
+        if not self._write(path, entry):
+            return self._read(path, response_model, mapping, key_parts.get("model"))
         return result, usage
 
-    def _write(self, path: Path, entry: dict[str, Any]) -> None:
-        fd, tmp = tempfile.mkstemp(dir=self.directory, prefix=".tmp-", suffix=".json")
-        os.chmod(tmp, 0o644)  # mkstemp creates 0600; readers of the store run as another user
-        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+    def _read(self, path: Path, response_model: type[BaseModel], mapping: dict[str, str],
+              model: str | None) -> tuple[Any, dict[str, Any]]:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        if "error" in data:
+            raise LLMReplayedError(data["error"]["message"])
+        response_json = json.dumps(data["response"])
+        if mapping:
+            reverse = {placeholder: run_id for run_id, placeholder in mapping.items()}
+            response_json = re.sub(r"<id\d+>", lambda m: reverse.get(m.group(0), m.group(0)), response_json)
+        usage = dict(data.get("usage", {}))
+        usage["cost_usd"] = 0.0
+        if self.mode == "replay":
+            usage["model_used"] = f"replay/{usage.get('model_used', model)}"
+        return response_model.model_validate_json(response_json), usage
+
+    def _write(self, path: Path, entry: dict[str, Any]) -> bool:
+        with tempfile.NamedTemporaryFile(dir=self.directory, prefix=".tmp-", mode="w", encoding="utf-8") as fh:
             json.dump(entry, fh, ensure_ascii=False, indent=1, default=str)
-        os.replace(tmp, path)
+            fh.flush()
+            os.chmod(fh.name, 0o644)
+            try:
+                os.link(fh.name, path)
+            except FileExistsError:
+                return False
+        return True
 
 
 def create_replay_store(mode: str | None, directory: str | None) -> LLMReplayStore | None:

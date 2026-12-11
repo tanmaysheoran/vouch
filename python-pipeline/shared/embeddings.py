@@ -1,9 +1,11 @@
 from __future__ import annotations
 
 import asyncio
+import base64
 import hashlib
 import math
 import os
+import struct
 from abc import ABC, abstractmethod
 from pathlib import Path
 from typing import Iterable
@@ -12,6 +14,7 @@ import httpx
 import litellm
 
 from shared.config import EmbeddingConfig
+from shared.embedding_replay import EmbeddingCassette
 
 
 class BaseEmbedder(ABC):
@@ -94,6 +97,27 @@ def _sanitize_embed_texts(texts: list[str]) -> list[str]:
     return out
 
 
+def _decode_embeddings(items: list[dict], count: int, dimensions: int) -> list[list[float]]:
+    ordered = sorted(items, key=lambda item: item.get("index", 0))
+    indices = [item.get("index") for item in ordered]
+    if len(ordered) != count or (any(i is not None for i in indices) and indices != list(range(count))):
+        raise ValueError("Invalid embedding response indices or count")
+    vectors = []
+    for item in ordered:
+        value = item["embedding"]
+        if isinstance(value, str):
+            raw = base64.b64decode(value, validate=True)
+            if len(raw) % 4:
+                raise ValueError("Invalid base64 embedding byte length")
+            vector = list(struct.unpack(f"<{len(raw) // 4}f", raw))
+        else:
+            vector = [float(v) for v in value]
+        if not vector or (dimensions and len(vector) != dimensions) or not all(map(math.isfinite, vector)):
+            raise ValueError("Invalid embedding dimensions or components")
+        vectors.append(vector)
+    return vectors
+
+
 class OpenAICompatibleEmbedder(BaseEmbedder):
     def __init__(
         self,
@@ -107,11 +131,7 @@ class OpenAICompatibleEmbedder(BaseEmbedder):
     ) -> None:
         super().__init__(model_name, dimensions)
         self.azure_mode = azure_mode or bool(api_base and "azure.com" in api_base)
-        self.endpoint_url = (
-            _resolve_azure_embeddings_url(api_base)
-            if self.azure_mode
-            else f"{(api_base or 'https://api.openai.com/v1').rstrip('/')}/embeddings"
-        )
+        self.endpoint_url = _openai_endpoint(api_base, self.azure_mode)
         self.api_key = (
             (os.getenv(api_key_env) if api_key_env else None)
             or os.getenv("AZURE_AI_API_KEY")
@@ -120,7 +140,10 @@ class OpenAICompatibleEmbedder(BaseEmbedder):
         )
         self.batch_size = max(1, batch_size)
         self.concurrency = max(1, concurrency)
-        self._client = httpx.AsyncClient(timeout=90.0)
+        self._base64 = os.getenv("EMBEDDING_ENCODING", "").lower() == "base64"
+        self._client = httpx.AsyncClient(
+            timeout=90.0, http2=os.getenv("EMBEDDING_HTTP2", "").lower() in ("1", "true", "yes"),
+        )
 
     async def _embed_chunk(
         self,
@@ -144,18 +167,27 @@ class OpenAICompatibleEmbedder(BaseEmbedder):
         async with sem:
             for attempt in range(4):
                 try:
+                    if self._base64:
+                        payload["encoding_format"] = "base64"
+                    else:
+                        payload.pop("encoding_format", None)
                     resp = await self._client.post(
                         self.endpoint_url,
                         json=payload,
                         headers=headers,
                     )
+                    if "encoding_format" in payload and resp.status_code in (400, 415, 422) and (
+                        "encoding_format" in resp.text.lower() or "base64" in resp.text.lower()
+                    ):
+                        self._base64 = False
+                        del payload["encoding_format"]
+                        resp = await self._client.post(self.endpoint_url, json=payload, headers=headers)
                     if resp.status_code in (429, 500, 502, 503, 504) and attempt < 3:
                         await asyncio.sleep(backoffs[attempt])
                         continue
                     resp.raise_for_status()
                     data = resp.json()
-                    items = sorted(data["data"], key=lambda x: x.get("index", 0))
-                    return idx, [list(map(float, item["embedding"])) for item in items]
+                    return idx, _decode_embeddings(data["data"], len(chunk), self.dimensions)
                 except httpx.HTTPError:
                     if attempt == 3:
                         raise
@@ -234,8 +266,39 @@ class DeterministicMockEmbedder(BaseEmbedder):
         return vec
 
 
+def _openai_endpoint(api_base: str | None, azure_mode: bool) -> str:
+    if azure_mode or (api_base and "azure.com" in api_base):
+        return _resolve_azure_embeddings_url(api_base)
+    return f"{(api_base or 'https://api.openai.com/v1').rstrip('/')}/embeddings"
+
+
+class CassetteEmbedder(BaseEmbedder):
+    def __init__(self, cfg: EmbeddingConfig, provider: str, mode: str, root: Path) -> None:
+        super().__init__(cfg.model, cfg.dimensions)
+        endpoint = cfg.api_base or ""
+        if provider in ("azure_foundry", "openai_compatible"):
+            endpoint = _openai_endpoint(cfg.api_base, provider == "azure_foundry")
+        elif provider == "ollama":
+            endpoint = f"{(cfg.api_base or 'http://host.docker.internal:11434').rstrip('/')}/api/embed"
+        self._cassette = EmbeddingCassette(mode, root, provider, endpoint, cfg.model, cfg.dimensions)
+        self._live = _create_live_embedder(cfg, provider) if mode == "record" else None
+
+    async def embed(self, texts: list[str]) -> list[list[float]]:
+        return await self._cassette.embed(texts, self._live.embed if self._live else None)
+
+
 def create_embedder(cfg: EmbeddingConfig) -> BaseEmbedder:
+    mode = (os.getenv("EMBEDDING_REPLAY_MODE") or "off").strip().lower()
+    if mode not in ("off", "record", "replay"):
+        raise ValueError(f"Unsupported embedding replay mode: {mode}")
     provider = cfg.provider.strip().lower()
+    if mode != "off":
+        root = Path(os.getenv("EMBEDDING_REPLAY_DIR") or "/cassettes")
+        return CassetteEmbedder(cfg, provider, mode, root)
+    return _create_live_embedder(cfg, provider)
+
+
+def _create_live_embedder(cfg: EmbeddingConfig, provider: str) -> BaseEmbedder:
     if provider == "local_fastembed":
         return LocalFastEmbedder(cfg.model, cfg.dimensions, cfg.cache_dir, cfg.batch_size)
     if provider == "azure_foundry":
