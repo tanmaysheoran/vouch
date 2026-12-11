@@ -59,7 +59,11 @@ async def _load_scoped_observations(
     if metric_codes is not None:
         params.append(sorted(set(metric_codes)))
         query += f" AND m.canonical_code = ANY(${len(params)}::text[])"
-    query += " ORDER BY o.entity_id, o.period_end ASC, o.observation_id"
+    # Buckets retain the last value for a code. Use ledger order and stable
+    # tie-breaks so replayed rows with new UUIDs choose the same value.
+    query += """ ORDER BY e.canonical_name, o.period_end, o.period_start,
+        o.period_granularity, o.currency, m.canonical_code, o.created_at,
+        o.scope, o.scope_name, o.source_page, o.value_normalized"""
     return await conn.fetch(query, *params)
 
 

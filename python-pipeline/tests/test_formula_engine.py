@@ -10,11 +10,38 @@ from extractor.formula_engine.backtester import backtest_formula
 from extractor.formula_engine.discovery import (
     FormulaDiscoveryResponse,
     ProposedFormula,
+    _sample_observations,
     discover_and_evolve_formulas,
 )
 from extractor.formula_engine.evaluator import FormulaSyntaxError, SafeFormulaEvaluator
 from extractor.formula_engine.validator import validate_slice_against_active_formulas
 from shared.embeddings import DeterministicMockEmbedder
+
+
+def test_discovery_hints_require_independent_unambiguous_slices() -> None:
+    observations = []
+    for year in (2022, 2023, 2024):
+        for scope in ("consolidated", "standalone"):
+            for code, value in (("gross_profit", 60), ("revenue", 100), ("cost_of_revenue", -40)):
+                observations.append({
+                    "entity_name": "Example Co", "entity_type": "company",
+                    "period_start": f"{year}-01-01", "period_end": f"{year}-12-31",
+                    "period_granularity": "year", "currency": "USD", "scope": scope, "scope_name": "",
+                    "canonical_code": code, "value_normalized": Decimal(value),
+                })
+    sample, _, hints = _sample_observations(observations, min_samples=3)
+    assert len(sample) == 6
+    assert len(hints) == 1
+    assert hints[0]["target_metric_code"] == "gross_profit"
+    assert hints[0]["complete_slices"] == hints[0]["passing_slices"] == 3
+    reversed_sample, _, reversed_hints = _sample_observations(list(reversed(observations)), min_samples=3)
+    assert (reversed_sample, reversed_hints) == (sample, hints)
+    assert _sample_observations(observations, min_samples=4)[2] == []
+
+    # A repeated breakdown with a distinct value does not supply evidence.
+    duplicate = {**observations[-1], "value_normalized": Decimal(-90)}
+    consolidated = {**observations[-4], "value_normalized": Decimal(-90)}
+    assert _sample_observations(observations + [duplicate, consolidated], min_samples=3)[2] == []
 
 
 def test_safe_formula_evaluator_blocks_unsafe_ast_and_computes_decimal() -> None:

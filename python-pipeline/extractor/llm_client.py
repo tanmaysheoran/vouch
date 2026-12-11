@@ -366,6 +366,13 @@ class ModelAgnosticLLMClient:
             "accounting identities that hold on same-currency slices (e.g. gross_profit = revenue - cost_of_revenue, "
             "total_assets = total_liabilities + total_equity, operating_income = gross_profit - operating_expenses, "
             "net_change_in_fiduciary_net_position = total_additions - total_deductions). "
+            "Look for repeated arithmetic across distinct periods or entities with comparable scope and granularity. "
+            "A comparable_slices count is per metric; verify inputs and target actually appear together. "
+            "Prefer at least min_backtest_samples supporting slices; avoid one-off coincidences and aliases. "
+            "Review supported_identities first: these are preliminary accounting checks against unambiguous rows "
+            "across the ledger, shown with passing and complete slice counts. Recommend sound checks from this list "
+            "and look for others in the sample matrix. Full backtesting happens after your proposal. "
+            "Use the observed signs and exact printed metric codes, which can differ from the examples. "
             "If newly discovered metrics allow refining an existing active formula, set refines_formula_id to that formula_id.\n"
             "Always return your answer strictly by calling the provided FormulaDiscoveryResponse tool; never reply in plain text."
         )

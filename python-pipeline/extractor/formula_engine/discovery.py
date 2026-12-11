@@ -3,18 +3,41 @@ from __future__ import annotations
 import json
 import logging
 import time
+from collections import Counter, defaultdict
+from decimal import Decimal
 from typing import Any, Literal
 from uuid import UUID
 
 import asyncpg
 from pydantic import BaseModel, Field
 
-from extractor.formula_engine.backtester import backtest_all_candidates, backtest_formula
+from extractor.formula_engine.backtester import backtest_all_candidates, backtest_formula, is_within_tolerance
+from extractor.formula_engine.evaluator import FormulaEvaluationError
 from extractor.formula_engine.evaluator import FormulaSyntaxError, SafeFormulaEvaluator
 
 logger = logging.getLogger(__name__)
-MAX_CONTEXT_METRICS = 300
-MAX_CONTEXT_FORMULAS = 100
+MAX_CONTEXT_METRICS = 180
+MAX_CONTEXT_FORMULAS = 40
+MAX_SAMPLE_SLICES = 24
+MAX_METRICS_PER_SLICE = 34
+MAX_SUPPORTED_IDENTITIES = 12
+
+# These are ordinary same-period accounting checks to look for up front. Their
+# evidence helps the model find identities even when they span many sample rows.
+ACCOUNTING_IDENTITIES = (
+    ("gross_profit", "revenue - abs(cost_of_revenue)"),
+    ("operating_income", "gross_profit - abs(operating_expenses)"),
+    ("net_income", "profit_before_tax - abs(tax_expense)"),
+    ("net_income", "profit_attributable_to_equity_holders + profit_attributable_to_noncontrolling_interests"),
+    ("total_assets", "total_liabilities + total_equity"),
+    ("total_liabilities_and_equity", "total_liabilities + total_equity"),
+    ("total_equity_and_liabilities", "total_liabilities + total_equity"),
+    ("total_net_assets", "total_assets - total_liabilities"),
+    ("total_assets", "total_current_assets + total_non_current_assets"),
+    ("total_liabilities", "total_current_liabilities + total_non_current_liabilities"),
+    ("net_change_in_cash", "operating_cash_flow + investing_cash_flow + financing_cash_flow"),
+    ("net_change_in_fiduciary_net_position", "total_additions - total_deductions"),
+)
 
 
 class ProposedFormula(BaseModel):
@@ -34,7 +57,89 @@ class FormulaDiscoveryResponse(BaseModel):
     formulas: list[ProposedFormula] = Field(default_factory=list)
 
 
-async def _build_discovery_context(conn: asyncpg.Connection) -> dict[str, Any]:
+def _supported_identities(slices, support, min_samples: int) -> tuple[list[dict[str, Any]], set[str]]:
+    hints = []
+    for target, expression in ACCOUNTING_IDENTITIES:
+        needed = {target, *SafeFormulaEvaluator.parse_and_validate(expression)}
+        if any(support[c] < min_samples for c in needed):
+            continue
+        evidence: dict[tuple, bool] = {}
+        for key, values in slices.items():
+            if not needed <= values.keys():
+                continue
+            independent = key[:6]  # different scopes of one entity-period are not additional tests
+            try:
+                expected = SafeFormulaEvaluator.evaluate(expression, values)
+            except FormulaEvaluationError:
+                continue
+            passed, _, _ = is_within_tolerance(expected, values[target], 0.005, 1.0)
+            evidence[independent] = evidence.get(independent, True) and passed
+        if sum(evidence.values()) >= min_samples:
+            hints.append(({
+                "target_metric_code": target, "expression": expression,
+                "complete_slices": len(evidence), "passing_slices": sum(evidence.values()),
+            }, needed))
+    selected = sorted(hints, key=lambda h: (-h[0]["passing_slices"], h[0]["target_metric_code"],
+                                            h[0]["expression"]))[:MAX_SUPPORTED_IDENTITIES]
+    return [hint for hint, _ in selected], {code for _, codes in selected for code in codes}
+
+
+def _sample_observations(obs_rows, min_samples: int) -> tuple[list[dict[str, Any]], Counter[str], list[dict]]:
+    gathered = defaultdict(lambda: defaultdict(set))
+    for row in obs_rows:
+        key = tuple(row[k] for k in ("entity_name", "entity_type", "period_start", "period_end",
+                                    "period_granularity", "currency", "scope", "scope_name"))
+        gathered[key][row["canonical_code"]].add(row["value_normalized"])
+    # No arbitrary last-row-wins when the same code has incompatible breakdowns in a slice.
+    slices = {
+        key: {code: Decimal(next(iter(values))) for code, values in metrics.items() if len(values) == 1}
+        for key, metrics in gathered.items()
+    }
+    comparable = {key: metrics for key, metrics in slices.items() if len(metrics) >= 2}
+    support = Counter(code for metrics in comparable.values() for code in metrics)
+    hints, hint_codes = _supported_identities(comparable, support, min_samples)
+    entity_types = defaultdict(set)
+    entities = defaultdict(set)
+    for key, metrics in comparable.items():
+        for code in metrics:
+            entity_types[code].add(key[1])
+            entities[code].add(key[0])
+
+    ranked = sorted(support, key=lambda c: (
+        c not in hint_codes, support[c] < min_samples, -len(entity_types[c]), -len(entities[c]), -support[c], c,
+    ))
+    rank = {code: i for i, code in enumerate(ranked[:MAX_CONTEXT_METRICS])}
+    available = {}
+    for key, metrics in comparable.items():
+        selected = sorted(metrics.keys() & rank.keys(), key=rank.__getitem__)[:MAX_METRICS_PER_SLICE]
+        if len(selected) >= 2:
+            available[key] = {code: float(metrics[code]) for code in selected}
+
+    shown = Counter()
+    shown_by_entity = Counter()
+    sample = []
+    while available and len(sample) < MAX_SAMPLE_SLICES:
+        # First give comparable codes repeated examples, then favor distinct entity/period rows.
+        # A single dense issuer's latest period cannot consume the entire input budget.
+        def priority(key):
+            metrics = available[key]
+            new_support = sum(
+                (2 if support[c] >= min_samples else 1) for c in metrics if shown[c] < min_samples
+            )
+            return (-new_support / (1 + shown_by_entity[key[0]] / 2), key)
+
+        key = min(available, key=priority)
+        metrics = available.pop(key)
+        shown.update(metrics.keys())
+        shown_by_entity[key[0]] += 1
+        sample.append(dict(zip(
+            ("entity", "entity_type", "period_start", "period_end", "period_granularity",
+             "currency", "scope", "scope_name", "metrics"), (*key, metrics),
+        )))
+    return sample, support, hints
+
+
+async def _build_discovery_context(conn: asyncpg.Connection, min_samples: int) -> dict[str, Any]:
     metrics = await conn.fetch(
         """
         SELECT canonical_code, display_name, category, value_type
@@ -44,11 +149,14 @@ async def _build_discovery_context(conn: asyncpg.Connection) -> dict[str, Any]:
     )
     existing_formulas = await conn.fetch(
         """
-        SELECT formula_id::text, name, target_metric_code, expression, status, version
+        SELECT formula_id::text, name, target_metric_code, expression, status, version,
+               scope_type, COALESCE(scope_value, '') AS scope_value, period_alignment
         FROM core.metric_formulas
         WHERE status IN ('active', 'overridden', 'candidate')
-        ORDER BY created_at DESC, formula_id
-        """
+        ORDER BY CASE WHEN status = 'candidate' THEN 1 ELSE 0 END,
+                 target_metric_code, expression, scope_type, scope_value, period_alignment, version DESC, name
+        LIMIT $1
+        """, MAX_CONTEXT_FORMULAS,
     )
     obs_rows = await conn.fetch(
         """
@@ -59,60 +167,29 @@ async def _build_discovery_context(conn: asyncpg.Connection) -> dict[str, Any]:
             o.period_end::text,
             o.period_granularity,
             COALESCE(o.currency, '') AS currency,
+            COALESCE(o.scope, '') AS scope,
+            COALESCE(o.scope_name, '') AS scope_name,
             m.canonical_code,
             o.value_normalized
         FROM core.metric_observations o
         JOIN core.entities e ON e.entity_id = o.entity_id
         JOIN core.metric_definitions m ON m.metric_id = o.metric_id
         WHERE o.counterparty_entity_id IS NULL
-        ORDER BY o.period_end DESC, e.canonical_name, m.canonical_code, o.observation_id
-        LIMIT 500
         """
     )
-
-    slices: dict[tuple[str, str, str, str, str], dict[str, float]] = {}
-    for r in obs_rows:
-        key = (
-            r["entity_name"],
-            r["entity_type"],
-            r["period_start"],
-            r["period_end"],
-            r["currency"],
-        )
-        slices.setdefault(key, {})[r["canonical_code"]] = float(r["value_normalized"])
-
-    ordered_slices = sorted(slices.items(), key=lambda kv: (-len(kv[1]), kv[0]))
-    sample_matrix = [
-        {
-            "entity": k[0],
-            "entity_type": k[1],
-            "period_start": k[2],
-            "period_end": k[3],
-            "currency": k[4],
-            "metrics": v,
-        }
-        for k, v in ordered_slices[:40]
-        if len(v) >= 2
-    ] or [
-        {
-            "entity": k[0],
-            "entity_type": k[1],
-            "period_start": k[2],
-            "period_end": k[3],
-            "currency": k[4],
-            "metrics": v,
-        }
-        for k, v in ordered_slices[:25]
-    ]
-
-    # Bounded: the metrics the sample shows and the existing formulas use, not every code in the
-    # ledger (the full list grew with the ledger and was most of discovery's prompt).
+    sample_matrix, support, hints = _sample_observations(obs_rows, min_samples)
     shown = {c for s_ in sample_matrix for c in s_["metrics"]}
-    formula_codes = {f["target_metric_code"] for f in existing_formulas}
-    wanted = shown | formula_codes
+    shown.update(code for hint in hints for code in (
+        hint["target_metric_code"], *SafeFormulaEvaluator.parse_and_validate(hint["expression"]),
+    ))
     return {
-        "metrics": [dict(m) for m in metrics if m["canonical_code"] in wanted][:MAX_CONTEXT_METRICS],
-        "existing_formulas": [dict(f) for f in existing_formulas][:MAX_CONTEXT_FORMULAS],
+        "metrics": [
+            {**dict(m), "comparable_slices": support[m["canonical_code"]]}
+            for m in metrics if m["canonical_code"] in shown
+        ],
+        "existing_formulas": [dict(f) for f in existing_formulas],
+        "min_backtest_samples": min_samples,
+        "supported_identities": hints,
         "sample_observations": sample_matrix,
     }
 
@@ -164,7 +241,7 @@ async def _discover_and_evolve_formulas_locked(
     timings.setdefault("backtest_ms", 0.0)
     new_metrics = list(new_metrics_detected or [])
     t0 = time.perf_counter()
-    context = await _build_discovery_context(conn)
+    context = await _build_discovery_context(conn, min_samples)
     timings["context_ms"] = _ms(time.perf_counter() - t0)
     known_codes = {m["canonical_code"] for m in context["metrics"]}
 
