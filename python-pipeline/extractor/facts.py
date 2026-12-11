@@ -73,7 +73,8 @@ _GLUED_MARKER_RE = re.compile(
 _RANGE_CELL_RE = re.compile(r"^\s*[^\d\s]{0,2}\d[\d.,]*\s*%?\s*(?:[-–—]|to)\s*[^\d\s]{0,2}\d[\d.,]*\s*%?\s*$", re.I)
 # '2009-10, 2021-22, 2024-25', '2015-16 and 2021-22': fiscal years
 _YEARS_CELL_RE = re.compile(r"^\s*(?:(?:19|20)\d{2}(?:\s*[-–/]\s*\d{2,4})?(?:\s*(?:,|and|to|&)\s*)?)+\s*$", re.I)
-_TRAILING_MARKER_RE = re.compile(r"\s*(?:\(\w{1,2}\)|[*†‡§]+|\[\d+\])\s*$")
+# a dash with a footnote reference: '- (4)', '—*'
+_NOTED_NIL_RE = re.compile(rf"^\s*[{_MINUS}]\s*(?:\(\w{{1,2}}\)|[*†‡§]+|\[\d+\])\s*$")
 _SUPERSCRIPTS = "⁰¹²³⁴⁵⁶⁷⁸⁹ᵃᵇᶜᵈᵉᶠᵍʰⁱʲᵏˡᵐⁿᵒᵖʳˢᵗᵘᵛʷˣʸᶻ"
 _DATE_CELL_RE = re.compile(
     r"^\s*(?:\d{1,2}[-/. ](?:\d{1,2}|[A-Za-z]{3,9})[-/. ]\d{2,4}|[A-Za-z]{3,9}\.?\s+\d{1,2},?\s+\d{4}"
@@ -161,7 +162,7 @@ def read_cell(text: str | None) -> CellReading:
     markers = [c for c in text if c in _SUPERSCRIPTS]
     raw = "".join(c for c in text if c not in _SUPERSCRIPTS)
     t = unicodedata.normalize("NFKC", raw).replace("\u2212", "-").strip()
-    if not t or _NIL_CELL_RE.match(t) or _NIL_CELL_RE.match(_TRAILING_MARKER_RE.sub("", t)):
+    if not t or _NIL_CELL_RE.match(t) or _NOTED_NIL_RE.match(t):
         return CellReading(skip="blank")
     sup = unicodedata.normalize("NFKC", "".join(markers)) or None
     p = _match_cell(t)

@@ -65,6 +65,8 @@ def test_parse_quote_formats(text, values, scales) -> None:
         ("$ 29,089", Decimal("29089")),
         ("4,056 (2)", Decimal("4056")),
         ("0.38", Decimal("0.38")),
+        ("(38)", Decimal("-38")),
+        ("(2)", Decimal("-2")),
     ],
 )
 def test_parse_cell_numbers(cell, value) -> None:
