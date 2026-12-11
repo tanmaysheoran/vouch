@@ -1,0 +1,1979 @@
+<!doctype html>
+<html lang="en" data-type="software" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="page-type" content="software">
+  <meta name="site-kind" content="software">
+  <title>Vouch — Financial PDF intelligence with deterministic verification</title>
+  <meta name="description" content="Local-first, model-agnostic financial PDF intelligence, deterministic cell-level fact verification, and AI formula validation in Rust, Python, and PostgreSQL 16 + pgvector.">
+  <link rel="canonical" href="https://vouch.arp244.dev">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Vouch — Financial PDF intelligence with deterministic verification">
+  <meta property="og:description" content="Parse multi-page financial PDFs in Rust, verify every cell deterministically in Python, and back-test accounting formulas on one PostgreSQL 16 + pgvector container.">
+  <meta property="og:url" content="https://vouch.arp244.dev">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#08090b">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2308090b'/%3E%3Cpath d='M8 10l6.2 13h3.6L24 10h-3.4l-4.6 9.8L11.4 10H8z' fill='%23f3f2ee'/%3E%3Ccircle cx='24.5' cy='22.5' r='2.5' fill='%2322c55e'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #08090b;
+      --bg-alt: #0d0f13;
+      --surface: #11141a;
+      --surface-hi: #171b23;
+      --border: rgba(255, 255, 255, 0.085);
+      --border-hi: rgba(255, 255, 255, 0.17);
+      --ink: #f3f2ee;
+      --ink-2: #a2a8b4;
+      --ink-3: #717886;
+      --accent: #22c55e;
+      --accent-soft: rgba(34, 197, 94, 0.12);
+      --accent-border: rgba(34, 197, 94, 0.32);
+      --accent-ink: #86efac;
+      --rust: #f97316;
+      --rust-soft: rgba(249, 115, 22, 0.12);
+      --sky: #38bdf8;
+      --sky-soft: rgba(56, 189, 248, 0.11);
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.13);
+      --danger: #ef4444;
+      --danger-soft: rgba(239, 68, 68, 0.12);
+      --nav-bg: rgba(8, 9, 11, 0.84);
+      --code-bg: #0b0d11;
+      --shadow-card: 0 24px 64px rgba(0, 0, 0, 0.45);
+      --radius-sm: 4px;
+      --radius-md: 8px;
+      --radius-lg: 12px;
+      --wrap: 1180px;
+      --gutter: clamp(20px, 4vw, 40px);
+      --nav-h: 60px;
+      --sans: 'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    html[data-theme="light"] {
+      --bg: #f6f5f0;
+      --bg-alt: #eceae2;
+      --surface: #ffffff;
+      --surface-hi: #f3f1ea;
+      --border: rgba(15, 23, 42, 0.10);
+      --border-hi: rgba(15, 23, 42, 0.22);
+      --ink: #111317;
+      --ink-2: #4b5260;
+      --ink-3: #6c7382;
+      --accent: #15803d;
+      --accent-soft: rgba(21, 128, 61, 0.10);
+      --accent-border: rgba(21, 128, 61, 0.30);
+      --accent-ink: #166534;
+      --rust: #c2410c;
+      --rust-soft: rgba(194, 65, 12, 0.10);
+      --sky: #0369a1;
+      --sky-soft: rgba(3, 105, 161, 0.10);
+      --amber: #b45309;
+      --amber-soft: rgba(180, 83, 9, 0.12);
+      --danger: #b91c1c;
+      --danger-soft: rgba(185, 28, 28, 0.10);
+      --nav-bg: rgba(246, 245, 240, 0.88);
+      --code-bg: #11141a;
+      --shadow-card: 0 18px 48px rgba(17, 19, 23, 0.08);
+    }
+
+    html {
+      scroll-behavior: smooth;
+      scroll-padding-top: 76px;
+      background: var(--bg);
+      color: var(--ink);
+    }
+
+    body {
+      font-family: var(--sans);
+      font-size: 16px;
+      line-height: 1.6;
+      background: var(--bg);
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+      overflow-x: clip;
+    }
+
+    /* Subtle architectural grid background on hero only */
+    .hero-bg {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background-image:
+        linear-gradient(to right, var(--border) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--border) 1px, transparent 1px);
+      background-size: 64px 64px;
+      mask-image: radial-gradient(ellipse 80% 70% at 50% 10%, #000 35%, transparent 100%);
+      -webkit-mask-image: radial-gradient(ellipse 80% 70% at 50% 10%, #000 35%, transparent 100%);
+      opacity: 0.55;
+    }
+
+    /* Skip link */
+    .skip-link {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      z-index: 200;
+      padding: 10px 16px;
+      background: var(--ink);
+      color: var(--bg);
+      font-family: var(--mono);
+      font-size: 13px;
+      border-radius: var(--radius-sm);
+      text-decoration: none;
+      transform: translateY(-160%);
+      transition: transform 0.18s var(--ease);
+    }
+    .skip-link:focus { transform: translateY(0); }
+
+    :focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .wrap {
+      width: 100%;
+      max-width: calc(var(--wrap) + 2 * var(--gutter));
+      margin-inline: auto;
+      padding-inline: var(--gutter);
+    }
+
+    /* ── Header ─────────────────────────────────────────────── */
+    .site-header {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 100;
+      height: var(--nav-h);
+      background: var(--nav-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .header-inner {
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--ink);
+      font-weight: 600;
+      font-size: 17px;
+      letter-spacing: -0.02em;
+      min-height: 44px;
+    }
+
+    .brand-mark {
+      width: 24px;
+      height: 24px;
+      display: grid;
+      place-items: center;
+      border-radius: var(--radius-sm);
+      background: var(--surface-hi);
+      border: 1px solid var(--border-hi);
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+    .brand-mark span { color: var(--accent); }
+
+    .brand-tag {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--accent-ink);
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      padding: 2px 7px;
+      border-radius: var(--radius-sm);
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .nav-links a {
+      color: var(--ink-2);
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 500;
+      padding: 8px 12px;
+      border-radius: var(--radius-sm);
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+      transition: color 0.16s ease, background 0.16s ease;
+    }
+    .nav-links a:hover {
+      color: var(--ink);
+      background: var(--surface);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .icon-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--ink-2);
+      display: inline-grid;
+      place-items: center;
+      cursor: pointer;
+      transition: color 0.16s ease, border-color 0.16s ease, background 0.16s ease, transform 0.12s ease;
+    }
+    .icon-btn:hover {
+      color: var(--ink);
+      border-color: var(--border-hi);
+      background: var(--surface);
+    }
+    .icon-btn:active { transform: scale(0.96); }
+
+    .menu-toggle { display: none; }
+
+    /* Buttons — single disciplined system */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 0 18px;
+      border-radius: var(--radius-sm);
+      font-family: var(--sans);
+      font-size: 14px;
+      font-weight: 500;
+      text-decoration: none;
+      cursor: pointer;
+      border: 1px solid transparent;
+      white-space: nowrap;
+      transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.12s ease;
+    }
+    .btn:active { transform: translateY(1px); }
+
+    .btn-primary {
+      background: var(--ink);
+      color: var(--bg);
+      border-color: var(--ink);
+    }
+    .btn-primary:hover { opacity: 0.88; }
+
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--ink);
+      border-color: var(--border-hi);
+    }
+    .btn-secondary:hover {
+      background: var(--surface-hi);
+      border-color: var(--ink-3);
+    }
+
+    .btn-sm {
+      min-height: 36px;
+      padding: 0 13px;
+      font-size: 13px;
+    }
+
+    /* Mobile drawer */
+    .mobile-menu {
+      display: none;
+      position: fixed;
+      inset: var(--nav-h) 0 0 0;
+      z-index: 95;
+      background: var(--bg);
+      padding: 24px var(--gutter);
+      flex-direction: column;
+      gap: 8px;
+      border-top: 1px solid var(--border);
+    }
+    .mobile-menu.is-open { display: flex; }
+    .mobile-menu a {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 48px;
+      padding: 0 4px;
+      color: var(--ink);
+      text-decoration: none;
+      font-size: 17px;
+      font-weight: 500;
+      border-bottom: 1px solid var(--border);
+    }
+
+    /* ── Hero ──────────────────────────────────────────────── */
+    .hero {
+      position: relative;
+      padding-top: calc(var(--nav-h) + clamp(40px, 6vh, 68px));
+      padding-bottom: clamp(56px, 8vh, 88px);
+      min-height: 100svh;
+      display: flex;
+      align-items: center;
+    }
+
+    .hero-grid {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: clamp(32px, 4.5vw, 48px);
+    }
+
+    .hero-top {
+      display: grid;
+      grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr);
+      gap: 32px;
+      align-items: end;
+    }
+
+    .hero-eyebrow {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--ink-2);
+      margin-bottom: 18px;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 4px var(--accent-soft);
+    }
+
+    .hero h1 {
+      font-size: clamp(2.35rem, 5.1vw, 3.85rem);
+      font-weight: 600;
+      line-height: 1.05;
+      letter-spacing: -0.035em;
+      color: var(--ink);
+      max-width: 17ch;
+    }
+
+    .hero-aside {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      padding-bottom: 4px;
+    }
+
+    .hero-lead {
+      font-size: 17px;
+      line-height: 1.55;
+      color: var(--ink-2);
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    /* ── Hero App Frame (Interactive Source-to-Ledger Verifier) ── */
+    .app-frame {
+      border: 1px solid var(--border-hi);
+      border-radius: var(--radius-lg);
+      background: var(--surface);
+      box-shadow: var(--shadow-card);
+      overflow: hidden;
+    }
+
+    .app-chrome {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 11px 16px;
+      background: var(--bg-alt);
+      border-bottom: 1px solid var(--border);
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--ink-2);
+      flex-wrap: wrap;
+    }
+
+    .chrome-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .chrome-dots {
+      display: inline-flex;
+      gap: 6px;
+    }
+    .chrome-dots i {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--border-hi);
+      display: block;
+    }
+
+    .chrome-tabs {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .scenario-btn {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      padding: 5px 10px;
+      min-height: 32px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--ink-2);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .scenario-btn:hover {
+      color: var(--ink);
+      border-color: var(--border-hi);
+    }
+    .scenario-btn[aria-selected="true"] {
+      background: var(--surface-hi);
+      color: var(--ink);
+      border-color: var(--accent-border);
+    }
+
+    .app-body {
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    }
+
+    .doc-pane {
+      padding: 20px;
+      border-right: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .pane-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: var(--ink-3);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .filing-sheet {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--bg-alt);
+      padding: 16px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .filing-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink);
+      margin-bottom: 2px;
+    }
+
+    .filing-sub {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: var(--ink-3);
+      margin-bottom: 12px;
+    }
+
+    .stmt-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    .stmt-table th {
+      text-align: right;
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--ink-3);
+      padding: 6px 8px;
+      border-bottom: 1px solid var(--border-hi);
+    }
+    .stmt-table th:first-child { text-align: left; padding-left: 10px; }
+
+    .stmt-row {
+      cursor: pointer;
+      transition: background 0.14s ease;
+    }
+    .stmt-row td {
+      padding: 9px 8px;
+      border-bottom: 1px solid var(--border);
+      color: var(--ink-2);
+    }
+    .stmt-row td:first-child {
+      padding-left: 10px;
+      color: var(--ink);
+    }
+    .stmt-row td.num {
+      text-align: right;
+      font-family: var(--mono);
+      font-size: 12.5px;
+    }
+    .stmt-row.is-total td { font-weight: 600; color: var(--ink); }
+    .stmt-row:hover { background: var(--surface-hi); }
+
+    .stmt-row.is-active {
+      background: var(--accent-soft);
+    }
+    .stmt-row.is-active td:first-child {
+      box-shadow: inset 2px 0 0 var(--accent);
+    }
+    .stmt-row.is-active.is-warn {
+      background: var(--amber-soft);
+    }
+    .stmt-row.is-active.is-warn td:first-child {
+      box-shadow: inset 2px 0 0 var(--amber);
+    }
+
+    .cell-pill {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 3px;
+    }
+    .stmt-row.is-active .cell-pill {
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      color: var(--accent-ink);
+    }
+    .stmt-row.is-active.is-warn .cell-pill {
+      background: var(--amber-soft);
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      color: var(--amber);
+    }
+
+    .filing-foot {
+      margin-top: 10px;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--ink-3);
+    }
+
+    .ledger-pane {
+      padding: 20px;
+      background: var(--bg-alt);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .verdict-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+
+    .verdict-metric {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+    .verdict-code {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--ink-3);
+    }
+    .verdict-val {
+      font-family: var(--mono);
+      font-size: 20px;
+      font-weight: 600;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .level-badge {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: var(--radius-sm);
+      white-space: nowrap;
+    }
+    .level-badge.is-tied {
+      background: var(--accent-soft);
+      color: var(--accent-ink);
+      border: 1px solid var(--accent-border);
+    }
+    .level-badge.is-review {
+      background: var(--amber-soft);
+      color: var(--amber);
+      border: 1px solid rgba(245, 158, 11, 0.36);
+    }
+
+    .checks-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .check-chip {
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-family: var(--mono);
+      font-size: 11.5px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .check-chip span:first-child { color: var(--ink-3); font-size: 10.5px; }
+    .check-chip .ok { color: var(--accent-ink); }
+    .check-chip .warn { color: var(--amber); }
+    .check-chip .fail { color: var(--danger); }
+
+    .proof-box {
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-family: var(--mono);
+      font-size: 12px;
+      line-height: 1.55;
+      color: var(--ink-2);
+    }
+    .proof-box strong { color: var(--ink); font-weight: 600; }
+    .proof-box code { color: var(--accent-ink); }
+    .proof-box.is-warn code { color: var(--amber); }
+
+    /* ── Sections ──────────────────────────────────────────── */
+    section.band {
+      padding-block: clamp(72px, 10vh, 116px);
+      border-top: 1px solid var(--border);
+    }
+    section.band.alt {
+      background: var(--bg-alt);
+    }
+
+    .sec-head {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 0.85fr);
+      gap: 24px 40px;
+      align-items: end;
+      margin-bottom: clamp(32px, 4.5vw, 48px);
+    }
+
+    .sec-kicker {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--accent-ink);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 10px;
+      display: block;
+    }
+
+    h2 {
+      font-size: clamp(1.75rem, 3.2vw, 2.55rem);
+      font-weight: 600;
+      line-height: 1.12;
+      letter-spacing: -0.03em;
+      color: var(--ink);
+    }
+
+    .sec-desc {
+      color: var(--ink-2);
+      font-size: 16px;
+      line-height: 1.6;
+      max-width: 52ch;
+    }
+
+    /* ── Architecture Diagram & Spec Cards ─────────────────── */
+    .arch-card {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      background: var(--surface);
+      padding: clamp(18px, 3vw, 28px);
+      margin-bottom: 20px;
+    }
+
+    .arch-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--ink-3);
+      flex-wrap: wrap;
+    }
+
+    .motion-btn {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      padding: 5px 10px;
+      min-height: 32px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-alt);
+      color: var(--ink-2);
+      cursor: pointer;
+    }
+    .motion-btn:hover { color: var(--ink); border-color: var(--border-hi); }
+
+    .arch-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .pulse-line {
+      stroke-dasharray: 6 10;
+      animation: flow-dash 2.8s linear infinite;
+    }
+    .arch-card.is-paused .pulse-line {
+      animation-play-state: paused;
+    }
+    @keyframes flow-dash {
+      from { stroke-dashoffset: 32; }
+      to { stroke-dashoffset: 0; }
+    }
+
+    .card-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .card-grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .card {
+      padding: 22px;
+      border-radius: var(--radius-md);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: border-color 0.16s ease, transform 0.16s var(--ease);
+    }
+
+    a.card {
+      text-decoration: none;
+      color: inherit;
+    }
+    a.card:hover {
+      border-color: var(--border-hi);
+      transform: translateY(-2px);
+    }
+
+    .card-meta {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: var(--ink-3);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .card h3 {
+      font-size: 17px;
+      font-weight: 600;
+      letter-spacing: -0.015em;
+      color: var(--ink);
+    }
+
+    .card p {
+      font-size: 14.5px;
+      color: var(--ink-2);
+      line-height: 1.55;
+    }
+
+    /* ── Verification & Formula Split ──────────────────────── */
+    .split-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px;
+    }
+
+    .tier-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .tier-row {
+      display: grid;
+      grid-template-columns: 78px minmax(0, 1fr);
+      gap: 16px;
+      align-items: start;
+      padding: 16px;
+      border-radius: var(--radius-md);
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+
+    .tier-num {
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 8px;
+      text-align: center;
+      border-radius: var(--radius-sm);
+    }
+    .tier-2 { background: var(--accent-soft); color: var(--accent-ink); border: 1px solid var(--accent-border); }
+    .tier-1 { background: var(--sky-soft); color: var(--sky); border: 1px solid rgba(56, 189, 248, 0.3); }
+    .tier-0 { background: var(--amber-soft); color: var(--amber); border: 1px solid rgba(245, 158, 11, 0.3); }
+
+    .tier-row h3 {
+      font-size: 15px;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+    .tier-row p {
+      font-size: 14px;
+      color: var(--ink-2);
+    }
+
+    .formula-panel {
+      padding: 22px;
+      border-radius: var(--radius-md);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .formula-code {
+      padding: 14px 16px;
+      border-radius: var(--radius-sm);
+      background: var(--code-bg);
+      color: #e5e7eb;
+      font-family: var(--mono);
+      font-size: 12.5px;
+      line-height: 1.65;
+      overflow-x: auto;
+      border: 1px solid var(--border);
+    }
+    .tok-k { color: #93c5fd; }
+    .tok-g { color: #86efac; }
+    .tok-a { color: #fcd34d; }
+    .tok-c { color: #9ca3af; }
+
+    .kv-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .kv-item {
+      padding: 12px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-alt);
+      border: 1px solid var(--border);
+    }
+    .kv-item dt {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--ink-3);
+      margin-bottom: 4px;
+    }
+    .kv-item dd {
+      font-family: var(--mono);
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    /* ── Quickstart Terminal ───────────────────────────────── */
+    .terminal-wrap {
+      border: 1px solid var(--border-hi);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      background: var(--code-bg);
+      color: #e5e7eb;
+      box-shadow: var(--shadow-card);
+    }
+
+    .term-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 14px;
+      background: #12151c;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      flex-wrap: wrap;
+    }
+
+    .term-tabs {
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+
+    .term-tab {
+      font-family: var(--mono);
+      font-size: 12px;
+      padding: 6px 12px;
+      min-height: 36px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      background: transparent;
+      color: #9ca3af;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .term-tab:hover { color: #f3f4f6; }
+    .term-tab[aria-selected="true"] {
+      background: rgba(255, 255, 255, 0.08);
+      color: #ffffff;
+      border-color: rgba(255, 255, 255, 0.14);
+    }
+
+    .copy-btn {
+      font-family: var(--mono);
+      font-size: 12px;
+      padding: 6px 12px;
+      min-height: 36px;
+      border-radius: var(--radius-sm);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: transparent;
+      color: #e5e7eb;
+      cursor: pointer;
+      transition: background 0.14s ease, border-color 0.14s ease;
+    }
+    .copy-btn:hover {
+      background: rgba(255, 255, 255, 0.08);
+      border-color: rgba(255, 255, 255, 0.3);
+    }
+    .copy-btn.is-copied {
+      border-color: rgba(34, 197, 94, 0.5);
+      color: #86efac;
+    }
+
+    .term-pre {
+      padding: 20px;
+      font-family: var(--mono);
+      font-size: 13px;
+      line-height: 1.7;
+      overflow-x: auto;
+      white-space: pre;
+      color: #e5e7eb;
+    }
+
+    .docs-row {
+      margin-top: 20px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    /* ── API Explorer ──────────────────────────────────────── */
+    .filter-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+
+    .filter-pill {
+      font-family: var(--mono);
+      font-size: 12px;
+      padding: 7px 14px;
+      min-height: 38px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink-2);
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .filter-pill:hover { color: var(--ink); border-color: var(--border-hi); }
+    .filter-pill[aria-pressed="true"] {
+      background: var(--ink);
+      color: var(--bg);
+      border-color: var(--ink);
+    }
+
+    .api-list {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--surface);
+      overflow: hidden;
+      margin-bottom: 20px;
+    }
+
+    .api-row {
+      display: grid;
+      grid-template-columns: 74px minmax(220px, 0.9fr) minmax(0, 1.3fr);
+      gap: 14px;
+      align-items: baseline;
+      padding: 13px 18px;
+      border-bottom: 1px solid var(--border);
+      font-size: 14px;
+    }
+    .api-row:last-child { border-bottom: 0; }
+    .api-row[hidden] { display: none; }
+
+    .method {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 3px;
+      text-align: center;
+      width: fit-content;
+    }
+    .m-get { background: var(--sky-soft); color: var(--sky); }
+    .m-post { background: var(--accent-soft); color: var(--accent-ink); }
+    .m-patch { background: var(--amber-soft); color: var(--amber); }
+
+    .endpoint {
+      font-family: var(--mono);
+      font-size: 13px;
+      color: var(--ink);
+      word-break: break-word;
+    }
+    .api-desc { color: var(--ink-2); }
+
+    /* ── Footer & Close ────────────────────────────────────── */
+    footer.site-footer {
+      border-top: 1px solid var(--border);
+      background: var(--bg-alt);
+      padding-top: clamp(64px, 9vh, 96px);
+      padding-bottom: 40px;
+    }
+
+    .close-block {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 28px;
+      padding-bottom: 48px;
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+
+    .close-block h2 {
+      max-width: 18ch;
+      margin-bottom: 10px;
+    }
+    .close-block p {
+      color: var(--ink-2);
+      max-width: 48ch;
+    }
+
+    .footer-meta {
+      padding-top: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      flex-wrap: wrap;
+      font-size: 13.5px;
+      color: var(--ink-3);
+    }
+
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
+    }
+    .footer-links a {
+      color: var(--ink-2);
+      text-decoration: none;
+      min-height: 36px;
+      display: inline-flex;
+      align-items: center;
+      transition: color 0.14s ease;
+    }
+    .footer-links a:hover { color: var(--ink); }
+
+    /* ── Entrance motion ───────────────────────────────────── */
+    @keyframes hero-in {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    [data-enter] .hero-top { animation: hero-in 0.55s var(--ease) both; }
+    [data-enter] .app-frame { animation: hero-in 0.65s 0.08s var(--ease) both; }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      [data-enter] .hero-top,
+      [data-enter] .app-frame,
+      .pulse-line {
+        animation: none !important;
+      }
+      * { transition-duration: 0.01ms !important; }
+    }
+
+    /* ── Responsive ────────────────────────────────────────── */
+    @media (max-width: 1024px) {
+      .hero-top,
+      .sec-head,
+      .app-body,
+      .split-2,
+      .docs-row {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .doc-pane {
+        border-right: 0;
+        border-bottom: 1px solid var(--border);
+      }
+      .card-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .card-grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 768px) {
+      .nav-links { display: none; }
+      .header-actions .btn { display: none; }
+      .menu-toggle { display: inline-grid; }
+      .card-grid-3,
+      .card-grid-4,
+      .kv-strip {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .checks-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .api-row {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 6px;
+      }
+      .hero-actions .btn { width: 100%; }
+      .close-block .hero-actions { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="#top" aria-label="Vouch home">
+        <span class="brand-mark" aria-hidden="true">v<span>.</span></span>
+        <span>Vouch</span>
+        <span class="brand-tag">v0.1</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a href="#architecture">Architecture</a>
+        <a href="#verification">Verification</a>
+        <a href="#quickstart">Quickstart</a>
+        <a href="#api">API</a>
+        <a href="https://github.com/tanmaysheoran/vouch/blob/main/docs/INSTALLATION_AND_USAGE.md" target="_blank" rel="noopener">Docs</a>
+        <a href="https://github.com/tanmaysheoran/vouch/blob/main/AGENTS.md" target="_blank" rel="noopener">AGENTS.md</a>
+      </nav>
+
+      <div class="header-actions">
+        <button type="button" class="icon-btn" id="theme-toggle" aria-label="Toggle color theme" title="Toggle light/dark theme">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"/>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>
+          </svg>
+        </button>
+        <a class="btn btn-secondary btn-sm" href="https://github.com/tanmaysheoran/vouch" target="_blank" rel="noopener">GitHub ↗</a>
+        <button type="button" class="icon-btn menu-toggle" id="menu-toggle" aria-label="Open menu" aria-expanded="false" aria-controls="mobile-menu">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+            <path d="M4 7h16M4 12h16M4 17h16"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <nav class="mobile-menu" id="mobile-menu" aria-label="Mobile navigation">
+    <a href="#architecture">Architecture</a>
+    <a href="#verification">Verification</a>
+    <a href="#quickstart">Quickstart</a>
+    <a href="#api">API Reference</a>
+    <a href="https://github.com/tanmaysheoran/vouch/blob/main/docs/INSTALLATION_AND_USAGE.md" target="_blank" rel="noopener">Install &amp; Usage Guide ↗</a>
+    <a href="https://github.com/tanmaysheoran/vouch/blob/main/AGENTS.md" target="_blank" rel="noopener">AGENTS.md ↗</a>
+    <a href="https://github.com/tanmaysheoran/vouch" target="_blank" rel="noopener">GitHub Repository ↗</a>
+  </nav>
+
+  <main id="main">
+    <!-- HERO -->
+    <section class="hero" id="top" data-enter>
+      <div class="hero-bg" aria-hidden="true"></div>
+      <div class="wrap hero-grid">
+        <div class="hero-top">
+          <div>
+            <div class="hero-eyebrow">
+              <span class="status-dot" aria-hidden="true"></span>
+              <span>Rust + Python · PostgreSQL 16 + pgvector · AGPL-3.0</span>
+            </div>
+            <h1>Financial PDF intelligence with deterministic proof.</h1>
+          </div>
+          <div class="hero-aside">
+            <p class="hero-lead">
+              Ingest multi-page filings and statement images in Rust, check every extracted cell against the printed page in Python, and back-test accounting formulas on one Postgres container.
+            </p>
+            <div class="hero-actions">
+              <a class="btn btn-primary" href="#quickstart">Run with Docker</a>
+              <a class="btn btn-secondary" href="https://github.com/tanmaysheoran/vouch" target="_blank" rel="noopener">View on GitHub ↗</a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Real product UI: Interactive Source-to-Ledger Verifier -->
+        <div class="app-frame" aria-label="Interactive source filing to verified ledger inspector">
+          <div class="app-chrome">
+            <div class="chrome-left">
+              <span class="chrome-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span>core.metric_observations · cell-level verification</span>
+            </div>
+            <div class="chrome-tabs" role="tablist" aria-label="Sample verified cells">
+              <button type="button" class="scenario-btn" role="tab" aria-selected="true" data-scenario="assets">Balance sheet tie-out</button>
+              <button type="button" class="scenario-btn" role="tab" aria-selected="false" data-scenario="opex">Parenthetical negative</button>
+              <button type="button" class="scenario-btn" role="tab" aria-selected="false" data-scenario="quarantine">Review quarantine</button>
+            </div>
+          </div>
+
+          <div class="app-body">
+            <div class="doc-pane">
+              <div class="pane-head">
+                <span>Source PDF · Page 42</span>
+                <span>Click any row to inspect</span>
+              </div>
+              <div class="filing-sheet">
+                <div class="filing-title">Consolidated Financial Statements — FY2025</div>
+                <div class="filing-sub">Amounts in $ millions · Audited annual filing</div>
+                <table class="stmt-table">
+                  <thead>
+                    <tr>
+                      <th>Line item</th>
+                      <th>FY2024</th>
+                      <th>FY2025</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr class="stmt-row" data-scenario="assets">
+                      <td>Total current assets</td>
+                      <td class="num">58,110</td>
+                      <td class="num">62,480</td>
+                    </tr>
+                    <tr class="stmt-row" data-scenario="assets">
+                      <td>Total non-current assets</td>
+                      <td class="num">81,900</td>
+                      <td class="num">86,440</td>
+                    </tr>
+                    <tr class="stmt-row is-total is-active" data-scenario="assets">
+                      <td>Total assets</td>
+                      <td class="num">140,010</td>
+                      <td class="num"><span class="cell-pill">148,920</span></td>
+                    </tr>
+                    <tr class="stmt-row" data-scenario="opex">
+                      <td>Operating expenses ¹</td>
+                      <td class="num">(16,890)</td>
+                      <td class="num"><span class="cell-pill">(18,420)</span></td>
+                    </tr>
+                    <tr class="stmt-row" data-scenario="quarantine">
+                      <td>Adjusted EBITDA (scanned annex)</td>
+                      <td class="num">36,410</td>
+                      <td class="num"><span class="cell-pill">41,205*</span></td>
+                    </tr>
+                  </tbody>
+                </table>
+                <div class="filing-foot">¹ Footnote 14 linked via REFERENCES_FOOTNOTE edge · scale verified from caption</div>
+              </div>
+            </div>
+
+            <div class="ledger-pane" aria-live="polite">
+              <div class="pane-head">
+                <span id="l-source">staging.nodes → core.metric_observations</span>
+                <span id="l-page">page 42 · USD · millions</span>
+              </div>
+
+              <div class="verdict-bar">
+                <div class="verdict-metric">
+                  <span class="verdict-code" id="l-code">total_assets · 2025-12-31 (instant)</span>
+                  <span class="verdict-val" id="l-val">$148,920,000,000</span>
+                </div>
+                <span class="level-badge is-tied" id="l-badge">Level 2 · Tied</span>
+              </div>
+
+              <div class="checks-grid" id="l-checks">
+                <div class="check-chip"><span>quote</span><span class="ok">from_cell</span></div>
+                <div class="check-chip"><span>page</span><span class="ok">passed (p.42)</span></div>
+                <div class="check-chip"><span>on_page</span><span class="ok">passed</span></div>
+                <div class="check-chip"><span>table_total</span><span class="ok">passed (0.00%)</span></div>
+                <div class="check-chip"><span>formula</span><span class="ok">passed</span></div>
+                <div class="check-chip"><span>currency</span><span class="ok">stated (USD)</span></div>
+              </div>
+
+              <div class="proof-box" id="l-proof">
+                <strong>Active formula proof (Decimal AST):</strong><br>
+                <code>total_assets == total_current_assets + total_non_current_assets</code><br>
+                62,480 + 86,440 = 148,920 (exact match · grain: entity + USD + 2025-12-31)
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ARCHITECTURE -->
+    <section class="band alt" id="architecture">
+      <div class="wrap">
+        <div class="sec-head">
+          <div>
+            <span class="sec-kicker">Architecture</span>
+            <h2>Two compute lanes on one Postgres container.</h2>
+          </div>
+          <p class="sec-desc">
+            No Redis, Celery, RabbitMQ, or separate graph store. PostgreSQL 16 with pgvector is both the crash-safe SKIP LOCKED job queue and the canonical financial ledger.
+          </p>
+        </div>
+
+        <div class="arch-card" id="arch-card">
+          <div class="arch-bar">
+            <span>PIPELINE FLOW · LANE 1 (RUST CPU) → POSTGRESQL 16 PGVECTOR → LANE 2 (PYTHON ASYNC)</span>
+            <button type="button" class="motion-btn" id="motion-toggle" aria-pressed="false">Pause flow</button>
+          </div>
+          <svg class="arch-svg" viewBox="0 0 1100 220" fill="none" role="img" aria-label="Diagram showing PDFs flowing through Rust Ingestor to PostgreSQL 16 pgvector, then Python Extraction Worker and FastAPI exports">
+            <!-- Connectors -->
+            <path class="pulse-line" d="M262 110 H314" stroke="var(--rust)" stroke-width="2" />
+            <path class="pulse-line" d="M566 110 H618" stroke="var(--sky)" stroke-width="2" />
+            <path class="pulse-line" d="M870 110 H920" stroke="var(--accent)" stroke-width="2" />
+
+            <!-- Box 1: Rust Lane -->
+            <rect x="10" y="22" width="252" height="176" rx="8" fill="var(--bg-alt)" stroke="var(--rust)" stroke-opacity="0.55" />
+            <text x="28" y="48" fill="var(--rust)" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600">LANE 1 · RUST INGESTOR</text>
+            <text x="28" y="74" fill="var(--ink)" font-family="Geist, sans-serif" font-size="16" font-weight="600">vouch-ingestor</text>
+            <text x="28" y="102" fill="var(--ink-2)" font-family="JetBrains Mono, monospace" font-size="11.5">• pdf_oxide layout &amp; tables</text>
+            <text x="28" y="124" fill="var(--ink-2)" font-family="JetBrains Mono, monospace" font-size="11.5">• pdfimages + pdftoppm scan</text>
+            <text x="28" y="146" fill="var(--ink-2)" font-family="JetBrains Mono, monospace" font-size="11.5">• Structural graph edges</text>
+            <text x="28" y="168" fill="var(--ink-2)" font-family="JetBrains Mono, monospace" font-size="11.5">• Batch embeddings + UNNEST</text>
+
+            <!-- Box 2: Postgres -->
+            <rect x="314" y="22" width="252" height="176" rx="8" fill="var(--bg-alt)" stroke="var(--sky)" stroke-opacity="0.55" />
+            <text x="332" y="48" fill="var(--sky)" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600">SINGLE DB · PGVECTOR</text>
+            <text x="332" y="74" fill="var(--ink)" font-family="Geist, sans-serif" font-size="16" font-weight="600">PostgreSQL 16</text>
+            <text x="332" y="102" fill="var(--ink-2)" font-family="JetBrains Mono, monospace" font-size="11.5">• staging.* SKIP LOCKED</text>
+            <text x="332" y="124" fill="var(--ink-2)" font-family="JetBrains Mono, monospace" font-size="11.5">• nodes, edges, review queue</text>
+            <text x="332" y="146" fill="var(--ink-2)" font-family="JetBrains Mono, monospace" font-size="11.5">• core.* canonical ledger</text>
+            <text x="332" y="168" fill="var(--ink-2)" font-family="JetBrains Mono, monospace" font-size="11.5">• 3 HNSW vector indexes</text>
+
+            <!-- Box 3: Python Worker -->
+            <rect x="618" y="22" width="252" height="176" rx="8" fill="var(--bg-alt)" stroke="var(--accent)" stroke-opacity="0.55" />
+            <text x="636" y="48" fill="var(--accent-ink)" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600">LANE 2 · PYTHON WORKER</text>
+            <text x="636" y="74" fill="var(--ink)" font-family="Geist, sans-serif" font-size="16" font-weight="600">extractor.worker</text>
+            <text x="636" y="102" fill="var(--ink-2)" font-family="JetBrains Mono, monospace" font-size="11.5">• 1-hop graph bundles</text>
+            <text x="636" y="124" fill="var(--ink-2)" font-family="JetBrains Mono, monospace" font-size="11.5">• LiteLLM + Instructor</text>
+            <text x="636" y="146" fill="var(--ink-2)" font-family="JetBrains Mono, monospace" font-size="11.5">• Deterministic facts.py</text>
+            <text x="636" y="168" fill="var(--ink-2)" font-family="JetBrains Mono, monospace" font-size="11.5">• AST formula back-testing</text>
+
+            <!-- Box 4: API & Exports -->
+            <rect x="920" y="22" width="170" height="176" rx="8" fill="var(--bg-alt)" stroke="var(--border-hi)" />
+            <text x="936" y="48" fill="var(--ink-3)" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600">FASTAPI :8000</text>
+            <text x="936" y="74" fill="var(--ink)" font-family="Geist, sans-serif" font-size="16" font-weight="600">Ledger API</text>
+            <text x="936" y="102" fill="var(--ink-2)" font-family="JetBrains Mono, monospace" font-size="11.5">• JSON + Provenance</text>
+            <text x="936" y="124" fill="var(--ink-2)" font-family="JetBrains Mono, monospace" font-size="11.5">• CSV / ZIP</text>
+            <text x="936" y="146" fill="var(--ink-2)" font-family="JetBrains Mono, monospace" font-size="11.5">• Multi-tab XLSX</text>
+            <text x="936" y="168" fill="var(--ink-2)" font-family="JetBrains Mono, monospace" font-size="11.5">• Executive PDF</text>
+          </svg>
+        </div>
+
+        <div class="card-grid-3">
+          <article class="card">
+            <span class="card-meta">Ingestion · Rust</span>
+            <h3>Parses tables, footnotes, and scans</h3>
+            <p>Rayon workers reconstruct pipe-tables with pdf_oxide, drop zero-digit boilerplate, render scanned pages via pdftoppm, and deduplicate by SHA-256 hash.</p>
+          </article>
+          <article class="card">
+            <span class="card-meta">Providers · YAML</span>
+            <h3>Swaps LLMs and embeddings cleanly</h3>
+            <p>Route primary, fallback, vision, and formula roles across Azure AI Foundry, OpenAI, Anthropic, Gemini, or local Ollama with fastembed CPU vectors.</p>
+          </article>
+          <article class="card">
+            <span class="card-meta">Ledger · Postgres</span>
+            <h3>Models any filing dynamically</h3>
+            <p>Domain-agnostic core tables store entities, metric definitions, normalized Decimal amounts, preserved tables, and versioned accounting rules.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- VERIFICATION & FORMULA ENGINE -->
+    <section class="band" id="verification">
+      <div class="wrap">
+        <div class="sec-head">
+          <div>
+            <span class="sec-kicker">Verification &amp; Formulas</span>
+            <h2>Models read layout. Code checks the math.</h2>
+          </div>
+          <p class="sec-desc">
+            Table cells become ledger facts deterministically in extractor/facts.py. Failed bundles retry with fallback reasoning or page images before quarantining to human review.
+          </p>
+        </div>
+
+        <div class="split-2">
+          <div class="tier-list">
+            <div class="tier-row">
+              <span class="tier-num tier-2">Level 2</span>
+              <div>
+                <h3>Tied — verified and reconciled</h3>
+                <p>Value, on-page label, column period header, currency, and sign all checked, plus reconciled by a table total or an active accounting formula.</p>
+              </div>
+            </div>
+            <div class="tier-row">
+              <span class="tier-num tier-1">Level 1</span>
+              <div>
+                <h3>Verified — on-page provenance</h3>
+                <p>Cell digits matched against the parsed text of the cited page, with parenthetical sign, scale caption, period header, and currency verified in code.</p>
+              </div>
+            </div>
+            <div class="tier-row">
+              <span class="tier-num tier-0">Level 0</span>
+              <div>
+                <h3>Unverified — explicit failure reasons</h3>
+                <p>Persisted with an unverified_reasons array so downstream queries can gate on min_verification_level=1 or 2 without hidden guesswork.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="formula-panel">
+            <div>
+              <span class="card-meta">SafeFormulaEvaluator · Decimal AST</span>
+              <h3 style="margin-top:6px;">Grain-aware formula discovery and evolution</h3>
+            </div>
+            <p style="font-size:14.5px;color:var(--ink-2);">
+              Vouch proposes candidate accounting identities when new metrics appear, back-tests them within matching entity, currency, period, and scope grain, and never calls eval().
+            </p>
+            <pre class="formula-code"><span class="tok-c"># Whitelisted operators: + - * / unary +/- · functions: abs min max round sum</span>
+<span class="tok-k">target</span>:     <span class="tok-g">total_assets</span>
+<span class="tok-k">expression</span>: <span class="tok-a">total_current_assets + total_non_current_assets</span>
+<span class="tok-k">status</span>:     <span class="tok-g">active</span>  <span class="tok-c">(auto-promoted: 100% pass rate across 3+ grain-matched samples)</span>
+<span class="tok-k">override</span>:   PATCH /api/v1/formulas/{id}/override <span class="tok-c"># locks against auto-replacement</span></pre>
+            <dl class="kv-strip">
+              <div class="kv-item">
+                <dt>Promotion bar</dt>
+                <dd>&ge; 95% / 3+</dd>
+              </div>
+              <div class="kv-item">
+                <dt>Arithmetic</dt>
+                <dd>Decimal AST</dd>
+              </div>
+              <div class="kv-item">
+                <dt>Human locks</dt>
+                <dd>Preserved</dd>
+              </div>
+            </dl>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- QUICKSTART -->
+    <section class="band alt" id="quickstart">
+      <div class="wrap">
+        <div class="sec-head">
+          <div>
+            <span class="sec-kicker">Quickstart</span>
+            <h2>Start the full stack with Docker Compose.</h2>
+          </div>
+          <p class="sec-desc">
+            Copy .env.example, supply an API key or point config/models.yaml at local Ollama, and run docker compose up. Postgres binds to port 5435; FastAPI serves on 8000.
+          </p>
+        </div>
+
+        <div class="terminal-wrap">
+          <div class="term-header">
+            <div class="term-tabs" role="tablist" aria-label="Quickstart commands">
+              <button type="button" class="term-tab" role="tab" aria-selected="true" data-cmd="docker">Docker Compose</button>
+              <button type="button" class="term-tab" role="tab" aria-selected="false" data-cmd="ingest">Ingest &amp; Query</button>
+              <button type="button" class="term-tab" role="tab" aria-selected="false" data-cmd="export">Audit Exports</button>
+              <button type="button" class="term-tab" role="tab" aria-selected="false" data-cmd="ollama">Local Ollama</button>
+              <button type="button" class="term-tab" role="tab" aria-selected="false" data-cmd="agent">AI Agents</button>
+            </div>
+            <button type="button" class="copy-btn" id="copy-cmd">Copy</button>
+          </div>
+          <pre class="term-pre" id="term-code">git clone https://github.com/tanmaysheoran/vouch.git
+cd vouch
+cp .env.example .env
+
+# Start Postgres 16 + pgvector, migrations, Rust ingestor, FastAPI, and Python worker
+docker compose up --build -d
+
+# Verify database, pgvector, embedding config, and queue counts
+curl -sf http://localhost:8000/health | python3 -m json.tool</pre>
+        </div>
+
+        <div class="docs-row">
+          <a class="card" href="https://github.com/tanmaysheoran/vouch/blob/main/docs/INSTALLATION_AND_USAGE.md" target="_blank" rel="noopener">
+            <span class="card-meta">Documentation</span>
+            <h3>Read the Installation &amp; Usage Guide ↗</h3>
+            <p>Provider recipes for Azure, OpenAI, Anthropic, and local Ollama, 384 vs 1536 embedding dimension migrations, bare-metal setup, and troubleshooting.</p>
+          </a>
+          <a class="card" href="https://github.com/tanmaysheoran/vouch/blob/main/AGENTS.md" target="_blank" rel="noopener">
+            <span class="card-meta">For AI Agents</span>
+            <h3>Open AGENTS.md Playbook ↗</h3>
+            <p>Ready-to-use API workflow for agents ingesting filings, polling terminal states, gating on verification_level, and respecting codebase invariants.</p>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- API & EXPORTS -->
+    <section class="band" id="api">
+      <div class="wrap">
+        <div class="sec-head">
+          <div>
+            <span class="sec-kicker">API &amp; Deliverables</span>
+            <h2>REST endpoints for ingestion, ledger, and audit exports.</h2>
+          </div>
+          <p class="sec-desc">
+            Every verified number carries its source filename, page number, period bounds, currency, raw cell display, and verification status. Swagger UI runs at /docs.
+          </p>
+        </div>
+
+        <div class="filter-row" role="group" aria-label="Filter API endpoints">
+          <button type="button" class="filter-pill" aria-pressed="true" data-filter="all">All routes</button>
+          <button type="button" class="filter-pill" aria-pressed="false" data-filter="ingest">Ingest &amp; Jobs</button>
+          <button type="button" class="filter-pill" aria-pressed="false" data-filter="ledger">Ledger &amp; Exports</button>
+          <button type="button" class="filter-pill" aria-pressed="false" data-filter="formulas">Formulas</button>
+          <button type="button" class="filter-pill" aria-pressed="false" data-filter="review">Review &amp; Admin</button>
+        </div>
+
+        <div class="api-list" id="api-list">
+          <div class="api-row" data-cat="ingest">
+            <span class="method m-get">GET</span>
+            <span class="endpoint">/health</span>
+            <span class="api-desc">Postgres + pgvector health, active embedding model, mock mode flag, and queue counts.</span>
+          </div>
+          <div class="api-row" data-cat="ingest">
+            <span class="method m-post">POST</span>
+            <span class="endpoint">/api/v1/ingest</span>
+            <span class="api-desc">Upload PDFs or images via multipart form, or submit a JSON directory_path with SHA-256 deduplication.</span>
+          </div>
+          <div class="api-row" data-cat="ingest">
+            <span class="method m-get">GET</span>
+            <span class="endpoint">/api/v1/batches/{batch_id}</span>
+            <span class="api-desc">Track batch progress across pending, ingesting, parsed, extracting, mapped, and failed states.</span>
+          </div>
+          <div class="api-row" data-cat="ingest">
+            <span class="method m-get">GET</span>
+            <span class="endpoint">/api/v1/jobs/{doc_id}</span>
+            <span class="api-desc">Inspect per-document node counts, extraction attempts, fallback flags, and validation errors.</span>
+          </div>
+          <div class="api-row" data-cat="ledger">
+            <span class="method m-get">GET</span>
+            <span class="endpoint">/api/v1/schema</span>
+            <span class="api-desc">List resolved entities, canonical metric definitions, and active formulas.</span>
+          </div>
+          <div class="api-row" data-cat="ledger">
+            <span class="method m-get">GET</span>
+            <span class="endpoint">/api/v1/data</span>
+            <span class="api-desc">Filter observations by entity, metric, period, min_verification_level (0–2), and include_provenance.</span>
+          </div>
+          <div class="api-row" data-cat="ledger">
+            <span class="method m-get">GET</span>
+            <span class="endpoint">/api/v1/export</span>
+            <span class="api-desc">Download filtered observations as CSV, Frictionless CSV ZIP, multi-tab XLSX, or landscape PDF.</span>
+          </div>
+          <div class="api-row" data-cat="formulas">
+            <span class="method m-post">POST</span>
+            <span class="endpoint">/api/v1/formulas/discover</span>
+            <span class="api-desc">Trigger bounded AI formula discovery and grain-aware deterministic back-testing.</span>
+          </div>
+          <div class="api-row" data-cat="formulas">
+            <span class="method m-patch">PATCH</span>
+            <span class="endpoint">/api/v1/formulas/{id}/override</span>
+            <span class="api-desc">Lock a human-reviewed formula expression or tolerance against automatic replacement.</span>
+          </div>
+          <div class="api-row" data-cat="review">
+            <span class="method m-get">GET</span>
+            <span class="endpoint">/api/v1/review</span>
+            <span class="api-desc">Inspect quarantined extraction bundles with full validation errors and raw model output.</span>
+          </div>
+          <div class="api-row" data-cat="review">
+            <span class="method m-post">POST</span>
+            <span class="endpoint">/api/v1/review/{id}/approve</span>
+            <span class="api-desc">Approve a human-reviewed bundle and promote its facts into core.metric_observations.</span>
+          </div>
+          <div class="api-row" data-cat="review">
+            <span class="method m-post">POST</span>
+            <span class="endpoint">/api/v1/admin/reindex-embeddings</span>
+            <span class="api-desc">Re-embed nodes, entity aliases, and metric definitions after switching embedding models.</span>
+          </div>
+        </div>
+
+        <div class="card-grid-4">
+          <div class="card">
+            <span class="card-meta">format=csv</span>
+            <h3>Flat CSV</h3>
+            <p>Clean tabular observations ready for DuckDB, pandas, or warehouse ingestion.</p>
+          </div>
+          <div class="card">
+            <span class="card-meta">include_schema=true</span>
+            <h3>Frictionless ZIP</h3>
+            <p>Bundles CSV rows alongside a typed datapackage.json schema descriptor.</p>
+          </div>
+          <div class="card">
+            <span class="card-meta">format=xlsx</span>
+            <h3>Multi-Tab Excel</h3>
+            <p>Structured workbook separating observations, metric catalog, active formulas, and provenance.</p>
+          </div>
+          <div class="card">
+            <span class="card-meta">format=pdf</span>
+            <h3>Executive PDF</h3>
+            <p>Landscape audit summary rendered directly in Python with pdf_oxide.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TESTING & EVALUATION -->
+    <section class="band alt" id="eval">
+      <div class="wrap">
+        <div class="sec-head">
+          <div>
+            <span class="sec-kicker">Testing &amp; Evaluation</span>
+            <h2>Isolated mock stack and zero-spend cassette replay.</h2>
+          </div>
+          <p class="sec-desc">
+            Tests run on a credential-free internal Docker network with a fresh database per run, never touching your live deployment.
+          </p>
+        </div>
+
+        <div class="card-grid-3">
+          <article class="card">
+            <span class="card-meta">make test</span>
+            <h3>Rust and Python test suites</h3>
+            <p>Runs cargo test inside a cached Rust test image plus pytest for facts, migrations, formula engine, entity resolution, exports, and end-to-end ingestion.</p>
+          </article>
+          <article class="card">
+            <span class="card-meta">eval/harness.py</span>
+            <h3>Accuracy and stage timings</h3>
+            <p>Scores precision, recall, F1, exact Decimal match, scale errors, and per-stage latency against synthetic ground-truth fixtures and real filing suites.</p>
+          </article>
+          <article class="card">
+            <span class="card-meta">--replay · ledger-diff</span>
+            <h3>Deterministic cassette replay</h3>
+            <p>Record real LLM and embedding calls once, replay them offline with zero API spend, and diff semantic observations and formulas across code changes.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <div class="close-block">
+        <div>
+          <h2>Audit every number back to the page.</h2>
+          <p>Open-source under GNU AGPL-3.0. Built by Tanmay Sheoran as part of the arp244 open-source collection.</p>
+        </div>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="https://github.com/tanmaysheoran/vouch" target="_blank" rel="noopener">Get Vouch v0.1 ↗</a>
+          <a class="btn btn-secondary" href="https://github.com/tanmaysheoran/vouch/blob/main/docs/INSTALLATION_AND_USAGE.md" target="_blank" rel="noopener">Read install guide ↗</a>
+        </div>
+      </div>
+
+      <div class="footer-meta">
+        <span>Vouch v0.1 · Licensed under <a href="https://github.com/tanmaysheoran/vouch/blob/main/LICENSE" target="_blank" rel="noopener" style="color:var(--ink-2);text-decoration:underline;">GNU AGPL-3.0</a></span>
+        <div class="footer-links">
+          <a href="https://arp244.dev" target="_blank" rel="noopener">arp244.dev</a>
+          <a href="https://github.com/tanmaysheoran/vouch" target="_blank" rel="noopener">GitHub</a>
+          <a href="https://github.com/tanmaysheoran/vouch/releases/tag/v0.1" target="_blank" rel="noopener">Release v0.1</a>
+          <a href="https://github.com/tanmaysheoran/vouch/blob/main/docs/INSTALLATION_AND_USAGE.md" target="_blank" rel="noopener">Install &amp; Usage</a>
+          <a href="https://github.com/tanmaysheoran/vouch/blob/main/AGENTS.md" target="_blank" rel="noopener">AGENTS.md</a>
+          <a href="https://github.com/tanmaysheoran/vouch/blob/main/eval/README.md" target="_blank" rel="noopener">Eval Harness</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* Theme toggle with system preference detection */
+      var root = document.documentElement;
+      var savedTheme = null;
+      try { savedTheme = localStorage.getItem('vouch-theme'); } catch (e) {}
+      if (savedTheme === 'light' || savedTheme === 'dark') {
+        root.setAttribute('data-theme', savedTheme);
+      } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) {
+        root.setAttribute('data-theme', 'light');
+      }
+
+      var themeBtn = document.getElementById('theme-toggle');
+      if (themeBtn) {
+        themeBtn.addEventListener('click', function () {
+          var next = root.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+          root.setAttribute('data-theme', next);
+          try { localStorage.setItem('vouch-theme', next); } catch (e) {}
+        });
+      }
+
+      /* Mobile navigation drawer */
+      var menuToggle = document.getElementById('menu-toggle');
+      var mobileMenu = document.getElementById('mobile-menu');
+      if (menuToggle && mobileMenu) {
+        menuToggle.addEventListener('click', function () {
+          var open = mobileMenu.classList.toggle('is-open');
+          menuToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+          menuToggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+        });
+        mobileMenu.querySelectorAll('a').forEach(function (link) {
+          link.addEventListener('click', function () {
+            mobileMenu.classList.remove('is-open');
+            menuToggle.setAttribute('aria-expanded', 'false');
+          });
+        });
+      }
+
+      /* Interactive Hero Verifier */
+      var scenarios = {
+        assets: {
+          source: 'staging.nodes → core.metric_observations',
+          page: 'page 42 · USD · millions',
+          code: 'total_assets · 2025-12-31 (instant)',
+          val: '$148,920,000,000',
+          badge: 'Level 2 · Tied',
+          badgeClass: 'level-badge is-tied',
+          warn: false,
+          checks: [
+            ['quote', 'from_cell', 'ok'],
+            ['page', 'passed (p.42)', 'ok'],
+            ['on_page', 'passed', 'ok'],
+            ['table_total', 'passed (0.00%)', 'ok'],
+            ['formula', 'passed', 'ok'],
+            ['currency', 'stated (USD)', 'ok']
+          ],
+          proof: '<strong>Active formula proof (Decimal AST):</strong><br><code>total_assets == total_current_assets + total_non_current_assets</code><br>62,480 + 86,440 = 148,920 (exact match · grain: entity + USD + 2025-12-31)'
+        },
+        opex: {
+          source: 'staging.nodes → core.metric_observations',
+          page: 'page 42 · USD · millions',
+          code: 'operating_expenses · 2025-01-01..2025-12-31',
+          val: '-$18,420,000,000',
+          badge: 'Level 2 · Tied',
+          badgeClass: 'level-badge is-tied',
+          warn: false,
+          checks: [
+            ['quote', 'from_cell', 'ok'],
+            ['page', 'passed (p.42)', 'ok'],
+            ['on_page', 'passed', 'ok'],
+            ['table_total', 'passed', 'ok'],
+            ['formula', 'not_applicable', 'ok'],
+            ['currency', 'stated (USD)', 'ok']
+          ],
+          proof: '<strong>Deterministic cell normalization:</strong><br><code>"(18,420)" + scale(millions) → Decimal("-18420000000")</code><br>Superscript footnote marker ¹ stripped cleanly; parenthetical sign checked against row caption.'
+        },
+        quarantine: {
+          source: 'staging.raw_extractions · needs_human_review = true',
+          page: 'page 42 · scanned_page · vision retry',
+          code: 'adjusted_ebitda · 2025-01-01..2025-12-31',
+          val: '41,205 (held in staging)',
+          badge: 'Quarantined · Review',
+          badgeClass: 'level-badge is-review',
+          warn: true,
+          checks: [
+            ['quote', 'from_cell', 'ok'],
+            ['page', 'passed (p.42)', 'ok'],
+            ['on_page', 'skipped_image', 'warn'],
+            ['table_total', 'failed (Δ 1.8%)', 'fail'],
+            ['formula', 'not_run', 'warn'],
+            ['currency', 'stated (USD)', 'ok']
+          ],
+          proof: '<strong>Quarantined before core promotion:</strong><br><code>fallback_used = true · needs_human_review = true</code><br>Held in /api/v1/review for human sign-off so unverified numbers never pollute core.metric_observations.'
+        }
+      };
+
+      function setScenario(key) {
+        var s = scenarios[key];
+        if (!s) return;
+        document.querySelectorAll('.scenario-btn').forEach(function (btn) {
+          btn.setAttribute('aria-selected', btn.getAttribute('data-scenario') === key ? 'true' : 'false');
+        });
+        document.querySelectorAll('.stmt-row').forEach(function (row) {
+          var match = row.getAttribute('data-scenario') === key && (key !== 'assets' || row.classList.contains('is-total'));
+          row.classList.toggle('is-active', match);
+          row.classList.toggle('is-warn', match && s.warn);
+        });
+        document.getElementById('l-source').textContent = s.source;
+        document.getElementById('l-page').textContent = s.page;
+        document.getElementById('l-code').textContent = s.code;
+        document.getElementById('l-val').textContent = s.val;
+        var badge = document.getElementById('l-badge');
+        badge.textContent = s.badge;
+        badge.className = s.badgeClass;
+
+        var checksEl = document.getElementById('l-checks');
+        checksEl.innerHTML = s.checks.map(function (c) {
+          return '<div class="check-chip"><span>' + c[0] + '</span><span class="' + c[2] + '">' + c[1] + '</span></div>';
+        }).join('');
+
+        var proofEl = document.getElementById('l-proof');
+        proofEl.innerHTML = s.proof;
+        proofEl.className = s.warn ? 'proof-box is-warn' : 'proof-box';
+      }
+
+      document.querySelectorAll('.scenario-btn, .stmt-row').forEach(function (el) {
+        el.addEventListener('click', function () {
+          setScenario(el.getAttribute('data-scenario'));
+        });
+      });
+
+      /* Pause/play architecture flow animation */
+      var motionBtn = document.getElementById('motion-toggle');
+      var archCard = document.getElementById('arch-card');
+      if (motionBtn && archCard) {
+        motionBtn.addEventListener('click', function () {
+          var paused = archCard.classList.toggle('is-paused');
+          motionBtn.setAttribute('aria-pressed', paused ? 'true' : 'false');
+          motionBtn.textContent = paused ? 'Resume flow' : 'Pause flow';
+        });
+      }
+
+      /* Quickstart command tabs & copy button */
+      var commands = {
+        docker: [
+          'git clone https://github.com/tanmaysheoran/vouch.git',
+          'cd vouch',
+          'cp .env.example .env',
+          '',
+          '# Start Postgres 16 + pgvector, migrations, Rust ingestor, FastAPI, and Python worker',
+          'docker compose up --build -d',
+          '',
+          '# Verify database, pgvector, embedding config, and queue counts',
+          'curl -sf http://localhost:8000/health | python3 -m json.tool'
+        ].join('\n'),
+        ingest: [
+          '# Upload PDFs or financial statement images (.pdf, .png, .jpg, .webp)',
+          'curl -sf -X POST http://localhost:8000/api/v1/ingest \\',
+          '  -F "files=@annual_report.pdf" | python3 -m json.tool',
+          '',
+          '# Poll batch status until every document reaches mapped',
+          'curl -sf http://localhost:8000/api/v1/batches/<batch_id> | python3 -m json.tool',
+          '',
+          '# Query verified observations with full page provenance',
+          'curl -sf "http://localhost:8000/api/v1/data?min_verification_level=1&include_provenance=true" | python3 -m json.tool'
+        ].join('\n'),
+        export: [
+          '# Flat CSV (verified observations only)',
+          'curl -o vouch.csv "http://localhost:8000/api/v1/export?format=csv&min_verification_level=1"',
+          '',
+          '# Frictionless Data Package ZIP (CSV + datapackage.json)',
+          'curl -o vouch.zip "http://localhost:8000/api/v1/export?format=csv&include_schema=true"',
+          '',
+          '# Multi-tab Excel workbook and landscape executive PDF',
+          'curl -o vouch.xlsx "http://localhost:8000/api/v1/export?format=xlsx"',
+          'curl -o vouch.pdf  "http://localhost:8000/api/v1/export?format=pdf&min_verification_level=1"'
+        ].join('\n'),
+        ollama: [
+          '# config/models.yaml — zero cloud API keys',
+          'llm:',
+          '  primary_model: ollama/qwen2.5:14b',
+          '  vision_model: ollama/qwen2.5vl:7b',
+          '  api_base: http://host.docker.internal:11434',
+          '  api_key_env: null',
+          '',
+          'embeddings:',
+          '  provider: local_fastembed',
+          '  model: BAAI/bge-small-en-v1.5',
+          '  dimensions: 384',
+          '',
+          '# Align Postgres vector columns from 1536 -> 384 dimensions',
+          'docker compose exec -T postgres psql -U vouch -d vouch -v new_dim=384 < db/scripts/alter_embedding_dim.sql'
+        ].join('\n'),
+        agent: [
+          '# Operating Vouch from an AI agent (see AGENTS.md for full playbook)',
+          '1. GET  /health                         # confirm pgvector + mock_llm_mode == false',
+          '2. POST /api/v1/ingest                  # submit PDFs/images or directory_path',
+          '3. GET  /api/v1/batches/{batch_id}      # wait until all docs reach mapped/failed',
+          '4. GET  /api/v1/schema                  # read exact entity_id & canonical_code values',
+          '5. GET  /api/v1/data?min_verification_level=1&include_provenance=true',
+          '6. GET  /api/v1/review                  # inspect quarantined bundles before approving'
+        ].join('\n')
+      };
+
+      var termCode = document.getElementById('term-code');
+      var copyBtn = document.getElementById('copy-cmd');
+      document.querySelectorAll('.term-tab').forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          var key = tab.getAttribute('data-cmd');
+          document.querySelectorAll('.term-tab').forEach(function (t) {
+            t.setAttribute('aria-selected', t === tab ? 'true' : 'false');
+          });
+          termCode.textContent = commands[key] || '';
+          copyBtn.textContent = 'Copy';
+          copyBtn.classList.remove('is-copied');
+        });
+      });
+
+      if (copyBtn) {
+        copyBtn.addEventListener('click', function () {
+          var text = termCode.textContent || '';
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(function () {
+              copyBtn.textContent = 'Copied';
+              copyBtn.classList.add('is-copied');
+              setTimeout(function () {
+                copyBtn.textContent = 'Copy';
+                copyBtn.classList.remove('is-copied');
+              }, 1800);
+            });
+          }
+        });
+      }
+
+      /* API route category filter */
+      document.querySelectorAll('.filter-pill').forEach(function (pill) {
+        pill.addEventListener('click', function () {
+          var f = pill.getAttribute('data-filter');
+          document.querySelectorAll('.filter-pill').forEach(function (p) {
+            p.setAttribute('aria-pressed', p === pill ? 'true' : 'false');
+          });
+          document.querySelectorAll('#api-list .api-row').forEach(function (row) {
+            row.hidden = f !== 'all' && row.getAttribute('data-cat') !== f;
+          });
+        });
+      });
+    })();
+  </script>
+</body>
+</html>
