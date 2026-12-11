@@ -10,6 +10,7 @@ import asyncpg
 
 from extractor.formula_engine.backtester import is_within_tolerance
 from extractor.formula_engine.evaluator import FormulaEvaluationError, SafeFormulaEvaluator
+from extractor.formula_engine.observations import ObservationSlice, observation_groups
 
 
 @dataclass
@@ -33,6 +34,9 @@ class FormulaValidationReport:
     error_messages: list[str] = field(default_factory=list)
 
 
+FormulaReports = dict[tuple[str, str, ObservationSlice], FormulaValidationReport]
+
+
 async def validate_slice_against_active_formulas(
     conn: asyncpg.Connection,
     entity_id: UUID | None,
@@ -43,7 +47,15 @@ async def validate_slice_against_active_formulas(
     period_granularity: str,
     candidate_metrics: dict[str, Decimal],
     currency: str | None = None,
+    *,
+    scope: str = "unknown",
+    scope_name: str = "",
+    unit: str = "",
+    value_type: str = "",
+    ambiguous_codes: set[str] | None = None,
 ) -> FormulaValidationReport:
+    if not scope or scope == "unknown" or (scope not in ("consolidated", "standalone") and not scope_name):
+        return FormulaValidationReport()
     formulas = await conn.fetch(
         """
         SELECT *
@@ -65,32 +77,29 @@ async def validate_slice_against_active_formulas(
     if not formulas:
         return FormulaValidationReport(passed=True)
 
-    merged_metrics: dict[str, Decimal] = {}
+    merged_metrics = dict(candidate_metrics)
+    ambiguous = set(ambiguous_codes or ())
     if entity_id is not None:
-        cur_clause = "AND COALESCE(o.currency, '') = $5" if currency is not None else ""
-        query_args: list[Any] = [entity_id, period_start, period_end, period_granularity]
-        if currency is not None:
-            query_args.append(currency)
+        needed = sorted({code for formula in formulas for code in (
+            formula["target_metric_code"], *formula["input_metric_codes"],
+        )})
         existing = await conn.fetch(
-            f"""
-            SELECT m.canonical_code, o.value_normalized
-            FROM core.metric_observations o
-            JOIN core.metric_definitions m ON m.metric_id = o.metric_id
-            WHERE o.entity_id = $1
-              AND o.period_start = $2
-              AND o.period_end = $3
-              AND o.period_granularity = $4
-              AND o.counterparty_entity_id IS NULL
-              AND (o.dimensions - 'table') = '{{}}'::jsonb
-              AND NOT o.needs_review
-              {cur_clause}
-            """,
-            *query_args,
+            f"""SELECT metric_code, value_normalized FROM (
+                {observation_groups('o.entity_id = $1 AND o.period_start = $2 AND o.period_end = $3 '
+                                    'AND o.period_granularity = $4 AND m.canonical_code = ANY($10::text[])')}
+            ) AS grouped WHERE currency = $5 AND scope = $6 AND scope_name = $7 AND unit = $8
+                AND value_type = $9""",
+            entity_id, period_start, period_end, period_granularity, currency or "",
+            scope, scope_name, unit, value_type, needed,
         )
         for row in existing:
-            merged_metrics[row["canonical_code"]] = Decimal(str(row["value_normalized"]))
-
-    merged_metrics.update(candidate_metrics)
+            code, value = row["metric_code"], row["value_normalized"]
+            if value is None or (code in candidate_metrics and candidate_metrics[code] != value):
+                ambiguous.add(code)
+            else:
+                merged_metrics[code] = value
+    for code in ambiguous:
+        merged_metrics.pop(code, None)
 
     report = FormulaValidationReport(passed=True)
     for f in formulas:

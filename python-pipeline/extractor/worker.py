@@ -29,10 +29,8 @@ from extractor.facts import (
     feedback_lines,
     reporting_currency,
 )
-from extractor.formula_engine.validator import (
-    FormulaValidationReport,
-    validate_slice_against_active_formulas,
-)
+from extractor.formula_engine.observations import ObservationSlice, candidate_slice
+from extractor.formula_engine.validator import FormulaReports, validate_slice_against_active_formulas
 from extractor.llm_client import ModelAgnosticLLMClient
 from extractor.llm_replay import normalize_prompt_context
 from extractor.promoter import (
@@ -67,7 +65,7 @@ class AttemptEvaluation:
     result: ExtractionBundleResult
     facts: list[CandidateFact]
     issues: list[Issue]
-    reports: dict[tuple[str, str], FormulaValidationReport]
+    reports: FormulaReports
     notes: list[Issue] | None = None
     rejected_cells: list[dict[str, Any]] | None = None
 
@@ -154,24 +152,24 @@ async def _evaluate(
 
 async def _check_formulas(
     conn: asyncpg.Connection, facts: list[CandidateFact]
-) -> dict[tuple[str, str], FormulaValidationReport]:
-    """Active formulas, on top-level facts only (no breakdown, counterparty, segment or fund, and
-    a metric code the printed row supports); a metric with two different values in one slice is
-    left out rather than picked at random."""
-    grouped: dict[tuple[str, str, Any, Any, str, str], dict[str, set[Decimal]]] = defaultdict(lambda: defaultdict(set))
+) -> FormulaReports:
+    """Check top-level facts with printed codes, keeping their observed grains separate."""
+    grouped: dict[tuple[str, str, ObservationSlice], dict[str, set[Decimal]]] = defaultdict(
+        lambda: defaultdict(set))
     members: dict[tuple, dict[str, list[CandidateFact]]] = defaultdict(lambda: defaultdict(list))
     for f in facts:
         f.checks.setdefault("formula", "not_applicable")
-        if (f.dimensions or f.counterparty_name or f.scope not in ("consolidated", "standalone", "unknown")
-                or f.scope_name or f.checks.get("metric_code") != "model" or not f.passed):
+        grain = candidate_slice(f)
+        if (grain is None or grain.scope not in ("consolidated", "standalone")
+                or grain.scope_name or f.checks.get("metric_code") != "model" or not f.passed):
             continue
-        key = (f.entity_name, f.entity_type, f.period_start, f.period_end, f.granularity, f.currency or "")
+        key = (f.entity_name, f.entity_type, grain)
         grouped[key][f.metric_code].add(f.value_normalized)
         members[key][f.metric_code].append(f)
 
-    reports: dict[tuple[str, str], FormulaValidationReport] = {}
+    reports: FormulaReports = {}
     for key, codes in grouped.items():
-        ent_name, ent_type, p_start, p_end, p_gran, cur = key
+        ent_name, ent_type, grain = key
         cand = {code: next(iter(vals)) for code, vals in codes.items() if len(vals) == 1}
         if not cand:
             continue
@@ -180,9 +178,11 @@ async def _check_formulas(
         )
         rep = await validate_slice_against_active_formulas(
             conn, ent_row["entity_id"] if ent_row else None, ent_type, ent_name,
-            p_start, p_end, p_gran, cand, currency=cur,
+            grain.start, grain.end, grain.granularity, cand, currency=grain.currency,
+            scope=grain.scope, scope_name=grain.scope_name, unit=grain.unit,
+            value_type=grain.value_type, ambiguous_codes=set(codes) - cand.keys(),
         )
-        reports[(ent_name, f"{p_start}:{p_end}:{p_gran}:{cur}")] = rep
+        reports[key] = rep
         for ev in rep.evaluations:
             involved = [ev.target_metric_code, *ev.input_snapshot.keys()]
             for code in involved:
@@ -366,7 +366,7 @@ async def _record_and_promote(pool, embedder, bundle, attempts, final_eval, reje
 
         to_store: list[tuple[CandidateFact, UUID]] = []
         tables = []
-        reports: dict[tuple[str, str], FormulaValidationReport] = {}
+        reports: FormulaReports = {}
         entities = []
         if final_eval is not None:
             ev, xid = final_eval, extraction_ids[final_idx]

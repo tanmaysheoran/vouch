@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import json
 import time
-from datetime import date
 from decimal import Decimal
 from typing import Any
 from uuid import UUID
@@ -10,10 +9,8 @@ from uuid import UUID
 import asyncpg
 
 from extractor.facts import CandidateFact, fact_key, printed_key, table_key, verification
-from extractor.formula_engine.validator import (
-    FormulaValidationReport,
-    persist_formula_evaluations,
-)
+from extractor.formula_engine.observations import ObservationSlice, candidate_slice
+from extractor.formula_engine.validator import FormulaReports, persist_formula_evaluations
 from extractor.resolver import (
     _fallback_normalize_name,
     normalize_metric_code,
@@ -131,7 +128,7 @@ async def promote_bundle_to_core(
     facts: list[tuple[CandidateFact, UUID]],
     tables: list[tuple[ExtractedLineItemTable, UUID, bool]] | None = None,
     entities: list[ExtractedEntity] | None = None,
-    formula_reports_by_slice: dict[tuple[str, str], FormulaValidationReport] | None = None,
+    formula_reports_by_slice: FormulaReports | None = None,
     triggered_retry: bool = False,
     timings: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
@@ -251,7 +248,7 @@ async def promote_bundle_to_core(
     inserted = duplicates = same_cells = promoted_tables = conflicts = 0
     t_wait = time.perf_counter()
     t_locked = t_wait
-    obs_ids_by_slice: dict[tuple[UUID, str], dict[str, UUID]] = {}
+    obs_ids_by_slice: dict[tuple[UUID, ObservationSlice], dict[tuple[str, Decimal], UUID]] = {}
     async with conn.transaction():
         # bundles of one document share printed cells; documents do not
         await conn.execute("SELECT pg_advisory_xact_lock(42001, hashtext($1))", str(doc_id))
@@ -367,9 +364,10 @@ async def promote_bundle_to_core(
                 continue
             inserted += 1
             fact = p["fact"]
-            if not fact.dimensions and p["counterparty_id"] is None:
-                slice_key = f"{fact.period_start}:{fact.period_end}:{fact.granularity}:{fact.currency or ''}"
-                obs_ids_by_slice.setdefault((p["entity_id"], slice_key), {})[p["code"]] = obs_id
+            grain = candidate_slice(fact) if formula_reports_by_slice else None
+            if grain is not None and p["counterparty_id"] is None:
+                obs_ids_by_slice.setdefault((p["entity_id"], grain), {}).setdefault(
+                    (p["code"], fact.value_normalized), obs_id)
         if disagreements_existing:
             await conn.executemany(
                 """
@@ -416,21 +414,25 @@ async def promote_bundle_to_core(
             ) or 0)
 
         if formula_reports_by_slice:
-            for (ent_name, slice_key_str), rep in formula_reports_by_slice.items():
+            for (ent_name, ent_type, grain), rep in formula_reports_by_slice.items():
                 if not rep.evaluations or not ent_name or not ent_name.strip():
                     continue
-                eid = entity_cache.get((ent_name.strip().lower(), _type_for(facts, ent_name)))
+                eid = entity_cache.get((ent_name.strip().lower(), ent_type))
                 if eid is None:
-                    eid = await resolve_entity(conn, embedder, ent_name, entity_type=_type_for(facts, ent_name))
-                p_start_s, p_end_s, p_gran, *_ = slice_key_str.split(":", 3)
+                    eid = await resolve_entity(conn, embedder, ent_name, entity_type=ent_type)
                 await persist_formula_evaluations(
                     conn,
                     eid,
-                    date.fromisoformat(p_start_s),
-                    date.fromisoformat(p_end_s),
-                    p_gran,
+                    grain.start,
+                    grain.end,
+                    grain.granularity,
                     rep.evaluations,
-                    obs_ids_by_slice.get((eid, slice_key_str), {}),
+                    observation_id_by_metric={
+                        ev.target_metric_code: obs_id
+                        for ev in rep.evaluations
+                        if (obs_id := obs_ids_by_slice.get((eid, grain), {}).get(
+                            (ev.target_metric_code, ev.actual_value))) is not None
+                    },
                     triggered_retry=triggered_retry,
                 )
 

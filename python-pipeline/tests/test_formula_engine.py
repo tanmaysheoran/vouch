@@ -9,8 +9,13 @@ import pytest
 from extractor.formula_engine.backtester import backtest_formula
 from extractor.formula_engine.discovery import (
     FormulaDiscoveryResponse,
+    MAX_CANDIDATE_SLICES,
+    MAX_CONTEXT_FORMULAS,
+    MAX_CONTEXT_METRICS,
+    MAX_METRICS_PER_SLICE,
+    MAX_SAMPLE_SLICES,
     ProposedFormula,
-    _sample_observations,
+    _build_discovery_context,
     discover_and_evolve_formulas,
 )
 from extractor.formula_engine.evaluator import FormulaSyntaxError, SafeFormulaEvaluator
@@ -18,30 +23,170 @@ from extractor.formula_engine.validator import validate_slice_against_active_for
 from shared.embeddings import DeterministicMockEmbedder
 
 
-def test_discovery_hints_require_independent_unambiguous_slices() -> None:
-    observations = []
-    for year in (2022, 2023, 2024):
-        for scope in ("consolidated", "standalone"):
-            for code, value in (("gross_profit", 60), ("revenue", 100), ("cost_of_revenue", -40)):
-                observations.append({
-                    "entity_name": "Example Co", "entity_type": "company",
-                    "period_start": f"{year}-01-01", "period_end": f"{year}-12-31",
-                    "period_granularity": "year", "currency": "USD", "scope": scope, "scope_name": "",
-                    "canonical_code": code, "value_normalized": Decimal(value),
-                })
-    sample, _, hints = _sample_observations(observations, min_samples=3)
-    assert len(sample) == 6
-    assert len(hints) == 1
-    assert hints[0]["target_metric_code"] == "gross_profit"
-    assert hints[0]["complete_slices"] == hints[0]["passing_slices"] == 3
-    reversed_sample, _, reversed_hints = _sample_observations(list(reversed(observations)), min_samples=3)
-    assert (reversed_sample, reversed_hints) == (sample, hints)
-    assert _sample_observations(observations, min_samples=4)[2] == []
+@pytest.fixture
+async def formula_ledger(db_pool):
+    async with db_pool.acquire() as conn:
+        tx = conn.transaction()
+        await tx.start()
+        try:
+            doc = await conn.fetchval("""INSERT INTO staging.documents (file_hash, filename, file_path)
+                VALUES ('formula-grain-test', 'grain-test.pdf', '/tmp/grain-test.pdf') RETURNING doc_id""")
+            extraction = await conn.fetchval("""INSERT INTO staging.raw_extractions (doc_id, model_used, raw_json)
+                VALUES ($1, 'test', '{}') RETURNING extraction_id""", doc)
+            entity = await conn.fetchval("""INSERT INTO core.entities (canonical_name, entity_type)
+                VALUES ('Formula Grain Company', 'company') RETURNING entity_id""")
+            await conn.execute("""INSERT INTO core.metric_definitions (canonical_code, display_name, category)
+                SELECT code, code, 'income_statement'
+                FROM unnest(ARRAY['gross_profit', 'revenue', 'cost_of_revenue']) AS code""")
+            yield conn, doc, extraction, entity
+        finally:
+            await tx.rollback()
 
-    # A repeated breakdown with a distinct value does not supply evidence.
-    duplicate = {**observations[-1], "value_normalized": Decimal(-90)}
-    consolidated = {**observations[-4], "value_normalized": Decimal(-90)}
-    assert _sample_observations(observations + [duplicate, consolidated], min_samples=3)[2] == []
+
+async def test_formulas_do_not_mix_grains_or_count_duplicates(formula_ledger):
+    conn, doc, extraction, entity = formula_ledger
+
+    async def put(year, code, value, scope="consolidated", name=None, currency="USD", dimensions="{}", unit=None):
+        await conn.execute("""
+            INSERT INTO core.metric_observations (entity_id, metric_id, value_raw, value_normalized,
+                currency, period_start, period_end, period_granularity, source_extraction_id,
+                source_doc_id, scope, scope_name, dimensions, unit, value_type)
+            SELECT $1, metric_id, $2, $2, $3, $4, $5, 'year', $6, $7, $8, $9, $10::jsonb, $11, 'amount'
+            FROM core.metric_definitions WHERE canonical_code = $12
+        """, entity, Decimal(value), currency, date(year, 1, 1), date(year, 12, 31), extraction,
+            doc, scope, name, dimensions, unit, code)
+
+    formula = await conn.fetchval("""INSERT INTO core.metric_formulas
+        (name, target_metric_code, expression, input_metric_codes, scope_type, period_alignment, status, origin)
+        VALUES ('Grain Test', 'gross_profit', 'revenue - abs(cost_of_revenue)',
+            ARRAY['revenue', 'cost_of_revenue'], 'global', 'same_period', 'candidate', 'ai_inferred')
+        RETURNING formula_id""")
+    for year in (2022, 2023, 2024):
+        await put(year, "gross_profit", 60)
+        await put(year, "revenue", 100)
+        await put(year, "cost_of_revenue", -40, "segment", "A")
+        await put(year, "cost_of_revenue", -40, currency="EUR")
+        await put(year, "cost_of_revenue", -40, dimensions='{"column":"segment A"}')
+        await put(year, "cost_of_revenue", -40, unit="per share")
+    # Same named scope kind, different names.
+    await put(2023, "gross_profit", 60, "segment", "B")
+    await put(2023, "revenue", 100, "segment", "B")
+    assert (await backtest_formula(conn, formula))["sample_count"] == 0
+    assert (await _build_discovery_context(conn, 3))["supported_identities"] == []
+
+    for year in (2022, 2023, 2024):
+        await put(year, "cost_of_revenue", -40)
+        await put(year, "cost_of_revenue", -40)  # same term, not a second independent sample
+    await put(2024, "cost_of_revenue", -90)  # incompatible values in the same grain
+    outcome = await backtest_formula(conn, formula)
+    assert (outcome["status"], outcome["sample_count"]) == ("candidate", 2)
+    assert (await _build_discovery_context(conn, 3))["supported_identities"] == []
+
+    for code, value in (("gross_profit", 60), ("revenue", 100), ("cost_of_revenue", -40)):
+        await put(2021, code, value)
+        await put(2021, code, value, "standalone")
+        await put(2021, code, value, currency="EUR")
+    outcome = await backtest_formula(conn, formula)
+    assert (outcome["status"], outcome["sample_count"], outcome["pass_count"]) == ("active", 3, 3)
+    context = await _build_discovery_context(conn, 3)
+    assert context["supported_identities"][0]["passing_slices"] == 3
+    assert await _build_discovery_context(conn, 3) == context
+
+    await put(2025, "revenue", 100)
+    await put(2025, "cost_of_revenue", -40, "standalone")
+    async def validation(**kwargs):
+        return await validate_slice_against_active_formulas(
+            conn, entity, "company", "Formula Grain Company", date(2025, 1, 1),
+            date(2025, 12, 31), "year", {"gross_profit": Decimal(60)}, "USD",
+            scope="consolidated", value_type="amount", **kwargs)
+    assert not (await validation()).evaluations
+    await put(2025, "cost_of_revenue", -40)
+    assert (await validation()).evaluations[0].passed
+    assert not (await validation(ambiguous_codes={"cost_of_revenue"})).evaluations
+    await put(2025, "cost_of_revenue", -90)
+    assert not (await validation()).evaluations
+
+
+async def test_discovery_bounds_large_ledger_input_without_hiding_supported_identity(formula_ledger):
+    conn, doc, extraction, entity = formula_ledger
+    await conn.execute("""INSERT INTO core.metric_definitions (canonical_code, display_name, category)
+        SELECT 'noise_' || n, 'Noise ' || n, 'other' FROM generate_series(1, 240) AS n""")
+    await conn.execute("""
+        INSERT INTO core.metric_observations (entity_id, metric_id, value_raw, value_normalized,
+            period_start, period_end, period_granularity, source_extraction_id, source_doc_id, scope)
+        SELECT $1, metric_id, 1, 1, make_date(y, 1, 1), make_date(y, 12, 31), 'year', $2, $3, 'consolidated'
+        FROM core.metric_definitions CROSS JOIN generate_series(2010, 2209) AS y
+        WHERE canonical_code LIKE 'noise_%'
+    """, entity, extraction, doc)
+    await conn.execute("""
+        INSERT INTO core.metric_observations (entity_id, metric_id, value_raw, value_normalized,
+            period_start, period_end, period_granularity, source_extraction_id, source_doc_id, scope)
+        SELECT $1, metric_id, v, v, make_date(y, 1, 1), make_date(y, 12, 31), 'year', $2, $3, 'consolidated'
+        FROM core.metric_definitions
+        JOIN (VALUES ('revenue', 100), ('gross_profit', 60), ('cost_of_revenue', -40)) AS vals(code, v)
+             ON canonical_code = code
+        CROSS JOIN generate_series(1990, 1992) AS y
+    """, entity, extraction, doc)
+    class BoundedConnection:
+        transaction = staticmethod(conn.transaction)
+
+        def cursor(self, *args, **kwargs):
+            assert kwargs["prefetch"] <= 256
+            return conn.cursor(*args, **kwargs)
+
+        async def fetch(self, query, *args):
+            rows = await conn.fetch(query, *args)
+            assert len(rows) <= max(MAX_CONTEXT_METRICS, MAX_CONTEXT_FORMULAS, MAX_CANDIDATE_SLICES)
+            assert all(len(r["codes"]) <= MAX_METRICS_PER_SLICE for r in rows if "codes" in r)
+            return rows
+
+    context = await _build_discovery_context(BoundedConnection(), 3)
+    assert len(context["metrics"]) <= MAX_CONTEXT_METRICS
+    assert len(context["sample_observations"]) <= MAX_SAMPLE_SLICES
+    assert all(len(s["metrics"]) <= MAX_METRICS_PER_SLICE for s in context["sample_observations"])
+    assert context["supported_identities"][0]["passing_slices"] == 3
+    assert {"revenue", "gross_profit", "cost_of_revenue"} <= {m["canonical_code"] for m in context["metrics"]}
+
+
+async def test_period_alignment_preserves_grain_and_requires_complete_quarters(formula_ledger):
+    conn, doc, extraction, entity = formula_ledger
+
+    async def put(code, value, start, end, granularity, scope="consolidated"):
+        await conn.execute("""
+            INSERT INTO core.metric_observations (entity_id, metric_id, value_raw, value_normalized, currency,
+                period_start, period_end, period_granularity, source_extraction_id, source_doc_id, scope)
+            SELECT $1, metric_id, $2, $2, 'USD', $3, $4, $5, $6, $7, $8
+            FROM core.metric_definitions WHERE canonical_code = $9
+        """, entity, Decimal(value), date.fromisoformat(start), date.fromisoformat(end),
+            granularity, extraction, doc, scope, code)
+
+    async def formula(alignment, expression, inputs, target):
+        return await conn.fetchval("""INSERT INTO core.metric_formulas
+            (name, target_metric_code, expression, input_metric_codes, scope_type, period_alignment, status, origin)
+            VALUES ($1, $2, $3, $4, 'global', $1, 'candidate', 'ai_inferred') RETURNING formula_id
+        """, alignment, target, expression, inputs)
+
+    annual = await formula("ytd_sum_of_quarters", "revenue", ["revenue"], "gross_profit")
+    await put("gross_profit", 40, "2024-01-01", "2024-12-31", "year")
+    for start, end in (("2024-01-01", "2024-03-31"), ("2024-04-01", "2024-06-30"),
+                       ("2024-07-01", "2024-09-30")):
+        await put("revenue", 10, start, end, "quarter")
+    await put("revenue", 10, "2024-10-01", "2024-12-31", "quarter", "standalone")
+    assert (await backtest_formula(conn, annual))["sample_count"] == 0
+    for _ in range(2):
+        await put("revenue", 10, "2024-10-01", "2024-12-31", "quarter")
+    assert (await backtest_formula(conn, annual))["pass_count"] == 1
+    await put("revenue", 90, "2024-10-01", "2024-12-31", "quarter")
+    assert (await backtest_formula(conn, annual))["sample_count"] == 0
+
+    prior = await formula("prior_period_delta", "revenue - revenue_prev",
+                          ["revenue", "revenue_prev"], "cost_of_revenue")
+    await put("revenue", 100, "2024-01-01", "2024-12-31", "year", "standalone")
+    await put("revenue", 140, "2025-01-01", "2025-12-31", "year")
+    await put("cost_of_revenue", 40, "2025-01-01", "2025-12-31", "year")
+    assert (await backtest_formula(conn, prior))["sample_count"] == 0
+    await put("revenue", 100, "2024-01-01", "2024-12-31", "year")
+    assert (await backtest_formula(conn, prior))["pass_count"] == 1
 
 
 def test_safe_formula_evaluator_blocks_unsafe_ast_and_computes_decimal() -> None:
@@ -123,9 +268,9 @@ async def test_formula_discovery_backtest_autopromotion_evolution_and_override(d
                     INSERT INTO core.metric_observations (
                         entity_id, metric_id, value_raw, unit_scale, scale_multiplier,
                         value_normalized, currency, period_start, period_end,
-                        period_granularity, source_extraction_id, source_doc_id, math_verified
+                        period_granularity, source_extraction_id, source_doc_id, math_verified, scope
                     )
-                    VALUES ($1, $2, $3, 'units', 1, $3, 'USD', $4, $5, 'quarter', $6, $7, TRUE)
+                    VALUES ($1, $2, $3, 'units', 1, $3, 'USD', $4, $5, 'quarter', $6, $7, TRUE, 'consolidated')
                     """,
                     ent_id,
                     metric_ids[code],
@@ -199,9 +344,9 @@ async def test_formula_discovery_backtest_autopromotion_evolution_and_override(d
                 INSERT INTO core.metric_observations (
                     entity_id, metric_id, value_raw, unit_scale, scale_multiplier,
                     value_normalized, currency, period_start, period_end,
-                    period_granularity, source_extraction_id, source_doc_id, math_verified
+                    period_granularity, source_extraction_id, source_doc_id, math_verified, scope
                 )
-                VALUES ($1, $2, $3, 'units', 1, $3, 'USD', $4, $5, 'quarter', $6, $7, TRUE)
+                VALUES ($1, $2, $3, 'units', 1, $3, 'USD', $4, $5, 'quarter', $6, $7, TRUE, 'consolidated')
                 """,
                 ent_id,
                 metric_ids[code],
@@ -230,6 +375,7 @@ async def test_formula_discovery_backtest_autopromotion_evolution_and_override(d
             date(2025, 12, 31),
             "quarter",
             {rev_code: Decimal("200"), cost_code: Decimal("80"), gp_code: Decimal("999")},
+            currency="USD", scope="consolidated",
         )
         assert bad_report.passed is False
         assert len(bad_report.error_messages) == 1

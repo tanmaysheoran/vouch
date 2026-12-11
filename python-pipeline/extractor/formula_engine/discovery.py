@@ -3,8 +3,7 @@ from __future__ import annotations
 import json
 import logging
 import time
-from collections import Counter, defaultdict
-from decimal import Decimal
+from collections import Counter
 from typing import Any, Literal
 from uuid import UUID
 
@@ -13,12 +12,14 @@ from pydantic import BaseModel, Field
 
 from extractor.formula_engine.backtester import backtest_all_candidates, backtest_formula, is_within_tolerance
 from extractor.formula_engine.evaluator import FormulaEvaluationError, FormulaSyntaxError, SafeFormulaEvaluator
+from extractor.formula_engine.observations import SLICE_COLUMNS, observation_groups, observation_slice
 
 logger = logging.getLogger(__name__)
 MAX_CONTEXT_METRICS = 180
 MAX_CONTEXT_FORMULAS = 40
 MAX_SAMPLE_SLICES = 24
 MAX_METRICS_PER_SLICE = 34
+MAX_CANDIDATE_SLICES = MAX_SAMPLE_SLICES * 6
 MAX_SUPPORTED_IDENTITIES = 12
 
 # These are ordinary same-period accounting checks to look for up front. Their
@@ -56,64 +57,62 @@ class FormulaDiscoveryResponse(BaseModel):
     formulas: list[ProposedFormula] = Field(default_factory=list)
 
 
-def _supported_identities(slices, support, min_samples: int) -> tuple[list[dict[str, Any]], set[str]]:
-    hints = []
-    for target, expression in ACCOUNTING_IDENTITIES:
-        needed = {target, *SafeFormulaEvaluator.parse_and_validate(expression)}
-        if any(support[c] < min_samples for c in needed):
-            continue
-        evidence: dict[tuple, bool] = {}
-        for key, values in slices.items():
-            if not needed <= values.keys():
-                continue
-            independent = key[:6]  # different scopes of one entity-period are not additional tests
-            try:
-                expected = SafeFormulaEvaluator.evaluate(expression, values)
-            except FormulaEvaluationError:
-                continue
-            passed, _, _ = is_within_tolerance(expected, values[target], 0.005, 1.0)
-            evidence[independent] = evidence.get(independent, True) and passed
-        if sum(evidence.values()) >= min_samples:
-            hints.append(({
-                "target_metric_code": target, "expression": expression,
-                "complete_slices": len(evidence), "passing_slices": sum(evidence.values()),
-            }, needed))
+async def _supported_identities(conn, min_samples: int) -> tuple[list[dict[str, Any]], set[str]]:
+    """Count support over the full ledger, streaming only the fixed identity vocabulary."""
+    identities = [(target, expr, {target, *SafeFormulaEvaluator.parse_and_validate(expr)})
+                  for target, expr in ACCOUNTING_IDENTITIES]
+    codes = sorted({code for _, _, needed in identities for code in needed})
+    complete, passing = Counter(), Counter()
+    period_outcomes = {}
+    current_period = current_slice = None
+    values = {}
+
+    def finish_slice():
+        for i, (target, expr, needed) in enumerate(identities):
+            if needed <= values.keys():
+                try:
+                    expected = SafeFormulaEvaluator.evaluate(expr, values)
+                except FormulaEvaluationError:
+                    continue
+                passed, _, _ = is_within_tolerance(expected, values[target], 0.005, 1.0)
+                period_outcomes[i] = period_outcomes.get(i, True) and passed
+
+    query = observation_groups("m.canonical_code = ANY($1::text[])")
+    async for row in conn.cursor(query + f" ORDER BY entity_id, {SLICE_COLUMNS}, metric_code",
+                                 codes, prefetch=256):
+        grain = observation_slice(row)
+        key = (row["entity_id"], grain)
+        period = (row["entity_id"], grain.period)
+        if key != current_slice:
+            finish_slice()
+            values.clear()
+            current_slice = key
+        if period != current_period:
+            complete.update(period_outcomes.keys())
+            passing.update(i for i, passed in period_outcomes.items() if passed)
+            period_outcomes.clear()
+            current_period = period
+        if row["value_normalized"] is not None:
+            values[row["metric_code"]] = row["value_normalized"]
+    finish_slice()
+    complete.update(period_outcomes.keys())
+    passing.update(i for i, passed in period_outcomes.items() if passed)
+
+    hints = [({
+        "target_metric_code": target, "expression": expr,
+        "complete_slices": complete[i], "passing_slices": passing[i],
+    }, needed) for i, (target, expr, needed) in enumerate(identities) if passing[i] >= min_samples]
     selected = sorted(hints, key=lambda h: (-h[0]["passing_slices"], h[0]["target_metric_code"],
                                             h[0]["expression"]))[:MAX_SUPPORTED_IDENTITIES]
     return [hint for hint, _ in selected], {code for _, codes in selected for code in codes}
 
 
-def _sample_observations(obs_rows, min_samples: int) -> tuple[list[dict[str, Any]], Counter[str], list[dict]]:
-    gathered = defaultdict(lambda: defaultdict(set))
-    for row in obs_rows:
-        key = tuple(row[k] for k in ("entity_name", "entity_type", "period_start", "period_end",
-                                    "period_granularity", "currency", "scope", "scope_name"))
-        gathered[key][row["canonical_code"]].add(row["value_normalized"])
-    # No arbitrary last-row-wins when the same code has incompatible breakdowns in a slice.
-    slices = {
-        key: {code: Decimal(next(iter(values))) for code, values in metrics.items() if len(values) == 1}
-        for key, metrics in gathered.items()
+def _sample_observations(rows, support, min_samples: int) -> list[dict[str, Any]]:
+    available = {
+        (row["entity_name"], row["entity_type"], observation_slice(row)):
+        {code: float(value) for code, value in zip(row["codes"], row["values"])}
+        for row in rows
     }
-    comparable = {key: metrics for key, metrics in slices.items() if len(metrics) >= 2}
-    support = Counter(code for metrics in comparable.values() for code in metrics)
-    hints, hint_codes = _supported_identities(comparable, support, min_samples)
-    entity_types = defaultdict(set)
-    entities = defaultdict(set)
-    for key, metrics in comparable.items():
-        for code in metrics:
-            entity_types[code].add(key[1])
-            entities[code].add(key[0])
-
-    ranked = sorted(support, key=lambda c: (
-        c not in hint_codes, support[c] < min_samples, -len(entity_types[c]), -len(entities[c]), -support[c], c,
-    ))
-    rank = {code: i for i, code in enumerate(ranked[:MAX_CONTEXT_METRICS])}
-    available = {}
-    for key, metrics in comparable.items():
-        selected = sorted(metrics.keys() & rank.keys(), key=rank.__getitem__)[:MAX_METRICS_PER_SLICE]
-        if len(selected) >= 2:
-            available[key] = {code: float(metrics[code]) for code in selected}
-
     shown = Counter()
     shown_by_entity = Counter()
     sample = []
@@ -131,21 +130,17 @@ def _sample_observations(obs_rows, min_samples: int) -> tuple[list[dict[str, Any
         metrics = available.pop(key)
         shown.update(metrics.keys())
         shown_by_entity[key[0]] += 1
-        sample.append(dict(zip(
-            ("entity", "entity_type", "period_start", "period_end", "period_granularity",
-             "currency", "scope", "scope_name", "metrics"), (*key, metrics),
-        )))
-    return sample, support, hints
+        entity, entity_type, grain = key
+        sample.append({
+            "entity": entity, "entity_type": entity_type, "period_start": grain.start.isoformat(),
+            "period_end": grain.end.isoformat(), "period_granularity": grain.granularity,
+            "currency": grain.currency, "scope": grain.scope, "scope_name": grain.scope_name,
+            "unit": grain.unit, "value_type": grain.value_type, "metrics": metrics,
+        })
+    return sample
 
 
 async def _build_discovery_context(conn: asyncpg.Connection, min_samples: int) -> dict[str, Any]:
-    metrics = await conn.fetch(
-        """
-        SELECT canonical_code, display_name, category, value_type
-        FROM core.metric_definitions
-        ORDER BY canonical_code
-        """
-    )
     existing_formulas = await conn.fetch(
         """
         SELECT formula_id::text, name, target_metric_code, expression, status, version,
@@ -157,35 +152,60 @@ async def _build_discovery_context(conn: asyncpg.Connection, min_samples: int) -
         LIMIT $1
         """, MAX_CONTEXT_FORMULAS,
     )
-    obs_rows = await conn.fetch(
-        """
-        SELECT
-            e.canonical_name AS entity_name,
-            e.entity_type,
-            o.period_start::text,
-            o.period_end::text,
-            o.period_granularity,
-            COALESCE(o.currency, '') AS currency,
-            COALESCE(o.scope, '') AS scope,
-            COALESCE(o.scope_name, '') AS scope_name,
-            m.canonical_code,
-            o.value_normalized
-        FROM core.metric_observations o
-        JOIN core.entities e ON e.entity_id = o.entity_id
-        JOIN core.metric_definitions m ON m.metric_id = o.metric_id
-        WHERE o.counterparty_entity_id IS NULL
-        """
-    )
-    sample_matrix, support, hints = _sample_observations(obs_rows, min_samples)
-    shown = {c for s_ in sample_matrix for c in s_["metrics"]}
-    shown.update(code for hint in hints for code in (
-        hint["target_metric_code"], *SafeFormulaEvaluator.parse_and_validate(hint["expression"]),
-    ))
+    async with conn.transaction():
+        hints, hint_codes = await _supported_identities(conn, min_samples)
+        # Rank codes against all comparable independent periods, not an arbitrary prefix of rows.
+        metrics = await conn.fetch(
+            f"""
+            WITH grouped AS ({observation_groups()}), comparable AS (
+                SELECT *, count(*) OVER (PARTITION BY entity_id, {SLICE_COLUMNS}) AS width
+                FROM grouped WHERE value_normalized IS NOT NULL
+            ), support AS (
+                SELECT metric_code, count(DISTINCT (entity_id, period_start, period_end,
+                    period_granularity)) AS comparable_slices,
+                    count(DISTINCT entity_type) AS entity_types, count(DISTINCT entity_id) AS entities
+                FROM comparable WHERE width >= 2 GROUP BY metric_code
+            )
+            SELECT m.canonical_code, m.display_name, m.category, m.value_type, s.comparable_slices
+            FROM support s JOIN core.metric_definitions m ON m.canonical_code = s.metric_code
+            ORDER BY (s.metric_code = ANY($1::text[])) DESC, (s.comparable_slices >= $2) DESC,
+                s.entity_types DESC, s.entities DESC, s.comparable_slices DESC, s.metric_code
+            LIMIT $3
+            """, sorted(hint_codes), min_samples, MAX_CONTEXT_METRICS,
+        )
+        support = {m["canonical_code"]: m["comparable_slices"] for m in metrics}
+        # Bound slices and cells before transfer. Interleave entities so a dense report
+        # cannot crowd out the whole candidate pool.
+        rows = await conn.fetch(
+            f"""
+            WITH grouped AS ({observation_groups('m.canonical_code = ANY($1::text[])')}), cells AS (
+                SELECT grouped.*, ranked.position,
+                    row_number() OVER (PARTITION BY entity_id, {SLICE_COLUMNS}
+                                       ORDER BY ranked.position) AS cell_number
+                FROM grouped JOIN unnest($1::text[]) WITH ORDINALITY AS ranked(code, position)
+                    ON grouped.metric_code = ranked.code
+                WHERE value_normalized IS NOT NULL
+            ), slices AS (
+                SELECT entity_id, entity_name, entity_type, {SLICE_COLUMNS},
+                       array_agg(metric_code ORDER BY position) AS codes,
+                       array_agg(value_normalized ORDER BY position) AS values,
+                       count(*) AS width, min(position) AS best_rank
+                FROM cells WHERE cell_number <= $2
+                GROUP BY entity_id, entity_name, entity_type, {SLICE_COLUMNS}
+                HAVING count(*) >= 2
+            ), diversified AS (
+                SELECT *, row_number() OVER (PARTITION BY entity_id ORDER BY width DESC,
+                    best_rank, {SLICE_COLUMNS}) AS entity_slot FROM slices
+            )
+            SELECT * FROM diversified ORDER BY entity_slot, width DESC, best_rank,
+                entity_name, {SLICE_COLUMNS} LIMIT $3
+            """, list(support), MAX_METRICS_PER_SLICE, MAX_CANDIDATE_SLICES,
+        )
+    sample_matrix = _sample_observations(rows, support, min_samples)
+    shown = {c for s_ in sample_matrix for c in s_["metrics"]} | hint_codes
     return {
-        "metrics": [
-            {**dict(m), "comparable_slices": support[m["canonical_code"]]}
-            for m in metrics if m["canonical_code"] in shown
-        ],
+        "metrics": sorted((dict(m) for m in metrics if m["canonical_code"] in shown),
+                          key=lambda m: m["canonical_code"]),
         "existing_formulas": [dict(f) for f in existing_formulas],
         "min_backtest_samples": min_samples,
         "supported_identities": hints,
@@ -327,7 +347,11 @@ async def _discover_and_evolve_formulas_locked(
 
         if not input_codes or prop.target_metric_code in input_codes:
             continue
-        if not all(code in known_codes for code in input_codes):
+        inputs = [
+            code[:-5] if prop.period_alignment == "prior_period_delta" and code.endswith("_prev") else code
+            for code in input_codes
+        ]
+        if not all(code in known_codes for code in inputs):
             continue
 
         sig = (

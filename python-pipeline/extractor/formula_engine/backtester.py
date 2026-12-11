@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from collections import defaultdict
-from datetime import date
+from datetime import timedelta
 from decimal import Decimal
 from typing import Any
 from uuid import UUID
@@ -9,6 +9,7 @@ from uuid import UUID
 import asyncpg
 
 from extractor.formula_engine.evaluator import FormulaEvaluationError, SafeFormulaEvaluator
+from extractor.formula_engine.observations import ObservationSlice, observation_groups, observation_slice
 
 
 def is_within_tolerance(
@@ -31,40 +32,73 @@ async def _load_scoped_observations(
     metric_codes: list[str] | None = None,
 ) -> list[asyncpg.Record]:
     """Observations a back-test needs: only the metrics the formula uses (not the whole ledger)."""
-    query = """
-        SELECT
-            o.observation_id,
-            o.entity_id,
-            e.canonical_name AS entity_name,
-            e.entity_type,
-            m.canonical_code AS metric_code,
-            o.value_normalized,
-            o.period_start,
-            o.period_end,
-            o.period_granularity,
-            COALESCE(o.currency, '') AS currency
-        FROM core.metric_observations o
-        JOIN core.entities e ON e.entity_id = o.entity_id
-        JOIN core.metric_definitions m ON m.metric_id = o.metric_id
-        WHERE 1=1
-    """
+    filters = []
     params: list[Any] = []
     if scope_type == "entity_type" and scope_value:
         params.append(scope_value)
-        query += f" AND e.entity_type = ${len(params)}"
+        filters.append(f"e.entity_type = ${len(params)}")
     elif scope_type == "entity" and scope_value:
         params.append(scope_value)
-        query += f" AND (e.canonical_name = ${len(params)} OR e.entity_id::text = ${len(params)})"
+        filters.append(f"(e.canonical_name = ${len(params)} OR e.entity_id::text = ${len(params)})")
 
     if metric_codes is not None:
         params.append(sorted(set(metric_codes)))
-        query += f" AND m.canonical_code = ANY(${len(params)}::text[])"
-    # Buckets retain the last value for a code. Use ledger order and stable
-    # tie-breaks so replayed rows with new UUIDs choose the same value.
-    query += """ ORDER BY e.canonical_name, o.period_end, o.period_start,
-        o.period_granularity, o.currency, m.canonical_code, o.created_at,
-        o.scope, o.scope_name, o.source_page, o.value_normalized"""
-    return await conn.fetch(query, *params)
+        filters.append(f"m.canonical_code = ANY(${len(params)}::text[])")
+    query = observation_groups(" AND ".join(filters) or "TRUE")
+    return await conn.fetch(query + " ORDER BY entity_name, period_end, period_start, metric_code", *params)
+
+
+def _aligned_values(rows, alignment: str, inputs: list[str]):
+    buckets: dict[tuple[UUID, ObservationSlice], dict[str, Decimal]] = defaultdict(dict)
+    for row in rows:
+        values = buckets[(row["entity_id"], observation_slice(row))]
+        if row["value_normalized"] is not None:
+            values[row["metric_code"]] = row["value_normalized"]
+
+    if alignment == "same_period":
+        for (entity, grain), values in buckets.items():
+            yield entity, grain, values, values
+        return
+
+    series = defaultdict(list)
+    for (entity, grain), values in buckets.items():
+        scope = (grain.currency, grain.scope, grain.scope_name, grain.unit, grain.value_type)
+        series[(entity, scope)].append((grain, values))
+    for (entity, _), points in series.items():
+        if alignment == "prior_period_delta":
+            by_granularity = defaultdict(list)
+            for grain, values in points:
+                by_granularity[grain.granularity].append((grain, values))
+            for periods in by_granularity.values():
+                periods.sort(key=lambda item: (item[0].end, item[0].start))
+                end_counts = defaultdict(int)
+                for grain, _ in periods:
+                    end_counts[grain.end] += 1
+                for (prior, before), (current, values) in zip(periods, periods[1:]):
+                    if prior.end >= current.start or end_counts[prior.end] > 1 or end_counts[current.end] > 1:
+                        continue
+                    variables = {
+                        code: before[code[:-5]] if code.endswith("_prev") else values[code]
+                        for code in inputs
+                        if (code[:-5] in before if code.endswith("_prev") else code in values)
+                    }
+                    yield entity, current, values, variables
+        elif alignment == "ytd_sum_of_quarters":
+            quarters = sorted((g, v) for g, v in points if g.granularity == "quarter")
+            for grain, annual in points:
+                if grain.granularity != "year":
+                    continue
+                overlapping = [(q, v) for q, v in quarters if q.start <= grain.end and q.end >= grain.start]
+                if (len(overlapping) != 4 or overlapping[0][0].start != grain.start
+                    or overlapping[-1][0].end != grain.end
+                    or any(a[0].end + timedelta(days=1) != b[0].start
+                           for a, b in zip(overlapping, overlapping[1:]))):
+                    continue
+                sums = {
+                    code: sum(values[code] for _, values in overlapping)
+                    for code in inputs if all(code in values for _, values in overlapping)
+                }
+                yield entity, grain, annual, sums
 
 
 async def backtest_formula(
@@ -91,149 +125,35 @@ async def backtest_formula(
     current_status: str = formula["status"]
     supersedes_id: UUID | None = formula["supersedes_formula_id"]
 
-    needed = [target_code] + [c[:-5] if c.endswith("_prev") else c for c in input_codes]
+    needed = [target_code] + [
+        c[:-5] if period_alignment == "prior_period_delta" and c.endswith("_prev") else c
+        for c in input_codes
+    ]
     rows = await _load_scoped_observations(conn, scope_type, scope_value, needed)
 
-    sample_count = 0
-    pass_count = 0
+    # Multiple complete grains cannot inflate support for one entity-period.
+    outcomes: dict[tuple, bool] = {}
     failures: list[dict[str, Any]] = []
-
-    if period_alignment == "same_period":
-        slices: dict[tuple[UUID, date, date, str, str], dict[str, Decimal]] = defaultdict(dict)
-        for r in rows:
-            key = (
-                r["entity_id"],
-                r["period_start"],
-                r["period_end"],
-                r["period_granularity"],
-                r["currency"],
-            )
-            slices[key][r["metric_code"]] = Decimal(str(r["value_normalized"]))
-
-        for key, metric_map in slices.items():
-            if target_code not in metric_map or not all(c in metric_map for c in input_codes):
-                continue
-            try:
-                expected = SafeFormulaEvaluator.evaluate(expression, metric_map)
-            except FormulaEvaluationError:
-                continue
-            actual = metric_map[target_code]
-            sample_count += 1
-            passed, abs_diff, rel_diff = is_within_tolerance(expected, actual, tol_rel, tol_abs)
-            if passed:
-                pass_count += 1
-            else:
-                failures.append(
-                    {
-                        "entity_id": str(key[0]),
-                        "period_start": str(key[1]),
-                        "period_end": str(key[2]),
-                        "currency": key[4],
-                        "expected": str(expected),
-                        "actual": str(actual),
-                        "abs_diff": str(abs_diff),
-                        "rel_diff": rel_diff,
-                    }
-                )
-
-    elif period_alignment == "ytd_sum_of_quarters":
-        annual_slices: dict[tuple[UUID, date, date, str], dict[str, Decimal]] = defaultdict(dict)
-        quarterly_rows: dict[tuple[UUID, str, str], list[tuple[date, date, Decimal]]] = defaultdict(list)
-
-        for r in rows:
-            if r["period_granularity"] == "year":
-                annual_slices[(r["entity_id"], r["period_start"], r["period_end"], r["currency"])][
-                    r["metric_code"]
-                ] = Decimal(str(r["value_normalized"]))
-            elif r["period_granularity"] == "quarter":
-                quarterly_rows[(r["entity_id"], r["metric_code"], r["currency"])].append(
-                    (r["period_start"], r["period_end"], Decimal(str(r["value_normalized"])))
-                )
-
-        for (entity_id, p_start, p_end, cur), annual_map in annual_slices.items():
-            if target_code not in annual_map:
-                continue
-            q_sums: dict[str, Decimal] = {}
-            all_present = True
-            for code in input_codes:
-                matching_qs = [
-                    val
-                    for qs, qe, val in quarterly_rows.get((entity_id, code, cur), [])
-                    if qs >= p_start and qe <= p_end
-                ]
-                if not matching_qs:
-                    all_present = False
-                    break
-                q_sums[code] = sum(matching_qs, Decimal("0"))
-            if not all_present:
-                continue
-            try:
-                expected = SafeFormulaEvaluator.evaluate(expression, q_sums)
-            except FormulaEvaluationError:
-                continue
-            actual = annual_map[target_code]
-            sample_count += 1
-            passed, abs_diff, rel_diff = is_within_tolerance(expected, actual, tol_rel, tol_abs)
-            if passed:
-                pass_count += 1
-            else:
-                failures.append(
-                    {
-                        "entity_id": str(entity_id),
-                        "period_start": str(p_start),
-                        "period_end": str(p_end),
-                        "currency": cur,
-                        "expected": str(expected),
-                        "actual": str(actual),
-                    }
-                )
-
-    elif period_alignment == "prior_period_delta":
-        by_entity_gran: dict[tuple[UUID, str, str], list[tuple[date, date, dict[str, Decimal]]]] = defaultdict(list)
-        period_buckets: dict[tuple[UUID, date, date, str, str], dict[str, Decimal]] = defaultdict(dict)
-        for r in rows:
-            period_buckets[
-                (r["entity_id"], r["period_start"], r["period_end"], r["period_granularity"], r["currency"])
-            ][r["metric_code"]] = Decimal(str(r["value_normalized"]))
-        for (eid, ps, pe, gran, cur), mmap in sorted(period_buckets.items(), key=lambda x: x[0][2]):
-            by_entity_gran[(eid, gran, cur)].append((ps, pe, mmap))
-
-        for (eid, gran, cur), ordered in by_entity_gran.items():
-            for idx in range(1, len(ordered)):
-                prev_map = ordered[idx - 1][2]
-                ps, pe, curr_map = ordered[idx]
-                if target_code not in curr_map:
-                    continue
-                eval_vars: dict[str, Decimal] = {}
-                for c in input_codes:
-                    if c.endswith("_prev"):
-                        base = c[:-5]
-                        if base in prev_map:
-                            eval_vars[c] = prev_map[base]
-                    elif c in curr_map:
-                        eval_vars[c] = curr_map[c]
-                if not all(c in eval_vars for c in input_codes):
-                    continue
-                try:
-                    expected = SafeFormulaEvaluator.evaluate(expression, eval_vars)
-                except FormulaEvaluationError:
-                    continue
-                actual = curr_map[target_code]
-                sample_count += 1
-                passed, abs_diff, rel_diff = is_within_tolerance(expected, actual, tol_rel, tol_abs)
-                if passed:
-                    pass_count += 1
-                else:
-                    failures.append(
-                        {
-                            "entity_id": str(eid),
-                            "period_start": str(ps),
-                            "period_end": str(pe),
-                            "expected": str(expected),
-                            "actual": str(actual),
-                        }
-                    )
-
+    for entity, grain, values, inputs in _aligned_values(rows, period_alignment, input_codes):
+        if target_code not in values or not all(code in inputs for code in input_codes):
+            continue
+        try:
+            expected = SafeFormulaEvaluator.evaluate(expression, inputs)
+        except FormulaEvaluationError:
+            continue
+        actual = values[target_code]
+        passed, abs_diff, rel_diff = is_within_tolerance(expected, actual, tol_rel, tol_abs)
+        key = (entity, grain.period)
+        outcomes[key] = outcomes.get(key, True) and passed
+        if not passed and len(failures) < 10:
+            failures.append({
+                "entity_id": str(entity), "period_start": str(grain.start), "period_end": str(grain.end),
+                "currency": grain.currency, "scope": grain.scope, "scope_name": grain.scope_name,
+                "unit": grain.unit, "value_type": grain.value_type, "expected": str(expected),
+                "actual": str(actual), "abs_diff": str(abs_diff), "rel_diff": rel_diff,
+            })
+    sample_count = len(outcomes)
+    pass_count = sum(outcomes.values())
     pass_rate = (pass_count / sample_count) if sample_count > 0 else 0.0
 
     # Respect human overrides and manual deprecation
