@@ -160,6 +160,62 @@ def _fallback_normalize_name(raw: str) -> str:
     return " ".join(cleaned.split()) or " ".join(raw.casefold().split())
 
 
+async def _find_entity(
+    conn: asyncpg.Connection,
+    clean_raw: str,
+    norm: str,
+    entity_type: str,
+    vec: list[float] | None,
+    embedder: BaseEmbedder,
+    similarity_threshold: float,
+) -> tuple[UUID | None, float]:
+    # 1. Exact alias lookup
+    exact = await conn.fetchrow(
+        "SELECT canonical_id FROM staging.entity_aliases WHERE entity_type = $1 AND normalized_name = $2",
+        entity_type,
+        norm,
+    )
+    if exact:
+        return exact["canonical_id"], -1.0
+
+    # 2. Exact normalized canonical name, through the index (rows from before the column existed
+    #    have no normalized name and are normalized here)
+    canon_rows = await conn.fetch(
+        """
+        SELECT entity_id, canonical_name, entity_type, normalized_name FROM core.entities
+        WHERE normalized_name = $1 OR normalized_name IS NULL
+        ORDER BY created_at, entity_id
+        """,
+        norm,
+    )
+    for row in canon_rows:
+        row_norm = row["normalized_name"] or normalize_name(row["canonical_name"]) or _fallback_normalize_name(row["canonical_name"])
+        if row_norm == norm and _passes_entity_sql_guardrail(norm, entity_type, row_norm, row["entity_type"]):
+            return row["entity_id"], 1.0
+
+    # 3. Hybrid pgvector similarity + strict SQL guardrails
+    if vec is None:
+        vec = (await embedder.embed([norm]))[0]
+    sim_rows = await conn.fetch(
+        """
+        SELECT a.canonical_id, a.normalized_name, a.entity_type, 1 - (a.embedding <=> $1::vector) AS similarity
+        FROM staging.entity_aliases a
+        WHERE a.embedding IS NOT NULL AND a.embedding_model = $2
+        ORDER BY a.embedding <=> $1::vector ASC, a.alias_id
+        LIMIT 5
+        """,
+        vector_to_pg_literal(vec),
+        embedder.model_name,
+    )
+    for sr in sim_rows:
+        sim = float(sr["similarity"])
+        if sim >= similarity_threshold and _passes_entity_sql_guardrail(
+            norm, entity_type, sr["normalized_name"], sr["entity_type"]
+        ):
+            return sr["canonical_id"], sim
+    return None, 0.0
+
+
 async def resolve_entity(
     conn: asyncpg.Connection,
     embedder: BaseEmbedder,
@@ -168,89 +224,53 @@ async def resolve_entity(
     parent_entity_id: UUID | None = None,
     default_currency: str | None = None,
     similarity_threshold: float = 0.84,
+    vec: list[float] | None = None,
 ) -> UUID:
+    """The canonical entity for a name, creating it if none matches.
+
+    Lookups run without a lock. Creating an entity is the one step two workers must not do at
+    once for the same name, so it takes a narrow advisory lock (42003), looks again (another
+    worker may just have created it), and inserts. Call it outside a long transaction, so a new
+    entity is visible to other workers as soon as the lock is released. `vec` is the embedding
+    of the normalized name when the caller has embedded names in a batch."""
     clean_raw = raw_name.strip()
     if not clean_raw:
         raise ValueError("Entity name cannot be empty")
     norm = normalize_name(clean_raw) or _fallback_normalize_name(clean_raw)
 
-    # 1. Exact alias lookup
-    exact = await conn.fetchrow(
-        """
-        SELECT canonical_id
-        FROM staging.entity_aliases
-        WHERE entity_type = $1 AND normalized_name = $2
-        """,
-        entity_type,
-        norm,
-    )
-    if exact:
-        return exact["canonical_id"]
+    found, conf = await _find_entity(conn, clean_raw, norm, entity_type, vec, embedder, similarity_threshold)
+    if found is not None:
+        if conf >= 0:
+            vec = vec if vec is not None else (await embedder.embed([norm]))[0]
+            await _upsert_alias(conn, entity_type, clean_raw, norm, found, vec, embedder.model_name, conf)
+        return found
 
-    # 2. Exact canonical_name normalized lookup
-    canon_rows = await conn.fetch(
-        "SELECT entity_id, canonical_name, entity_type FROM core.entities"
-    )
-    for row in canon_rows:
-        row_norm = normalize_name(row["canonical_name"]) or _fallback_normalize_name(row["canonical_name"])
-        if row_norm == norm and _passes_entity_sql_guardrail(
-            norm, entity_type, row_norm, row["entity_type"]
-        ):
-            entity_id = row["entity_id"]
-            vec = (await embedder.embed([norm]))[0]
-            await _upsert_alias(
-                conn, entity_type, clean_raw, norm, entity_id, vec, embedder.model_name, 1.0
-            )
-            return entity_id
-
-    # 3. Hybrid pgvector similarity + strict SQL guardrails
-    vec = (await embedder.embed([norm]))[0]
-    vec_lit = vector_to_pg_literal(vec)
-    sim_rows = await conn.fetch(
-        """
-        SELECT
-            a.canonical_id,
-            a.normalized_name,
-            a.entity_type,
-            1 - (a.embedding <=> $1::vector) AS similarity
-        FROM staging.entity_aliases a
-        WHERE a.embedding IS NOT NULL
-          AND a.embedding_model = $2
-        ORDER BY a.embedding <=> $1::vector ASC
-        LIMIT 5
-        """,
-        vec_lit,
-        embedder.model_name,
-    )
-    for sr in sim_rows:
-        sim = float(sr["similarity"])
-        if sim >= similarity_threshold and _passes_entity_sql_guardrail(
-            norm, entity_type, sr["normalized_name"], sr["entity_type"]
-        ):
-            canonical_id = sr["canonical_id"]
-            await _upsert_alias(
-                conn, entity_type, clean_raw, norm, canonical_id, vec, embedder.model_name, sim
-            )
-            return canonical_id
-
-    # 4. Create new canonical entity
-    entity_id: UUID = await conn.fetchval(
-        """
-        INSERT INTO core.entities (canonical_name, entity_type, parent_entity_id, default_currency)
-        VALUES ($1, $2, $3, $4)
-        ON CONFLICT (canonical_name) DO UPDATE
-            SET updated_at = now()
-        RETURNING entity_id
-        """,
-        clean_raw,
-        entity_type,
-        parent_entity_id,
-        default_currency,
-    )
-    await _upsert_alias(
-        conn, entity_type, clean_raw, norm, entity_id, vec, embedder.model_name, 1.0
-    )
-    return entity_id
+    vec = vec if vec is not None else (await embedder.embed([norm]))[0]
+    await conn.execute("SELECT pg_advisory_lock(42003)")
+    try:
+        found, conf = await _find_entity(conn, clean_raw, norm, entity_type, vec, embedder, similarity_threshold)
+        if found is not None:
+            if conf >= 0:
+                await _upsert_alias(conn, entity_type, clean_raw, norm, found, vec, embedder.model_name, conf)
+            return found
+        entity_id: UUID = await conn.fetchval(
+            """
+            INSERT INTO core.entities (canonical_name, entity_type, parent_entity_id, default_currency, normalized_name)
+            VALUES ($1, $2, $3, $4, $5)
+            ON CONFLICT (canonical_name) DO UPDATE
+                SET updated_at = now()
+            RETURNING entity_id
+            """,
+            clean_raw,
+            entity_type,
+            parent_entity_id,
+            default_currency,
+            norm,
+        )
+        await _upsert_alias(conn, entity_type, clean_raw, norm, entity_id, vec, embedder.model_name, 1.0)
+        return entity_id
+    finally:
+        await conn.execute("SELECT pg_advisory_unlock(42003)")
 
 
 async def _upsert_alias(
@@ -289,6 +309,7 @@ async def resolve_metric_definition(
     suggested_code: str,
     category: str = "custom",
     value_type: str = "currency",
+    vec: list[float] | None = None,
 ) -> tuple[UUID, str, bool]:
     code = normalize_metric_code(suggested_code or metric_name)
     existing = await conn.fetchrow(
@@ -306,7 +327,8 @@ async def resolve_metric_definition(
     if alias_row:
         return alias_row["metric_id"], alias_row["canonical_code"], False
 
-    vec = (await embedder.embed([f"{metric_name} {code} {category}"]))[0]
+    if vec is None:
+        vec = (await embedder.embed([f"{metric_name} {code} {category}"]))[0]
     metric_id: UUID = await conn.fetchval(
         """
         INSERT INTO core.metric_definitions (

@@ -111,3 +111,24 @@ async def test_non_latin_entity_names_resolve_instead_of_failing(db_pool, app_co
         assert other != first
         await conn.execute("DELETE FROM staging.entity_aliases WHERE canonical_id = ANY($1)", [first, other])
         await conn.execute("DELETE FROM core.entities WHERE entity_id = ANY($1)", [first, other])
+
+
+async def test_two_workers_resolving_one_new_name_at_once_create_one_entity(db_pool, app_config) -> None:
+    import asyncio
+
+    tag = uuid.uuid4().hex[:6]
+    embedder = DeterministicMockEmbedder("mock", app_config.embeddings.dimensions)
+
+    async def resolve(name: str):
+        async with db_pool.acquire() as conn:
+            return await resolve_entity(conn, embedder, name, entity_type="company")
+
+    for _ in range(3):
+        ids = await asyncio.gather(*(resolve(n) for n in (f"Zeta{tag} Holdings Ltd", f"Zeta{tag} Holdings Limited",
+                                                             f"Zeta{tag} Holdings Ltd.", f"zeta{tag} holdings limited")))
+        assert len(set(ids)) == 1
+    async with db_pool.acquire() as conn:
+        assert await conn.fetchval("SELECT count(*) FROM core.entities WHERE canonical_name ILIKE $1",
+                                   f"zeta{tag}%") == 1
+        assert await conn.fetchval("SELECT normalized_name FROM core.entities WHERE canonical_name ILIKE $1",
+                                   f"zeta{tag}%") == f"zeta{tag} holdings limited"
