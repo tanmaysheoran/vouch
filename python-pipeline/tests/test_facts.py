@@ -228,8 +228,8 @@ def test_percent_and_per_share_rows_are_not_scaled_and_dates_text_are_skipped() 
     by = {(f.line_label, f.column_key): f for f in facts}
     assert by[("Revenue", "q2")].value_normalized == Decimal("812400000.0")
     assert by[("Revenue", "q2")].currency == "USD"
-    chg = by[("Revenue", "chg")]
-    assert (chg.value_type, chg.unit_scale, chg.currency, chg.value_normalized) == ("percent", "units", None, Decimal("8.9"))
+    # a '% change' column beside a single period cannot say what it compares: not stored
+    assert ("Revenue", "chg") not in by
     gm = by[("Gross Margin", "q2")]
     assert (gm.unit_scale, gm.currency, gm.value_normalized) == ("units", None, Decimal("68.4"))
     eps = by[("Diluted EPS", "q2")]
@@ -238,7 +238,7 @@ def test_percent_and_per_share_rows_are_not_scaled_and_dates_text_are_skipped() 
     emp = by[("Employees", "q2")]
     assert (emp.unit_scale, emp.currency, emp.value_normalized) == ("units", None, Decimal("4100"))
     assert ("Rating", "q2") not in by and ("Report date", "q2") not in by
-    assert issues == []
+    assert issues == [] and sorted(n.cls for n in built.notes) == ["change_column", "text_or_date_cells"]
 
 
 def test_cells_without_a_period_are_not_guessed() -> None:
@@ -393,3 +393,34 @@ def test_cells_that_cannot_be_read_are_rejected_with_a_reason_not_dropped() -> N
     assert sorted(c["line_label"] for c in built.rejected_cells) == ["Glued", "Rating"]
     assert all(c["reason"] for c in built.rejected_cells)
     assert any("1 date cells" in str(n) for n in built.notes)
+
+
+def test_change_columns_are_stored_as_changes_with_both_periods_or_not_at_all() -> None:
+    fy23 = dict(period_start=date(2022, 7, 1), period_end=date(2023, 6, 30), period_granularity="year")
+    calpers = ExtractedLineItemTable(
+        entity_name="CalPERS", table_title="Changes in Fiduciary Net Position (Dollars in Thousands)",
+        currency="USD", unit_scale="thousands", source_page=34,
+        columns=[TableColumn(key="l24", header="2024", breakdown="LRF", **FY24),
+                 TableColumn(key="l23", header="2023", breakdown="LRF", **fy23),
+                 TableColumn(key="lchg", header="Increase/(Decrease)", breakdown="LRF", **FY24)],
+        rows=[TableRow(label="Employer Contributions", value_type="amount",
+                       cells={"l24": "212,532", "l23": "208,785", "lchg": "3,747"}),
+              TableRow(label="Increase/(Decrease)", value_type="amount", cells={"l24": "5"})],
+    )
+    reliance = ExtractedLineItemTable(
+        entity_name="Reliance Industries Limited", table_title="Financial Performance", currency="INR",
+        unit_scale="crores", source_page=13,
+        columns=[TableColumn(key="c1", header="FY 2025-26", **FY24), TableColumn(key="c2", header="Y-o-Y Change", **FY24)],
+        rows=[TableRow(label="Revenue", value_type="amount", cells={"c1": "6,62,401", "c2": "5.7%"})],
+    )
+    built = build_facts(ExtractionBundleResult(tables=[calpers, reliance]))
+    by = {(f.line_label, f.column_key): f for f in built.facts}
+    chg = by[("Employer Contributions", "lchg")]
+    assert (chg.value_type, chg.value_raw, chg.currency, chg.period_end) == ("change", Decimal("3747"), "USD", date(2024, 6, 30))
+    assert chg.dimensions["compared_with"] == "2022-07-01..2023-06-30"
+    assert by[("Employer Contributions", "l24")].value_type == "amount"
+    doc, ent = uuid.uuid4(), uuid.uuid4()
+    assert fact_key(doc, ent, None, chg) != fact_key(doc, ent, None, by[("Employer Contributions", "l24")])
+    # a change row is not a line item; a Y-o-Y column next to a single period cannot be placed
+    assert ("Increase/(Decrease)", "l24") not in by and ("Revenue", "c2") not in by
+    assert sorted(n.cls for n in built.notes) == ["change_column", "change_row"]

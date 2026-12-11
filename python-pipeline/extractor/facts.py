@@ -31,8 +31,8 @@ from uuid import UUID
 
 from extractor.schemas import UNIT_MULTIPLIERS, ExtractionBundleResult
 
-NON_SCALED_TYPES = {"per_share", "percent", "ratio"}
-NO_CURRENCY_TYPES = {"percent", "ratio", "count"}
+NON_SCALED_TYPES = {"per_share", "percent", "ratio", "percent_change"}
+NO_CURRENCY_TYPES = {"percent", "ratio", "count", "percent_change"}
 NOT_NUMERIC_TYPES = {"date", "text"}
 CHECKS_THAT_VERIFY = ("quote", "on_page", "table_total", "formula", "reviewer")
 
@@ -324,37 +324,74 @@ def _code(raw: str | None, fallback: str) -> str:
 
 _CHANGE_HEADER_RE = re.compile(
     r"increase\s*/?\s*\(?\s*decrease|decrease\s*/?\s*\(?\s*increase|\by-?o-?y\b|^\W*change\s+from\b"
-    r"|^\W*(?:%\s*)?(?:change|variance|growth)s?\W*(?:%|\(%\))?\W*$",
+    r"|^\W*(?:%\s*)?(?:change|variance|growth)s?\W*(?:%|\(%\))?\W*$|\bvs\.?(?=\s|$)|\bversus\b",
+    re.I,
+)
+# a row that is only a change heading ('Increase/(Decrease)'), not a line item such as
+# 'Increase (decrease) in net position'
+_CHANGE_ROW_RE = re.compile(
+    r"^\W*(?:(?:net\s+)?(?:increase|decrease)\s*/?\s*\(?\s*(?:increase|decrease)?\s*\)?|change|variance|y-?o-?y(?:\s+change)?)\W*$",
     re.I,
 )
 
 
-def _column_identity(table: Any) -> tuple[dict[str, str | None], set[str]]:
-    """The `column` dimension per column key, and the columns not to store.
+@dataclass
+class ChangeColumn:
+    """A column of changes between two periods, stored as such: the period is the later one,
+    and `compared_with` the earlier."""
+
+    current: Any
+    prior: Any
+
+
+def _is_change_header(header: str | None, breakdown: str | None = None) -> bool:
+    h = header or ""
+    if breakdown:
+        h = re.sub(re.escape(breakdown), " ", h, flags=re.I)
+    return bool(_CHANGE_HEADER_RE.search(h))
+
+
+def _column_plans(table: Any) -> tuple[dict[str, str | None], dict[str, ChangeColumn | None]]:
+    """The `column` dimension per column key, and the change columns.
 
     A column is identified by its period, breakdown, entity, scope and value type. When two
     columns of one table agree on all of those (990-PF columns (a)-(d), "Net sales | Operating
     income", "Organic sales | Acquisitions"), their headers are what tells them apart, so the
-    header joins the identity. A column whose header says it is a change between periods but
-    which the model labelled with a single period is not a value for that period: it is
-    reported as an issue instead of being stored under the period's identity."""
+    header joins the identity.
+
+    One rule for change columns ("Increase/(Decrease)", "Y-o-Y Change", "% change"), wherever
+    they are: a change is never stored as the level of a single period. It is stored as a change
+    when the two periods it compares can be told from the table: the column's siblings (same
+    breakdown, entity and scope) carry exactly two periods; the change is for the later and is
+    compared with the earlier. Otherwise it is not stored (value None in the second mapping)."""
     dims: dict[str, str | None] = {c.key: c.breakdown for c in table.columns}
+    numeric = [c for c in table.columns if c.value_type not in NOT_NUMERIC_TYPES]
+    change_keys = {c.key for c in numeric if _is_change_header(c.header, c.breakdown)}
+    changes: dict[str, ChangeColumn | None] = {}
+    for c in numeric:
+        if c.key not in change_keys:
+            continue
+        siblings = [o for o in numeric if o.key not in change_keys
+                    and normalize_label(o.breakdown) == normalize_label(c.breakdown)
+                    and o.entity_name == c.entity_name and o.scope == c.scope
+                    and o.period_start and o.period_end and o.period_granularity]
+        periods = {(o.period_start, o.period_end): o for o in siblings}
+        if len(periods) == 2:
+            prior, current = sorted(periods.values(), key=lambda o: (o.period_end, o.period_start))
+            changes[c.key] = ChangeColumn(current=current, prior=prior)
+            dims[c.key] = f"{c.breakdown} · {c.header.strip()}" if c.breakdown else c.header.strip()
+        else:
+            changes[c.key] = None
     groups: dict[tuple, list[Any]] = {}
-    for c in table.columns:
-        if c.value_type in NOT_NUMERIC_TYPES:
+    for c in numeric:
+        if c.key in change_keys:
             continue
         ident = (c.period_start, c.period_end, c.period_granularity, c.breakdown, c.entity_name, c.scope, c.value_type)
         groups.setdefault(ident, []).append(c)
-    changes: set[str] = set()
     for members in groups.values():
         if len(members) < 2:
             continue
-        changed = [c for c in members if _CHANGE_HEADER_RE.search(c.header or "")]
-        changes.update(c.key for c in changed)
-        rest = [c for c in members if c not in changed]
-        if len(rest) < 2:
-            continue
-        for c in rest:
+        for c in members:
             if _header_residue(c.header, c.breakdown):
                 header = c.header.strip()
                 dims[c.key] = f"{c.breakdown} · {header}" if c.breakdown else header
@@ -403,15 +440,22 @@ def build_facts(result: ExtractionBundleResult) -> BuildResult:
         unknown_keys = {k for r in table.rows for k in r.cells} - set(cols)
         if unknown_keys:
             issues.append(Issue("undefined_columns", f"table {t_idx} '{table.table_title}': cells reference undefined columns {sorted(unknown_keys)}"))
-        column_dim, change_columns = _column_identity(table)
-        for key in sorted(change_columns):
-            notes.append(Issue("change_column", f"table {t_idx} '{table.table_title}' column '{cols[key].header}': a change "
-                               f"between periods labelled with a single period; not stored"))
+        column_dim, change_columns = _column_plans(table)
+        for key, plan in sorted(change_columns.items()):
+            if plan is None:
+                notes.append(Issue("change_column", f"table {t_idx} '{table.table_title}' column '{cols[key].header}': "
+                                   f"a change between periods whose two periods the table does not show; not stored"))
         for r_idx, row in enumerate(table.rows):
+            if _CHANGE_ROW_RE.match(row.label or ""):
+                if any(_has_digit(t) for t in row.cells.values()):
+                    notes.append(Issue("change_row", f"table {t_idx} '{table.table_title}' row '{row.label}': a change "
+                                       f"between periods given as a row; not stored"))
+                continue
             for key, text in row.cells.items():
                 col = cols.get(key)
-                if col is None or key in change_columns:
+                if col is None or (key in change_columns and change_columns[key] is None):
                     continue
+                change = change_columns.get(key)
                 value_type = col.value_type or row.value_type
                 if value_type in NOT_NUMERIC_TYPES:
                     skipped[value_type] = skipped.get(value_type, 0) + 1
@@ -428,9 +472,10 @@ def build_facts(result: ExtractionBundleResult) -> BuildResult:
                         skipped[reading.skip] = skipped.get(reading.skip, 0) + 1
                     continue
                 parsed = reading.number
-                p_start = row.period_start or col.period_start
-                p_end = row.period_end or col.period_end
-                gran = row.period_granularity or col.period_granularity
+                period_col = change.current if change else col
+                p_start = row.period_start or period_col.period_start
+                p_end = row.period_end or period_col.period_end
+                gran = row.period_granularity or period_col.period_granularity
                 if not (p_start and p_end and gran):
                     issues.append(Issue("no_period", f"table {t_idx} '{table.table_title}' row '{row.label}' column "
                                         f"'{col.header}': no period stated for this cell; not stored"))
@@ -445,6 +490,9 @@ def build_facts(result: ExtractionBundleResult) -> BuildResult:
                     value_type = "ratio" if parsed.unit in ("times", "bps") else "count"
                     scale, currency = "units", None
                 dims = {}
+                if change:
+                    value_type = "percent_change" if value_type == "percent" else "change"
+                    dims["compared_with"] = f"{change.prior.period_start.isoformat()}..{change.prior.period_end.isoformat()}"
                 if column_dim.get(key):
                     dims["column"] = column_dim[key]
                 if row.breakdown:
@@ -528,6 +576,10 @@ def build_facts(result: ExtractionBundleResult) -> BuildResult:
         f.checks.setdefault("currency", "not_applicable" if f.value_type in NO_CURRENCY_TYPES
                             else ("stated" if f.currency else "not_stated"))
     return BuildResult(facts=facts, issues=issues, notes=notes, rejected_cells=rejected_cells)
+
+
+def _has_digit(text: str | None) -> bool:
+    return bool(text) and any(ch.isdigit() for ch in text)
 
 
 def _read_table_cells(table: Any) -> dict[tuple[int, str], CellReading]:
@@ -663,7 +715,7 @@ def _signed(display: str | None) -> bool:
     return "(" in t or any(c in t for c in _MINUS)
 
 
-NON_ADDITIVE_TYPES = {"percent", "ratio", "per_share"}
+NON_ADDITIVE_TYPES = {"percent", "ratio", "per_share", "percent_change"}
 
 
 def check_table_totals(result: ExtractionBundleResult, facts: list[CandidateFact],
