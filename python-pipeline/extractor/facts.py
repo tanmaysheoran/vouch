@@ -72,7 +72,8 @@ _GLUED_MARKER_RE = re.compile(
 # '0.03% – 5.75%', '1-3.3', '2028 – 2035': a range, not one number
 _RANGE_CELL_RE = re.compile(r"^\s*[^\d\s]{0,2}\d[\d.,]*\s*%?\s*(?:[-–—]|to)\s*[^\d\s]{0,2}\d[\d.,]*\s*%?\s*$", re.I)
 # '2009-10, 2021-22, 2024-25', '2015-16 and 2021-22': fiscal years
-_YEARS_CELL_RE = re.compile(r"^\s*(?:(?:19|20)\d{2}(?:\s*[-–/]\s*\d{2,4})?(?:\s*(?:,|and|to|&)\s*)?)+\s*$", re.I)
+_YEARS_CELL_RE = re.compile(
+    r"^\s*(?:(?:(?:Q[1-4]|H[12]|FY|CY)\s*'?)?(?:19|20)?\d{2}(?:\s*[-–/]\s*\d{2,4})?(?:\s*(?:,|and|to|&)\s*)?)+\s*$", re.I)
 # a dash with a footnote reference: '- (4)', '—*'
 _NOTED_NIL_RE = re.compile(rf"^\s*[{_MINUS}]\s*(?:\(\w{{1,2}}\)|[*†‡§]+|\[\d+\])\s*$")
 _SUPERSCRIPTS = "⁰¹²³⁴⁵⁶⁷⁸⁹ᵃᵇᶜᵈᵉᶠᵍʰⁱʲᵏˡᵐⁿᵒᵖʳˢᵗᵘᵛʷˣʸᶻ"
@@ -996,7 +997,19 @@ def settle_metric_codes(facts: list[CandidateFact], table: Any, rows: list[Any] 
             if len(by_row) < 2:
                 continue
             labels = [k[0] for k in by_row]
+            # A code word that some rows' labels contain and others' do not names those rows
+            # ('gasoil' names the Gasoil row, 'income' the Income Tax row). A code no label
+            # names ('disbursement_amount' over recipients) is the measure the rows share.
+            row_words = {k: _code_words(f"{k[1]} {k[0]}") for k in by_row}
+            code_words = _code_words(code) - {"total", "net", "amount", "value", "other"}
+            distinguishing = {w for w in code_words
+                              if 0 < sum(1 for ws in row_words.values() if w in ws) < len(row_words)}
+            if not distinguishing and not any(code_words <= ws for ws in row_words.values()):
+                continue
+            claimers = [k for k, ws in row_words.items() if distinguishing & ws or (code_words and code_words <= ws)]
             for (label, group), members in by_row.items():
+                if len(claimers) == 1 and (label, group) == claimers[0]:
+                    continue
                 derived = _snake(label) if labels.count(label) == 1 else _snake(f"{group} {label}")
                 for f in members:
                     f.metric_code = derived or code

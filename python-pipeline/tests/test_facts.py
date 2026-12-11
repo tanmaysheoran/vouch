@@ -616,7 +616,7 @@ def test_metric_codes_that_contradict_the_printed_row_are_replaced_and_rows_name
     assert by[("Operating expenses", "Other")].metric_code == "other"
     assert by[("Operating expenses", "Other")].display_label == "Operating expenses: Other"
     assert by[(None, "Inventories")].metric_code == "inventories"
-    assert {by[(None, "Gasoil")].metric_code, by[(None, "PTA")].metric_code} == {"gasoil", "pta"}
+    assert {by[(None, "Gasoil")].metric_code, by[(None, "PTA")].metric_code} == {"gasoil_production", "pta"}
     assert by[(None, "PTA")].display_label == "PTA"
     assert by[(None, "Equity")].metric_code == "equity_pct"
     assert [c["line_label"] for c in built.rejected_cells] == ["Unlabeled line item"]
@@ -801,3 +801,25 @@ def test_change_columns_whose_breakdown_is_the_change_find_their_two_periods() -
     chg = {f.column_key: f for f in built.facts if f.value_type == "change"}
     assert sorted(chg) == ["c3", "c6"] and chg["c3"].value_raw == Decimal("-72")
     assert chg["c6"].dimensions["compared_with"] == "2022-07-01..2023-06-30"
+
+
+def test_a_measure_code_shared_by_schedule_rows_is_kept_a_row_name_is_not() -> None:
+    q2 = dict(period_start=date(2025, 4, 1), period_end=date(2025, 6, 30), period_granularity="quarter")
+    schedule = ExtractedLineItemTable(
+        statement_type="other", scope="consolidated", entity_name="Apex Infra Fund II",
+        table_title="Schedule of Disbursements (Continued)", currency="USD", unit_scale="millions", source_page=2,
+        columns=[TableColumn(key="amt", header="Amount", **q2), TableColumn(key="p", header="Period", value_type="text")],
+        rows=[TableRow(label=r, metric_code="disbursement_amount", value_type="amount", cells={"amt": v, "p": "Q2 2025"})
+              for r, v in (("MetroRail Partners", "$8.0"), ("SolarGrid Holdings", "$14.5"))],
+    )
+    taxes = ExtractedLineItemTable(
+        statement_type="other", scope="standalone", entity_name="Infosys Limited", table_title="Statutory dues",
+        currency="INR", unit_scale="crores", source_page=204, columns=[TableColumn(key="a", header="Amount", **q2)],
+        rows=[TableRow(label=r, metric_code="income_tax", value_type="amount", cells={"a": v})
+              for r, v in (("Income Tax", "1,308"), ("Sales Tax", "1"), ("Service Tax", "267"))],
+    )
+    built = build_facts(ExtractionBundleResult(tables=[schedule, taxes]))
+    codes = {f.line_label: f.metric_code for f in built.facts}
+    assert codes["MetroRail Partners"] == codes["SolarGrid Holdings"] == "disbursement_amount"
+    assert (codes["Income Tax"], codes["Sales Tax"], codes["Service Tax"]) == ("income_tax", "sales_tax", "service_tax")
+    assert built.rejected_cells == []  # 'Q2 2025' in a text column is a period, not an unreadable number
